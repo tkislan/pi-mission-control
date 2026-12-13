@@ -15,6 +15,8 @@ to it.
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md)
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
+- [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
+- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md)
 
 ## Knowledge
 
@@ -28,4 +30,4 @@ Nothing recorded yet. Notes go in `docs/kb/`.
 - **How long does a sign-in last?** The JWT's expiry is the only limit on a stolen token until
   the rejection table exists.
 - **How are accounts created?** Open registration, an invitation, or a command on the server.
-- **What is the web UI built with?**
+- **Which Rust framework is the web UI built with?**
