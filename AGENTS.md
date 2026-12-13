@@ -1,0 +1,70 @@
+# Pi Mission Control
+
+A remote control center for the [Pi coding agent](https://pi.dev), written in Rust. Control
+goes both ways: someone away from the machine running Pi sees what its sessions are doing,
+and sends prompts, steering messages, and aborts back to them. Session history also syncs into
+the app's own database, and catches up after a lost connection.
+
+This repository holds the app: a server with a web UI where users sign in. The Pi side is a
+TypeScript extension in [pi-remote-control](https://github.com/tkislan/pi-remote-control),
+which connects to the app over a WebSocket and authenticates with a user's API key. A change
+to the messages between them affects both repositories.
+
+`docs/README.md` lists what is decided and what is still open. Don't settle an open question
+as a side effect of another task: propose an answer, get the user's agreement, then record
+it.
+
+## Knowledge base
+
+`docs/` is this project's memory. Your session ends and the next agent starts with nothing
+but this repository, so anything worth knowing that isn't in the code goes there.
+
+**Before you start a task**, read `docs/README.md` and open the entries that touch it.
+
+**As part of the same change**, record what the task produced:
+
+| What you have | Where it goes |
+|---|---|
+| A decision between real alternatives that would be costly to reverse: architecture, protocol, dependency, data format, security | A new `docs/adr/NNNN-short-title.md`, in the format of `docs/adr/0001-project-knowledge-in-docs.md` |
+| A fact the code can't show: how Pi behaves, a protocol quirk, the root cause of a surprising bug, an approach that failed and why | `docs/kb/<topic>.md`, one topic per file |
+| An open question raised or answered | The list in `docs/README.md` |
+
+- Decisions the user makes in conversation count. Write them down; the chat is not kept.
+- Add a line to `docs/README.md` for every new file. An entry missing from the index won't
+  be found.
+- Update an existing note before creating a new one.
+- Never rewrite an accepted ADR. Write a new one and set the old one's status to
+  `Superseded by NNNN`.
+- Correct `docs/kb/` notes in place, and delete them when they stop being true. Say how you
+  know each fact: a link, a test, or the Pi version you observed it on.
+- When code and docs disagree, find out which is wrong and fix it in the same change.
+- Leave out guesses, task progress, plans, and anything the code or git history already
+  shows.
+
+**Before you call a task done**, check whether it made a decision or taught you something
+the next agent would need. If it did, it isn't done until that is written down.
+
+## Commands
+
+```sh
+cargo run
+cargo test
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+```
+
+The last three must pass before a change is done. `rust-toolchain.toml` pins the toolchain
+and rustup installs it on first use.
+
+## Constraints
+
+- **The crate has no dependencies.** Ask before adding one, and record the choice as an ADR.
+- **Sending a message to Pi amounts to running shell commands on its machine.** Every path
+  that accepts remote input is authenticated from its first version, including in
+  development.
+- **This repository is public.** Keep credentials, private hostnames, and real session
+  transcripts out of code, fixtures, and `docs/`.
+- **Pi's extension API changes between releases.** Check
+  [the docs](https://pi.dev/docs/latest/extensions) for the version in use instead of relying
+  on memory. The npm package is `@earendil-works/pi-coding-agent`; older material uses its
+  former name, `@mariozechner/pi-coding-agent`.

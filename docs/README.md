@@ -1,0 +1,30 @@
+# Knowledge base
+
+Index of what is known and decided about this project. `AGENTS.md` says when and how to add
+to it.
+
+## Decisions
+
+- [0001: Keep project knowledge in `docs/`](adr/0001-project-knowledge-in-docs.md)
+- [0002: Attach to Pi through an extension](adr/0002-attach-through-a-pi-extension.md)
+- [0003: Connect the app and the extension over WebSocket](adr/0003-websocket-transport.md)
+- [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md)
+- [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md)
+- [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
+- [0007: Use JSON-RPC 2.0 over the WebSocket, with our own code and the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
+- [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md)
+
+## Knowledge
+
+Nothing recorded yet. Notes go in `docs/kb/`.
+
+## Open questions
+
+- **Which database holds users, API keys, and session history?**
+- **How long is session history kept, and can a user delete it?**
+- **Are sessions the extension never saw live synced too?** Pi can list every session on the
+  machine, including ones from before the extension was installed.
+- **How long does a sign-in last?** The JWT's expiry is the only limit on a stolen token until
+  the rejection table exists.
+- **How are accounts created?** Open registration, an invitation, or a command on the server.
+- **What is the web UI built with?**
