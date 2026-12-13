@@ -44,21 +44,35 @@ but this repository, so anything worth knowing that isn't in the code goes there
 **Before you call a task done**, check whether it made a decision or taught you something
 the next agent would need. If it did, it isn't done until that is written down.
 
+## Layout
+
+| Crate | What belongs there |
+|---|---|
+| `crates/server` | The server: API, database, connections from the Pi extension |
+| `crates/protocol` | Messages exchanged with UI clients and the extension |
+| `crates/client` | State and logic shared by every UI, with no I/O and no UI framework |
+| `crates/ui` | The Dioxus app: screens, and the I/O the client core asks for |
+
 ## Commands
 
 ```sh
-cargo run
+mise install                      # the Dioxus CLI, once per machine
+cargo run -p pi-mission-control   # the server
+dx serve --package ui             # the web UI, rebuilt as you edit
+
 cargo test
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 ```
 
 The last three must pass before a change is done. `rust-toolchain.toml` pins the toolchain
-and rustup installs it on first use.
+and rustup installs it on first use. The Dioxus CLI in `mise.toml` and the `dioxus` crate have
+to stay on the same version.
 
 ## Constraints
 
-- **The crate has no dependencies.** Ask before adding one, and record the choice as an ADR.
+- **Ask before adding a dependency**, and record the choice as an ADR. One that is already
+  decided, such as Diesel or Crux, is added with the first code that uses it.
 - **Sending a message to Pi amounts to running shell commands on its machine.** Every path
   that accepts remote input is authenticated from its first version, including in
   development.
