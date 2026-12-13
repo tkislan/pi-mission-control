@@ -18,6 +18,7 @@ to it.
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
 - [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md)
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
+- [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
 
 ## Knowledge
 

@@ -17,6 +17,11 @@ turns events into a new state and a list of effects. It decides what to request,
 comes back, and owns the rules for retrying and catching up. It does no I/O and knows no UI;
 each client carries out the effects and shows the result.
 
+Crux was chosen because the core needs this structure with or without a framework. Crux brings
+it ready-made, along with test helpers and generated Swift and Kotlin bindings, and Photoroom
+[runs it in production](https://www.photoroom.com/inside-photoroom/building-live-collaboration-in-rust-for-millions-of-users-part-4)
+for all its users.
+
 The web UI uses the core directly, as a Rust crate. A native app links it as a library, calls
 it through bindings Crux generates, and is written in the platform's own toolkit, such as
 SwiftUI on Apple devices. The bindings are set up when the first native app is started and not
