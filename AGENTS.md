@@ -33,8 +33,8 @@ but this repository, so anything worth knowing that isn't in the code goes there
 - Add a line to `docs/README.md` for every new file. An entry missing from the index won't
   be found.
 - Update an existing note before creating a new one.
-- Never rewrite an accepted ADR. Write a new one and set the old one's status to
-  `Superseded by NNNN`.
+- Never rewrite an ADR that has reached `main`. Write a new one and set the old one's status
+  to `Superseded by NNNN`.
 - Correct `docs/kb/` notes in place, and delete them when they stop being true. Say how you
   know each fact: a link, a test, or the Pi version you observed it on.
 - When code and docs disagree, find out which is wrong and fix it in the same change.

@@ -20,8 +20,12 @@ to it.
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
 - [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md)
-- [0016: End a sign-in after 7 idle days, or 6 months at most](adr/0016-sign-in-lifetime.md)
+- [0016: End a sign-in after 7 idle days, or 30 days at most](adr/0016-sign-in-lifetime.md)
 - [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md)
+
+## Before the first production deployment
+
+- Reject sign-ins that were ended or stolen ([0016](adr/0016-sign-in-lifetime.md)).
 
 ## Knowledge
 
