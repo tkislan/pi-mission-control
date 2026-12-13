@@ -11,7 +11,7 @@ to it.
 - [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md)
 - [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md)
 - [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
-- [0007: Use JSON-RPC 2.0 over the WebSocket, with our own code and the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
+- [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md)
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
@@ -22,10 +22,21 @@ to it.
 - [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md)
 - [0016: End a sign-in after 7 idle days, or 30 days at most](adr/0016-sign-in-lifetime.md)
 - [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md)
+- [0018: Pass dependencies by hand](adr/0018-pass-dependencies-by-hand.md)
+- [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md)
+- [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
+- [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md)
+- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md)
 
 ## Before the first production deployment
 
 - Reject sign-ins that were ended or stolen ([0016](adr/0016-sign-in-lifetime.md)).
+- Limit password guessing.
+
+## After the first version
+
+- Notify people when an agent finishes or waits for them, in the browser as well as on phones.
+- Search session history.
 
 ## Knowledge
 
@@ -33,25 +44,7 @@ to it.
 
 ## Open questions
 
-For the server:
-
-- Are dependencies passed by hand, or through a dependency injection crate?
-- Where do settings come from, the key that signs sign-in tokens in particular?
-- What terminates HTTPS, how is the app shipped, and can more than one server process run?
-- What limits password guessing?
-- How do tests get a Postgres, and what does CI run?
-- How is the web UI styled, and is it designed for phones first?
-
-For the Pi extension:
-
-- Who may make calls? [0007](adr/0007-json-rpc-over-the-websocket.md) says only the app, with our own
-  code on both sides. The extension's
-  [own decision](https://github.com/tkislan/pi-remote-control/blob/main/docs/decisions/0003-speak-json-rpc-with-vscode-jsonrpc.md)
-  is to use `vscode-jsonrpc`, with both sides starting requests.
-- Which remote actions does the first version have beyond prompts, steering messages, and aborts?
-- What happens to a prompt sent while the machine is offline, or whose reply never arrives?
-
-For later:
-
-- Are people notified when an agent finishes or waits for them?
-- Is session history searchable?
+- How are the questions that Pi asks in the terminal answered from the web UI? It has to be
+  possible. [What was tried](kb/pi-extension-reach.md) works for two of the three kinds.
+- Should it be possible to start a session on a machine where Pi isn't running?
+- Which libraries does the rest of the server and the web UI use?

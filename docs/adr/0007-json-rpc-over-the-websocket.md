@@ -1,4 +1,4 @@
-# 0007: Use JSON-RPC 2.0 over the WebSocket, with our own code and the app as the only caller
+# 0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller
 
 - Status: Accepted
 - Date: 2026-12-13
@@ -20,8 +20,8 @@ extension needs something from the app, it sends a notification and the app foll
 call. A question for the user works the same way: the answer may take hours, and a pending
 call wouldn't survive a dropped connection.
 
-We write this ourselves on both sides. Matching replies to calls is needed only in the app and
-took about 95 lines in a prototype. The extension picks a handler by method name.
+The app uses our own code: matching replies to calls took about 95 lines in a prototype. What the
+extension uses is its own choice, since both sides only have to follow the standard.
 
 ## Alternatives
 
