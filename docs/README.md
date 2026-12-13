@@ -33,5 +33,4 @@ Nothing recorded yet. Notes go in `docs/kb/`.
 
 ## Open questions
 
-- **How does the web UI list and create API keys?** The extension needs one before it can
-  connect.
+None right now.

@@ -18,7 +18,15 @@ The key never goes in the URL, where servers and proxies log it.
 An API key belongs to a user, and a user can have several. One key for all of a user's
 machines is enough to start with; one per machine needs no change to the data model.
 
-The app stores only a hash of each key and shows the key once, when it is created.
+The app generates each key at random, stores only its hash, and shows the key once, when it is
+created. A plain SHA-256 hash is enough, because a random key can't be guessed the way a
+password can, and it lets the app find a key by its hash.
+
+Users create, list, and delete their keys in the web UI. Each key has a name, which is
+required, since nothing else tells keys apart once they have been shown. The list shows when
+each key was created and last used.
+
+There are no scopes: every key can do everything the extension needs.
 
 ## Alternatives
 
@@ -29,6 +37,12 @@ The app stores only a hash of each key and shows the key once, when it is create
 ## Consequences
 
 Whoever holds the key can pair, so any connection that leaves the machine must use `wss://`.
+
+Deleting a key closes the connections opened with it at once. The sessions it synced stay, so a
+session records which user it belongs to, not which key.
+
+A connection can stay open for weeks, so the last use is updated about once a minute while one
+is open, not only when it starts.
 
 A key shared by several machines doesn't say which one is connecting, so the extension has to
 identify its machine in the protocol. Revoking a shared key disconnects all of them.

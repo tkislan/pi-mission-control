@@ -18,7 +18,8 @@ The cookie holds a signed JWT with the user's ID, an expiry, the time it was iss
 unique token ID. A table of rejected tokens, small enough to cache in memory, comes later.
 The token ID is there from the start so that tokens issued before then can be rejected too.
 
-A user sees and controls only the Pi sessions that connected with one of their own API keys.
+A user sees and controls only their own Pi sessions: the ones that arrived through one of their
+API keys, including keys deleted since.
 
 ## Alternatives
 
