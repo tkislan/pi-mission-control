@@ -17,6 +17,7 @@ to it.
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
 - [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md)
+- [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 
 ## Knowledge
 
@@ -30,4 +31,3 @@ Nothing recorded yet. Notes go in `docs/kb/`.
 - **How long does a sign-in last?** The JWT's expiry is the only limit on a stolen token until
   the rejection table exists.
 - **How are accounts created?** Open registration, an invitation, or a command on the server.
-- **Which Rust framework is the web UI built with?**
