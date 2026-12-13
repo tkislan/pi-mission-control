@@ -29,8 +29,29 @@ to it.
 
 ## Knowledge
 
-Nothing recorded yet. Notes go in `docs/kb/`.
+- [What a Pi extension can and can't do for a remote user](kb/pi-extension-reach.md)
 
 ## Open questions
 
-None right now.
+For the server:
+
+- Are dependencies passed by hand, or through a dependency injection crate?
+- Where do settings come from, the key that signs sign-in tokens in particular?
+- What terminates HTTPS, how is the app shipped, and can more than one server process run?
+- What limits password guessing?
+- How do tests get a Postgres, and what does CI run?
+- How is the web UI styled, and is it designed for phones first?
+
+For the Pi extension:
+
+- Who may make calls? [0007](adr/0007-json-rpc-over-the-websocket.md) says only the app, with our own
+  code on both sides. The extension's
+  [own decision](https://github.com/tkislan/pi-remote-control/blob/main/docs/decisions/0003-speak-json-rpc-with-vscode-jsonrpc.md)
+  is to use `vscode-jsonrpc`, with both sides starting requests.
+- Which remote actions does the first version have beyond prompts, steering messages, and aborts?
+- What happens to a prompt sent while the machine is offline, or whose reply never arrives?
+
+For later:
+
+- Are people notified when an agent finishes or waits for them?
+- Is session history searchable?

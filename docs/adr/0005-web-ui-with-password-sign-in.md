@@ -10,7 +10,7 @@ effectively has a shell on the paired machine, so the app has to know who is ask
 
 ## Decision
 
-The only client is a web UI served by the app. Users sign in with a username and password
+The first client is a web UI served by the app. Users sign in with a username and password
 and stay signed in through a cookie, which is `HttpOnly`, `Secure`, and `SameSite`.
 Passwords are stored as Argon2id hashes.
 
@@ -32,15 +32,8 @@ API keys, including keys deleted since.
 
 ## Consequences
 
-Browsers send cookies with a WebSocket handshake and don't apply CORS to it. Any WebSocket
-endpoint the web UI uses must check the `Origin` header, or another site could open a
-connection as the signed-in user.
-
 Until the rejection table exists, a stolen token works until it expires, even after its owner
 signs out or changes their password. Replacing the signing key is the only way to cut it off,
 and that signs everyone out.
-
-A WebSocket outlives the check made when it opened, so the app has to close it when its token
-expires or is rejected.
 
 The app now needs persistent storage for users and API keys, and a signing key.

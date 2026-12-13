@@ -5,7 +5,7 @@
 
 ## Context
 
-The app is Rust; the extension and the web UI are TypeScript. The extension is released from
+The app is Rust; the extension is TypeScript. The extension is released from
 another repository, so it will receive messages from app versions it wasn't built with.
 Compile-time types alone can't catch that.
 

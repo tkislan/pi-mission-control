@@ -36,5 +36,5 @@ A stolen token can be renewed like any other, so until the rejection table exist
 access until the 30 days are over, even after the owner signs out or changes their password. The
 first version goes without the table. It has to exist before the first production deployment.
 
-An event stream is closed when the token it was opened with expires. The client reconnects with
-the renewed one.
+An event stream is closed when the token it was opened with expires, and the client reconnects with
+the renewed one. Once sign-ins can be rejected, rejecting one closes its streams too.

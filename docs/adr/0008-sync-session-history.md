@@ -21,8 +21,12 @@ Pi's session is the original and the app's copy follows it:
 3. While connected, the extension notifies the app of new entries. Each notification names the
    entry before it, so the app notices a gap and repeats step 2.
 
-Entries are stored as Pi wrote them, keyed by session ID and entry ID, which makes receiving
-one twice harmless. All branches are kept, not only the active one.
+Entries are stored as Pi wrote them, keyed by session and entry ID, which makes receiving one
+twice harmless. All branches are kept, not only the active one.
+
+Pi's session ID doesn't identify a session by itself: `--session-id` lets people choose it, and it
+is unique only within one project directory. A session is identified by its user, machine, project
+directory, and Pi's ID together.
 
 Token-by-token updates are sent for live viewing and not stored.
 

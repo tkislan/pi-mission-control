@@ -47,4 +47,5 @@ is open, not only when it starts.
 A key shared by several machines doesn't say which one is connecting, so the extension has to
 identify its machine in the protocol. Revoking a shared key disconnects all of them.
 
-Node's built-in WebSocket accepts request headers (checked on Node 26.15).
+The built-in WebSocket client accepts request headers in every runtime the extension meets: Node
+22.19, the oldest that Pi supports, Node 26.15, and Bun 1.4, which Pi's standalone binaries use.
