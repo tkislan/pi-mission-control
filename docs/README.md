@@ -19,6 +19,9 @@ to it.
 - [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md)
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
+- [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md)
+- [0016: End a sign-in after 7 idle days, or 6 months at most](adr/0016-sign-in-lifetime.md)
+- [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md)
 
 ## Knowledge
 
@@ -26,9 +29,5 @@ Nothing recorded yet. Notes go in `docs/kb/`.
 
 ## Open questions
 
-- **How long is session history kept, and can a user delete it?**
-- **Are sessions the extension never saw live synced too?** Pi can list every session on the
-  machine, including ones from before the extension was installed.
-- **How long does a sign-in last?** The JWT's expiry is the only limit on a stolen token until
-  the rejection table exists.
-- **How are accounts created?** Open registration, an invitation, or a command on the server.
+- **How does the web UI list and create API keys?** The extension needs one before it can
+  connect.
