@@ -12,7 +12,8 @@ ORM: the equivalent of Kysely with generated types.
 
 [Diesel](https://diesel.rs) as a query builder, with
 [`diesel-async`](https://crates.io/crates/diesel-async) for `tokio`. The Diesel CLI generates
-`schema.rs` from the migrated database, and that file is committed.
+`schema.rs` from the migrated database, and that file is committed. CI generates it again and fails
+if it differs.
 
 The app runs its own migrations when it starts, so it never runs against an older schema than
 the one it was compiled for.

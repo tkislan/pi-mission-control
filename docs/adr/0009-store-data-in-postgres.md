@@ -23,7 +23,8 @@ arrived.
 
 ## Consequences
 
-Running the app requires a Postgres server.
+Running the app requires a Postgres server, version 18 or later: it creates the app's IDs with
+`uuidv7()`, which older versions don't have.
 
 One `\u0000` anywhere in an entry makes Postgres fail when it reads any field out of it, so
 queries shouldn't look inside entries. Anything the app searches or sorts by, such as type,

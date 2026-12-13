@@ -11,7 +11,8 @@ need HTTPS.
 ## Decision
 
 The app ships as one Docker image holding the server and the built web UI. It speaks plain HTTP and
-runs behind a reverse proxy that handles HTTPS.
+runs behind a reverse proxy that handles HTTPS. Production is Kubernetes (k3s) with the Traefik that
+comes with it.
 
 All settings are environment variables, read once at the start. If a required one is missing or
 invalid, the server refuses to start and names it. The key that signs sign-in tokens is one of them
@@ -33,11 +34,17 @@ its memory.
 
 ## Consequences
 
+On Kubernetes the Deployment needs `replicas: 1` and the `Recreate` strategy. The default strategy starts
+the new process before it stops the old one.
+
 Updating the app interrupts every connection for a moment. Browsers and machines reconnect and catch up
 ([0008](0008-sync-session-history.md), [0012](0012-rest-and-sse-for-ui-clients.md)).
 
 The proxy has to pass on the original `Host` header, which the check against requests from other sites
 compares with `Origin`.
+
+Traefik 3.8.1, the version in k3s 1.37.3, and Caddy 2.11.9 both do, and both kept an event stream and a
+WebSocket open through 200 seconds of silence, with default settings on 2026-12-13.
 
 The signing key has to be at least 32 bytes long. The server must check that itself: `jsonwebtoken`
 12 rejects only an empty one.

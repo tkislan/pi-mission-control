@@ -27,6 +27,10 @@ to it.
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md)
 - [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md)
+- [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md)
+- [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md)
+- [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md)
+- [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md)
 
 ## Before the first production deployment
 
@@ -37,6 +41,8 @@ to it.
 
 - Notify people when an agent finishes or waits for them, in the browser as well as on phones.
 - Search session history.
+- Start a session on a machine where Pi isn't running. That takes a small program on the machine that
+  starts Pi ([why](kb/pi-extension-reach.md)).
 
 ## Knowledge
 
@@ -44,7 +50,4 @@ to it.
 
 ## Open questions
 
-- How are the questions that Pi asks in the terminal answered from the web UI? It has to be
-  possible. [What was tried](kb/pi-extension-reach.md) works for two of the three kinds.
-- Should it be possible to start a session on a machine where Pi isn't running?
-- Which libraries does the rest of the server and the web UI use?
+None at the moment.
