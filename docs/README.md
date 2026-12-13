@@ -13,6 +13,8 @@ to it.
 - [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with our own code and the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md)
+- [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
+- [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
 
 ## Knowledge
 
@@ -20,7 +22,6 @@ Nothing recorded yet. Notes go in `docs/kb/`.
 
 ## Open questions
 
-- **Which database holds users, API keys, and session history?**
 - **How long is session history kept, and can a user delete it?**
 - **Are sessions the extension never saw live synced too?** Pi can list every session on the
   machine, including ones from before the extension was installed.
