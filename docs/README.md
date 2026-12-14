@@ -12,7 +12,7 @@ to it.
 - [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md)
 - [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
-- [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md)
+- [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
@@ -31,6 +31,8 @@ to it.
 - [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md)
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md)
 - [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md)
+- [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md)
+- [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md)
 
 ## Before the first production deployment
 
@@ -47,6 +49,8 @@ to it.
 ## Knowledge
 
 - [What a Pi extension can and can't do for a remote user](kb/pi-extension-reach.md)
+- [How Pi's sessions behave](kb/pi-sessions.md)
+- [Running Pi without a real model](kb/pi-with-a-fake-model.md)
 
 ## Open questions
 

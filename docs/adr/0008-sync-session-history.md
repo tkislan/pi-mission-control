@@ -1,6 +1,6 @@
 # 0008: Keep a copy of session history in the app's database
 
-- Status: Accepted
+- Status: Superseded by [0027](0027-sync-sessions-by-last-entry-and-count.md)
 - Date: 2026-12-13
 
 ## Context
