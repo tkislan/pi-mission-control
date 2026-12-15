@@ -57,5 +57,5 @@ to it.
 
 ## Open questions
 
-- Which subagent extensions the web UI shows as subagents, and how. The stored transcript's shape depends on
-  the extension ([subagents](kb/pi-subagents.md)).
+- Whether the extension syncs subagents' own session files, linked to their parent by `parentSession`, and how
+  the web UI shows them ([subagents](kb/pi-subagents.md)).
