@@ -1,6 +1,6 @@
 # 0029: Link streamed answers to their entries with live IDs, and keep them in memory only
 
-- Status: Accepted
+- Status: Superseded by [0030](0030-continue-streamed-answers-after-a-reconnect.md)
 - Date: 2026-12-15
 
 ## Context

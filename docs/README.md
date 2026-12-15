@@ -33,7 +33,8 @@ to it.
 - [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md)
 - [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md)
 - [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md)
-- [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md)
+- [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md), superseded by 0030
+- [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md)
 
 ## Before the first production deployment
 
@@ -51,8 +52,10 @@ to it.
 
 - [What a Pi extension can and can't do for a remote user](kb/pi-extension-reach.md)
 - [How Pi's sessions behave](kb/pi-sessions.md)
+- [How Pi's subagents reach the app](kb/pi-subagents.md)
 - [Running Pi without a real model](kb/pi-with-a-fake-model.md)
 
 ## Open questions
 
-None at the moment.
+- Which subagent extensions the web UI shows as subagents, and how. The stored transcript's shape depends on
+  the extension ([subagents](kb/pi-subagents.md)).
