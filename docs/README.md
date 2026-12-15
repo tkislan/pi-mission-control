@@ -35,6 +35,7 @@ to it.
 - [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md)
 - [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md), superseded by 0030
 - [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md)
+- [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md)
 
 ## Before the first production deployment
 
@@ -57,5 +58,4 @@ to it.
 
 ## Open questions
 
-- Whether the extension syncs subagents' own session files, linked to their parent by `parentSession`, and how
-  the web UI shows them ([subagents](kb/pi-subagents.md)).
+None at the moment.
