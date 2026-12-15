@@ -33,6 +33,7 @@ to it.
 - [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md)
 - [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md)
 - [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md)
+- [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md)
 
 ## Before the first production deployment
 
