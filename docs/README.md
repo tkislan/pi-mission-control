@@ -55,6 +55,7 @@ to it.
 - [How Pi's sessions behave](kb/pi-sessions.md)
 - [How Pi's subagents reach the app](kb/pi-subagents.md)
 - [Running Pi without a real model](kb/pi-with-a-fake-model.md)
+- [How other web UIs for Pi show sessions](kb/other-pi-web-uis.md)
 
 ## Open questions
 

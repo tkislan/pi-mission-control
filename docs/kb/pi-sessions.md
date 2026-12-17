@@ -25,5 +25,13 @@ down what it saw.
   session, and on every run with `--no-session`. The start time in the header differed each time, and stayed the
   same when a session was continued.
 - **A clone keeps entry IDs.** It gets a new session ID, and its header names the original file as `parentSession`.
+- **Every session stores its system prompt and tool list.** They are `message` entries with role `system`: the first
+  request stores every prompt section and tool declaration, 5.6 KB with the fake model and no skills or context
+  files, and later changes store only what changed. Pi's
+  [session format](https://pi.dev/docs/latest/session-format) describes them. A compaction entry carries a copy as
+  `systemMessage`.
+- **Each streamed piece carries both the new text and the whole message so far.** `message_update` has the new
+  text as `assistantMessageEvent.delta` and the message so far as `assistantMessageEvent.partial` and `message`. A
+  block's `text_end`, `thinking_end` or `toolcall_end` carries the whole block.
 - **`turn_end` carries the model's whole context.** With one image in the session, a single event was 2.7 MB, so
   forward selected fields instead of the event.
