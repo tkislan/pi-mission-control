@@ -33,5 +33,12 @@ down what it saw.
 - **Each streamed piece carries both the new text and the whole message so far.** `message_update` has the new
   text as `assistantMessageEvent.delta` and the message so far as `assistantMessageEvent.partial` and `message`. A
   block's `text_end`, `thinking_end` or `toolcall_end` carries the whole block.
+- **An idle session keeps getting entries.** By default Pi refreshes the prompt cache for up to 30 minutes after a
+  run and stores each refresh as a `usage` entry of kind `cache_warm` (`cacheWarming` in Pi's
+  [settings](https://pi.dev/docs/latest/settings)). Extensions can add `usage` entries too.
+- **Pi's totals count every branch.** `getSessionStats()` in Pi's source adds up the usage of assistant and tool
+  result messages, `usage` entries, compactions and branch summaries, across all entries in the file.
+- **How full the context is can't be read from the file.** It needs the model's context window, which no entry
+  holds. An extension gets it from `ctx.getContextUsage()`.
 - **`turn_end` carries the model's whole context.** With one image in the session, a single event was 2.7 MB, so
   forward selected fields instead of the event.

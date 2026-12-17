@@ -49,6 +49,35 @@ longer in Pi's repository and were last published in May 2026.
   jmfederico groups them by machine, project, and workspace; agegr by git repository or by date.
 - **Each links only its own subagents** to their parent. Other subagent extensions show as a plain tool card.
 
+## What they read besides the session file
+
+- **State that no entry holds:** the model and thinking level, how full the context is
+  (`getContextUsage()`), whether a run, a compaction, or a `!` command is going on, the queued steering and
+  follow-up messages, and the commands offered for completion (extension commands, prompt templates, skills).
+- **Retries and compactions:** agegr shows "attempt 2 of 3" with the error from `auto_retry_start`
+  (`hooks/useAgentSession.ts`). Both read `compaction_end` to show a failed compaction, which leaves no entry.
+- **Prompts:** both run a few of Pi's built-in commands themselves (`/compact`, `/name`, `/reload`, `/session`,
+  `/clone`, and more in each), and `!` and `!!` through `session.executeBash()`. Other text goes to Pi
+  unchanged, which expands skills and templates and runs extension commands.
+- **Extension statuses and widgets:** agegr shows them in its status bar; jmfederico ignores them.
+
+## Stored data they reshape for display
+
+- **Skills:** a user message that holds an expanded skill (`<skill name=…>`) shows as `/skill:name args` in
+  agegr (`lib/slash-display.ts`) and as a folded "Skill" section in jmfederico, which also turns a `read` of a
+  `SKILL.md` into a "Loaded skill" line.
+- **`bashExecution` messages,** the `!` commands typed in Pi, become a shell card with the command, output, and
+  exit code, marked when `!!` kept it from the model.
+- **Endings:** an answer with `stopReason` `error` shows its `errorMessage`; agegr also marks `aborted` and
+  `length`. Empty and redacted thinking blocks are hidden.
+- **Compaction:** the history is the whole branch, including what came before a compaction, with no mark of
+  what the model no longer sees.
+- **Entries with no row:** `context_edit` and `usage` entries are not shown. Labels appear only in
+  jmfederico's tree view.
+- **Durations:** agegr takes how long a tool ran from `durationMs` on its result; jmfederico shows none.
+- **Sort time:** agegr sorts sessions by the latest user or assistant message (`lib/session-list-scanner.ts`),
+  and jmfederico leaves `usage` entries out of a session's modified time.
+
 ## Testing, and problems they report
 
 - jmfederico checks that live events and loaded history produce the same transcript

@@ -1,7 +1,7 @@
 # What a Pi extension can and can't do for a remote user
 
-Read from the documentation and type declarations in `@earendil-works/pi-coding-agent` 1.10.0 on
-2026-12-13. Only the section on questions was also tried.
+Read from the documentation, type declarations, and source of `@earendil-works/pi-coding-agent` 1.10.0 on
+2026-12-13 and 2026-12-17. Only the section on questions was also tried.
 
 - **It exists only inside a running Pi.** A machine where Pi isn't running can't be given a new
   session or a prompt. Another program on that machine could start one without a terminal, with
@@ -11,6 +11,19 @@ Read from the documentation and type declarations in `@earendil-works/pi-coding-
 - **Only a command handler can** start, fork, or switch sessions and move between branches; called
   from an event handler, those can deadlock. `pi.sendUserMessage()` runs an extension's own command
   when given `expandPromptTemplates: true`.
+- **Pi's own commands run only when typed.** `/compact`, `/model`, `/name`, `/tree` and the other built-in
+  commands are handled by Pi's terminal UI. Text from `pi.sendUserMessage()` reaches the model as is, except that
+  `expandPromptTemplates: true` runs extension commands and expands skills and prompt templates, and not even that
+  when the message is queued with `deliverAs`. Both web UIs in [other-pi-web-uis.md](other-pi-web-uis.md)
+  implement a few built-in commands themselves. `pi.getCommands()` lists the extension commands, templates, and
+  skills.
+- **A `!` command can't be run as if typed.** An extension can intercept one with `user_bash`, and run programs
+  with `pi.exec()`, but nothing records a run as a `bashExecution` message.
+- **An extension isn't told about retries or queued messages.** Its events include `agent_start`,
+  `agent_settled`, compaction (`session_before_compact`, `session_compact`, `session_compact_failed`), tree
+  navigation (`session_tree`), and dialogs (`ui_prompt_start`, `ui_prompt_end`), but nothing like the
+  `auto_retry_*` and `queue_update` events that Pi's [JSON mode](https://pi.dev/docs/latest/json) prints.
+  `ctx.isIdle()` and `ctx.hasPendingMessages()` give the current state.
 - **`agent_settled` means the agent is done.** After `agent_end`, Pi may still retry, compact, or
   continue with queued messages.
 
