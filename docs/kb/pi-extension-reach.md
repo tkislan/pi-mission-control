@@ -1,7 +1,7 @@
 # What a Pi extension can and can't do for a remote user
 
 Read from the documentation, type declarations, and source of `@earendil-works/pi-coding-agent` 1.10.0 on
-2026-12-13 and 2026-12-17. Only the section on questions was also tried.
+2026-12-13, 2026-12-17 and 2026-12-18. Only the section on questions was also tried.
 
 - **It exists only inside a running Pi.** A machine where Pi isn't running can't be given a new
   session or a prompt. Another program on that machine could start one without a terminal, with
@@ -24,6 +24,20 @@ Read from the documentation, type declarations, and source of `@earendil-works/p
   navigation (`session_tree`), and dialogs (`ui_prompt_start`, `ui_prompt_end`), but nothing like the
   `auto_retry_*` and `queue_update` events that Pi's [JSON mode](https://pi.dev/docs/latest/json) prints.
   `ctx.isIdle()` and `ctx.hasPendingMessages()` give the current state.
+- **Pi's RPC mode documents what a remote client needs.** Its [commands](https://pi.dev/docs/latest/rpc-commands),
+  [events](https://pi.dev/docs/latest/json), and [dialogs, notifications and statuses](https://pi.dev/docs/latest/rpc-extension-ui)
+  are the shapes both web UIs in [other-pi-web-uis.md](other-pi-web-uis.md) work with. The package exports their types
+  (`RpcCommand`, `RpcResponse`, `RpcSessionState`, `RpcExtensionUIRequest`, `RpcExtensionUIResponse`,
+  `JsonAgentSessionEvent`), but not `toJsonEvent()`, which removes the message so far from `message_update`.
+- **An extension can carry out most of those commands.** Prompts, steering and follow-ups through
+  `pi.sendUserMessage()`; stop through `ctx.abort()`, which also cancels a retry and a compaction; the model and
+  thinking level through `ctx.modelRegistry`, `pi.setModel()`, `pi.setThinkingLevel()`, and
+  `getSupportedThinkingLevels()` from `@earendil-works/pi-ai`; `ctx.compact()`; `pi.setSessionName()`;
+  `pi.getCommands()`. A command handler adds new sessions, forks, clones (`ctx.fork(id, { position: "at" })`),
+  switching sessions, and moving in the tree. Not possible: `bash`, changing Pi's own queue (`clear_queue` and the
+  queue modes), and turning auto-compaction or auto-retry off.
+- **It can list every session on the machine.** `SessionManager.listAll()` returns each session file's path, ID,
+  start time, name, and parent.
 - **`agent_settled` means the agent is done.** After `agent_end`, Pi may still retry, compact, or
   continue with queued messages.
 
