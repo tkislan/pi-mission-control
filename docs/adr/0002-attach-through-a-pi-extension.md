@@ -1,6 +1,6 @@
 # 0002: Attach to Pi through an extension
 
-- Status: Accepted
+- Status: Superseded by [0032](0032-run-sessions-in-a-host-program.md)
 - Date: 2026-12-13
 
 ## Context

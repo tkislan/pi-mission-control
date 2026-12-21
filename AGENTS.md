@@ -2,13 +2,16 @@
 
 A remote control center for the [Pi coding agent](https://pi.dev), written in Rust. Control
 goes both ways: someone away from the machine running Pi sees what its sessions are doing,
-and sends prompts, steering messages, and aborts back to them. Session history also syncs into
-the app's own database, and catches up after a lost connection.
+and sends prompts, steering messages, and aborts back to them. The app keeps no copy of
+session history: it reads it from the host that runs each session
+([0033](docs/adr/0033-route-sessions-to-the-host.md)).
 
-This repository holds the app: a server with a web UI where users sign in. The Pi side is a
-TypeScript extension in [pi-remote-control](https://github.com/tkislan/pi-remote-control),
-which connects to the app over a WebSocket and authenticates with a user's API key. A change
-to the messages between them affects both repositories.
+This repository holds the app: a server with a web UI where users sign in. On each machine, a
+host program runs Pi sessions headless, connects to the app over a WebSocket, and authenticates
+with a user's API key ([0032](docs/adr/0032-run-sessions-in-a-host-program.md)). The host is
+[dev-host](https://github.com/tkislan/dev-host), which replaces the TypeScript extension in
+[pi-remote-control](https://github.com/tkislan/pi-remote-control). A change to the messages
+between the app and the host affects both.
 
 `docs/README.md` lists what is decided and what is still open. Don't settle an open question
 as a side effect of another task: propose an answer, get the user's agreement, then record
@@ -48,8 +51,8 @@ the next agent would need. If it did, it isn't done until that is written down.
 
 | Crate | What belongs there |
 |---|---|
-| `crates/server` | The server: API, database, connections from the Pi extension |
-| `crates/protocol` | Messages exchanged with UI clients and the extension |
+| `crates/server` | The server: API, database, connections from hosts |
+| `crates/protocol` | Messages exchanged with UI clients and hosts |
 | `crates/client` | State and logic shared by every UI, with no I/O and no UI framework |
 | `crates/ui` | The Dioxus app: screens, and the I/O the client core asks for |
 
@@ -78,7 +81,8 @@ to stay on the same version.
   development.
 - **This repository is public.** Keep credentials, private hostnames, and real session
   transcripts out of code, fixtures, and `docs/`.
-- **Pi's extension API changes between releases.** Check
-  [the docs](https://pi.dev/docs/latest/extensions) for the version in use instead of relying
+- **Pi's SDK, RPC mode, and extension API change between releases.** Check the docs
+  ([SDK](https://pi.dev/docs/latest/sdk), [RPC](https://pi.dev/docs/latest/rpc),
+  [extensions](https://pi.dev/docs/latest/extensions)) for the version in use instead of relying
   on memory. The npm package is `@earendil-works/pi-coding-agent`; older material uses its
   former name, `@mariozechner/pi-coding-agent`.

@@ -1,6 +1,6 @@
 # How Pi's sessions behave
 
-Observed on 2026-12-14 in Pi 1.10.0, with [a fake model](pi-with-a-fake-model.md) and an extension that wrote
+Observed on 2026-12-14 in Pi 1.10.0, with [a fake model](https://github.com/tkislan/dev-host/blob/main/docs/kb/pi-with-a-fake-model.md) and an extension that wrote
 down what it saw.
 
 - **An extension sees exactly what Pi stores.** Every entry from `ctx.sessionManager.getEntries()`, written

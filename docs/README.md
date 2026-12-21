@@ -6,7 +6,7 @@ to it.
 ## Decisions
 
 - [0001: Keep project knowledge in `docs/`](adr/0001-project-knowledge-in-docs.md)
-- [0002: Attach to Pi through an extension](adr/0002-attach-through-a-pi-extension.md)
+- [0002: Attach to Pi through an extension](adr/0002-attach-through-a-pi-extension.md), superseded by 0032
 - [0003: Connect the app and the extension over WebSocket](adr/0003-websocket-transport.md)
 - [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md)
 - [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md)
@@ -16,12 +16,12 @@ to it.
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
-- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md)
+- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
 - [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md)
 - [0016: End a sign-in after 7 idle days, or 30 days at most](adr/0016-sign-in-lifetime.md)
-- [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md)
+- [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md), superseded by 0033
 - [0018: Pass dependencies by hand](adr/0018-pass-dependencies-by-hand.md)
 - [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md)
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
@@ -30,12 +30,14 @@ to it.
 - [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md)
 - [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md)
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md)
-- [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md)
-- [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md)
-- [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md)
+- [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md), superseded by [dev-host's 0005](https://github.com/tkislan/dev-host/blob/main/docs/adr/0005-run-sessions-through-the-pi-sdk.md)
+- [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md), superseded by 0033
+- [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md), superseded by 0033
 - [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md), superseded by 0030
-- [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md)
-- [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md)
+- [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md), partly superseded by 0033
+- [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md), partly superseded by 0033
+- [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md)
+- [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md)
 
 ## Before the first production deployment
 
@@ -46,17 +48,24 @@ to it.
 
 - Notify people when an agent finishes or waits for them, in the browser as well as on phones.
 - Search session history.
-- Start a session on a machine where Pi isn't running. That takes a small program on the machine that
-  starts Pi ([why](kb/pi-extension-reach.md)).
 
 ## Knowledge
 
 - [What a Pi extension can and can't do for a remote user](kb/pi-extension-reach.md)
 - [How Pi's sessions behave](kb/pi-sessions.md)
-- [How Pi's subagents reach the app](kb/pi-subagents.md)
-- [Running Pi without a real model](kb/pi-with-a-fake-model.md)
 - [How other web UIs for Pi show sessions](kb/other-pi-web-uis.md)
+- [What opencode v2 offers a remote control app](kb/opencode-v2.md)
+
+How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a real model are in
+[dev-host's knowledge base](https://github.com/tkislan/dev-host/blob/main/docs/README.md).
 
 ## Open questions
 
-None at the moment.
+- Should the app control opencode instead of Pi, or as well? opencode builds in subagents and questions, but
+  already ships its own remote control for one machine ([what it offers](kb/opencode-v2.md)).
+- How does a request to start a session survive a retry, and what does the app show for a run that ended when its
+  host restarted?
+- Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
+- Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
+  [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might
+  be typing into, which the host doesn't.

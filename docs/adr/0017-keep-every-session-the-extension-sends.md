@@ -1,6 +1,6 @@
 # 0017: Keep every session the extension sends
 
-- Status: Accepted
+- Status: Superseded by [0033](0033-route-sessions-to-the-host.md)
 - Date: 2026-12-13
 
 ## Context

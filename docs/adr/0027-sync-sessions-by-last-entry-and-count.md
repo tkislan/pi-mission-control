@@ -1,13 +1,13 @@
 # 0027: Sync sessions by last entry and entry count
 
-- Status: Accepted
+- Status: Superseded by [0033](0033-route-sessions-to-the-host.md)
 - Date: 2026-12-14
 - Replaces: [0008](0008-sync-session-history.md)
 
 ## Context
 
 [0008](0008-sync-session-history.md) keeps a copy of Pi's sessions in the app's database. Two of its
-rules failed when tried against [Pi with a fake model](../kb/pi-with-a-fake-model.md):
+rules failed when tried against [Pi with a fake model](https://github.com/tkislan/dev-host/blob/main/docs/kb/pi-with-a-fake-model.md):
 
 - It identified a session by user, machine, project directory, and Pi's session ID. With an ID chosen
   through `--session-id`, a session that was deleted and started again, and every run with

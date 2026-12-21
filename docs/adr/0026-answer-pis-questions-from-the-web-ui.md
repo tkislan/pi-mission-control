@@ -1,6 +1,6 @@
 # 0026: Answer Pi's questions from the web UI
 
-- Status: Accepted
+- Status: Superseded by [dev-host's 0005](https://github.com/tkislan/dev-host/blob/main/docs/adr/0005-run-sessions-through-the-pi-sdk.md)
 - Date: 2026-12-13
 
 ## Context

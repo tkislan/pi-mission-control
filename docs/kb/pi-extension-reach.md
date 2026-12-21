@@ -63,3 +63,6 @@ still counted.
 dialog would stay open in the terminal. A
 [similar project](https://github.com/zerray/pi-remote-control/blob/main/docs/adr/0040-answer-extension-ui-prompts-remotely.md)
 handles all four this way.
+
+What a program that starts Pi itself can do instead is in dev-host's
+[notes on running Pi from a host](https://github.com/tkislan/dev-host/blob/main/docs/kb/pi-sdk.md).

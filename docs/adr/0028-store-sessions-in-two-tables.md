@@ -1,6 +1,6 @@
 # 0028: Store sessions and entries in two tables, and parse entries when reading
 
-- Status: Accepted, `sessions` extended by [0031](0031-sync-subagent-sessions-from-their-files.md)
+- Status: Superseded by [0033](0033-route-sessions-to-the-host.md)
 - Date: 2026-12-14
 
 ## Context

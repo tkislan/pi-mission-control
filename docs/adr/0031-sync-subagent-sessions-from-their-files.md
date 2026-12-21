@@ -1,11 +1,11 @@
 # 0031: Sync subagent sessions from their files
 
-- Status: Accepted
+- Status: Accepted, syncing superseded by [0033](0033-route-sessions-to-the-host.md)
 - Date: 2026-12-15
 
 ## Context
 
-Pi has no subagents of its own; extensions add them ([how subagents reach the app](../kb/pi-subagents.md)). The
+Pi has no subagents of its own; extensions add them ([how subagents reach the app](https://github.com/tkislan/dev-host/blob/main/docs/kb/pi-subagents.md)). The
 two most used ones save each subagent as a Pi session file whose header names the parent's file in
 `parentSession`, in a folder beside the parent's file. The parent session holds only a record of the run.
 [pi-remote-control](https://github.com/tkislan/pi-remote-control) keeps subagents from connecting, so none of

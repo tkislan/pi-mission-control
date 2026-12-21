@@ -1,6 +1,6 @@
 # 0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect
 
-- Status: Accepted
+- Status: Accepted, the server's memory of unfinished answers superseded by [0033](0033-route-sessions-to-the-host.md)
 - Date: 2026-12-15
 - Replaces: [0029](0029-link-streamed-answers-by-live-id.md)
 

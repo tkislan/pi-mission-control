@@ -1,6 +1,6 @@
 # 0012: Serve UI clients over REST and server-sent events
 
-- Status: Accepted
+- Status: Accepted, resuming by entry ID superseded by [0033](0033-route-sessions-to-the-host.md)
 - Date: 2026-12-13
 
 ## Context
