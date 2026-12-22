@@ -38,6 +38,7 @@ to it.
 - [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md), partly superseded by 0033
 - [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md)
 - [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md)
+- [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 
 ## Before the first production deployment
 
@@ -61,7 +62,7 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 
 ## Open questions
 
-- Should the app control opencode instead of Pi, or as well? opencode builds in subagents and questions, but
+- Should the app control opencode as well as Pi? opencode builds in subagents and questions, but
   already ships its own remote control for one machine ([what it offers](kb/opencode-v2.md)).
 - How does a request to start a session survive a retry, and what does the app show for a run that ended when its
   host restarted?
@@ -69,3 +70,8 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might
   be typing into, which the host doesn't.
+- How does the web UI offer a terminal on a host's machine? Proposed, after the first version: the host runs the
+  shell ([what was tried](https://github.com/tkislan/dev-host/blob/main/docs/kb/terminals.md)) and keeps it until the
+  host restarts. Its output goes over the host's existing connection, and each open terminal gets a WebSocket from the
+  browser. That socket has to check `Origin`, which [0012](adr/0012-rest-and-sse-for-ui-clients.md) asks only of
+  requests that change something, and close when the sign-in ends.
