@@ -1,6 +1,6 @@
 # 0010: Query Postgres with Diesel
 
-- Status: Accepted
+- Status: Accepted, running migrations at the start superseded by [0036](0036-run-migrations-with-the-diesel-cli.md)
 - Date: 2026-12-13
 
 ## Context

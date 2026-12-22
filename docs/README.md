@@ -14,7 +14,7 @@ to it.
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
-- [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md)
+- [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md), partly superseded by 0036
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
 - [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
@@ -40,6 +40,7 @@ to it.
 - [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md)
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
+- [0036: Run migrations with the Diesel CLI, not when the server starts](adr/0036-run-migrations-with-the-diesel-cli.md)
 
 ## Before the first production deployment
 

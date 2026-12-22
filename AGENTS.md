@@ -87,9 +87,10 @@ export DATABASE_URL=postgres://postgres:postgres@localhost:5432/pi_mission_contr
 # needed by the server while the database has no users; at least 15 characters in the password
 export MISSION_CONTROL_USERNAME=dev MISSION_CONTROL_PASSWORD=local-development
 
+# before the server's first start, and after adding a migration: applies migrations, updates schema.rs
+(cd crates/server && diesel migration run)
 cargo run -p pi-mission-control   # the server
 dx serve --package ui             # the web UI, rebuilt as you edit
-(cd crates/server && diesel migration run)   # after adding a migration: applies it, updates schema.rs
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
 

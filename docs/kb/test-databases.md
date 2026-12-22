@@ -9,8 +9,6 @@ Measured on 2026-12-22 on Postgres 18.7, the version in `compose.yaml`, with Doc
   Postgres share the template.
 - **`diesel database reset` needs `--no-default-migration`.** Without it, Diesel CLI 2.4.1 added a
   `00000000000000_diesel_initial_setup` migration to `crates/server/migrations` (observed 2026-12-22).
-- **The CLI and the server build the same schema.** `pg_dump -s` of the template and of a database migrated by the
-  server was identical on 2026-12-22.
 - **A template can't be copied while a session is connected to it.** `CREATE DATABASE … TEMPLATE` waited 5 s, then
   failed with `source database "…" is being accessed by other users`.
 - **Several sessions can copy one template at the same time.** Eight concurrent copies of one template all succeeded.

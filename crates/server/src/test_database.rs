@@ -24,18 +24,6 @@ impl TestDatabase {
         TestDatabase { name }
     }
 
-    /// A database with nothing in it. Panics if it can't be created.
-    pub async fn empty() -> TestDatabase {
-        let mut server = connect_to_server().await;
-        let name = unique_name(&mut server).await;
-        diesel::sql_query(format!("CREATE DATABASE {name}"))
-            .execute(&mut server)
-            .await
-            .unwrap();
-
-        TestDatabase { name }
-    }
-
     pub fn url(&self) -> String {
         let url = server_url();
         let (server, _) = url.rsplit_once('/').unwrap();
