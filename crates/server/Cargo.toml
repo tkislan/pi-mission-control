@@ -2,3 +2,13 @@
 name = "pi-mission-control"
 version.workspace = true
 edition.workspace = true
+
+[dependencies]
+argon2 = "0.6.0"
+diesel = { version = "2.4.1", features = ["postgres_backend"] }
+diesel-async = { version = "0.10.1", features = ["migrations", "postgres"] }
+diesel_migrations = "2.4.0"
+thiserror = "2.0.21"
+tokio = { version = "1.55", features = ["macros", "rt-multi-thread"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"

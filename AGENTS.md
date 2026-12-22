@@ -59,9 +59,17 @@ the next agent would need. If it did, it isn't done until that is written down.
 ## Commands
 
 ```sh
-mise install                      # the Dioxus CLI, once per machine
+mise install                      # the Dioxus and Diesel CLIs, once per machine
+docker compose up -d --wait       # Postgres, for the server and its tests
+
+# read by the server, its tests, and the Diesel CLI
+export DATABASE_URL=postgres://postgres:postgres@localhost:5432/pi_mission_control
+# needed by the server while the database has no users; at least 15 characters in the password
+export MISSION_CONTROL_USERNAME=dev MISSION_CONTROL_PASSWORD=local-development
+
 cargo run -p pi-mission-control   # the server
 dx serve --package ui             # the web UI, rebuilt as you edit
+(cd crates/server && diesel migration run)   # after adding a migration: applies it, updates schema.rs
 
 cargo test
 cargo fmt --check

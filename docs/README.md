@@ -39,6 +39,7 @@ to it.
 - [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md)
 - [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md)
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
+- [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
 
 ## Before the first production deployment
 
@@ -49,6 +50,8 @@ to it.
 
 - Notify people when an agent finishes or waits for them, in the browser as well as on phones.
 - Search session history.
+- Accept settings as command-line arguments as well as environment variables, which changes
+  [0019](adr/0019-ship-one-container.md).
 
 ## Knowledge
 

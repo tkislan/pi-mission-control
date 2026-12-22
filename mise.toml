@@ -1,2 +1,3 @@
 [tools]
 "github:DioxusLabs/dioxus" = "0.7.10"
+"github:diesel-rs/diesel" = "2.4.1"
