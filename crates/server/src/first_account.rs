@@ -28,6 +28,15 @@ pub async fn create_if_no_users(
         .password
         .as_deref()
         .ok_or(Error::MissingSetting("MISSION_CONTROL_PASSWORD"))?;
+    if username.contains(char::is_control) {
+        return Err(Error::ControlCharacter("MISSION_CONTROL_USERNAME"));
+    }
+    if username.trim() != username {
+        return Err(Error::WhitespaceAroundUsername);
+    }
+    if password.contains(char::is_control) {
+        return Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD"));
+    }
     if password.chars().count() < MINIMUM_PASSWORD_CHARACTERS {
         return Err(Error::PasswordTooShort);
     }
@@ -47,35 +56,14 @@ pub async fn create_if_no_users(
     Ok(())
 }
 
-// Every test needs the multi-thread runtime: migrations panic on the current-thread one.
 #[cfg(test)]
 mod tests {
     use std::assert_matches;
 
     use argon2::PasswordVerifier;
-    use diesel_async::AsyncConnection;
 
     use super::*;
-    use crate::database;
-
-    async fn empty_database(name: &str) -> AsyncPgConnection {
-        let url = std::env::var("DATABASE_URL")
-            .expect("DATABASE_URL must point to a running Postgres server");
-        let mut server = AsyncPgConnection::establish(&url).await.unwrap();
-        diesel::sql_query(format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
-            .execute(&mut server)
-            .await
-            .unwrap();
-        diesel::sql_query(format!("CREATE DATABASE {name}"))
-            .execute(&mut server)
-            .await
-            .unwrap();
-
-        let (server_url, _) = url.rsplit_once('/').unwrap();
-        database::connect(&format!("{server_url}/{name}"))
-            .await
-            .unwrap()
-    }
+    use crate::test_database::TestDatabase;
 
     fn settings(username: Option<&str>, password: Option<&str>) -> Settings {
         Settings {
@@ -95,7 +83,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn creates_the_first_account() {
-        let mut connection = empty_database("creates_the_first_account").await;
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
 
         create_if_no_users(
             &mut connection,
@@ -116,7 +105,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn changes_nothing_once_a_user_exists() {
-        let mut connection = empty_database("changes_nothing_once_a_user_exists").await;
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
         create_if_no_users(
             &mut connection,
             &settings(Some("someone"), Some("fifteen letters")),
@@ -141,7 +131,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn requires_a_username_and_a_password() {
-        let mut connection = empty_database("requires_a_username_and_a_password").await;
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
 
         let without_username =
             create_if_no_users(&mut connection, &settings(None, Some("fifteen letters"))).await;
@@ -161,7 +152,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn counts_characters_in_the_password_not_bytes() {
-        let mut connection = empty_database("counts_characters_in_the_password_not_bytes").await;
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
 
         let result = create_if_no_users(
             &mut connection,
@@ -171,5 +163,79 @@ mod tests {
 
         assert_matches!(result, Err(Error::PasswordTooShort));
         assert!(users(&mut connection).await.is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn refuses_control_characters() {
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
+
+        for username in ["someone\n", "some\u{85}one"] {
+            let result = create_if_no_users(
+                &mut connection,
+                &settings(Some(username), Some("fifteen letters")),
+            )
+            .await;
+
+            assert_matches!(
+                result,
+                Err(Error::ControlCharacter("MISSION_CONTROL_USERNAME")),
+                "username {username:?}"
+            );
+        }
+        for password in ["fifteen letters\n", "fifteen\u{85}letters"] {
+            let result =
+                create_if_no_users(&mut connection, &settings(Some("someone"), Some(password)))
+                    .await;
+
+            assert_matches!(
+                result,
+                Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD")),
+                "password {password:?}"
+            );
+        }
+        assert!(users(&mut connection).await.is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn refuses_whitespace_around_the_username() {
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
+
+        for username in [" someone", "someone ", "   "] {
+            let result = create_if_no_users(
+                &mut connection,
+                &settings(Some(username), Some("fifteen letters")),
+            )
+            .await;
+
+            assert_matches!(
+                result,
+                Err(Error::WhitespaceAroundUsername),
+                "username {username:?}"
+            );
+        }
+        assert!(users(&mut connection).await.is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn keeps_spaces_in_the_username_and_around_the_password() {
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
+
+        create_if_no_users(
+            &mut connection,
+            &settings(Some("some one"), Some(" 13 characters ")),
+        )
+        .await
+        .unwrap();
+
+        let users = users(&mut connection).await;
+        assert_eq!(users.len(), 1);
+        let (username, password_hash) = &users[0];
+        assert_eq!(username, "some one");
+        Argon2::default()
+            .verify_password(b" 13 characters ", password_hash.as_str())
+            .unwrap();
     }
 }

@@ -59,6 +59,7 @@ to it.
 - [How Pi's sessions behave](kb/pi-sessions.md)
 - [How other web UIs for Pi show sessions](kb/other-pi-web-uis.md)
 - [What opencode v2 offers a remote control app](kb/opencode-v2.md)
+- [How Postgres behaves under the tests' databases](kb/test-databases.md)
 
 How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a real model are in
 [dev-host's knowledge base](https://github.com/tkislan/dev-host/blob/main/docs/README.md).

@@ -2,6 +2,8 @@ mod database;
 mod first_account;
 mod schema;
 mod settings;
+#[cfg(test)]
+mod test_database;
 
 use std::process::ExitCode;
 
@@ -16,6 +18,10 @@ enum Error {
         first_account::MINIMUM_PASSWORD_CHARACTERS
     )]
     PasswordTooShort,
+    #[error("{0} contains a control character, such as a line break at its end")]
+    ControlCharacter(&'static str),
+    #[error("MISSION_CONTROL_USERNAME starts or ends with whitespace")]
+    WhitespaceAroundUsername,
     #[error("can't connect to the database in DATABASE_URL: {0}")]
     Connection(#[from] diesel::ConnectionError),
     #[error("can't apply the database migrations: {0}")]
