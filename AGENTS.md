@@ -17,6 +17,26 @@ between the app and the host affects both.
 as a side effect of another task: propose an answer, get the user's agreement, then record
 it.
 
+## Writing Rust
+
+Follow Microsoft's
+[Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/agents/index.html) in the
+Rust you write, change, or review. Once you know which code a task touches, and before you edit
+it, download the single-file version, list its guidelines, and read the ones that apply:
+
+```sh
+curl -fsSL https://microsoft.github.io/rust-guidelines/agents/all.txt -o /tmp/rust-guidelines.txt
+grep -n '^## .*(M-' /tmp/rust-guidelines.txt   # every guideline, with its line number
+```
+
+Don't open it with a web fetch tool: the file is about 34,000 tokens, and those tools cut or
+summarize it.
+
+This file and `docs/adr/` win where they differ from the guidelines. Tests use a real Postgres
+instead of mocked I/O ([0020](docs/adr/0020-test-against-a-real-postgres.md)), for example, and a
+crate the guidelines recommend, such as `mimalloc`, is still a dependency to ask about. Don't
+rewrite code a task doesn't touch just to match them.
+
 ## Knowledge base
 
 `docs/` is this project's memory. Your session ends and the next agent starts with nothing
