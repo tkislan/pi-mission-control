@@ -81,7 +81,7 @@ mod tests {
             .unwrap()
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn creates_the_first_account() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
@@ -103,7 +103,7 @@ mod tests {
             .unwrap();
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn changes_nothing_once_a_user_exists() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(users(&mut connection).await, first);
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn requires_a_username_and_a_password() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
@@ -150,7 +150,7 @@ mod tests {
         assert!(users(&mut connection).await.is_empty());
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn counts_characters_in_the_password_not_bytes() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
@@ -165,7 +165,7 @@ mod tests {
         assert!(users(&mut connection).await.is_empty());
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn refuses_control_characters() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
@@ -197,7 +197,7 @@ mod tests {
         assert!(users(&mut connection).await.is_empty());
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn refuses_whitespace_around_the_username() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
@@ -218,7 +218,7 @@ mod tests {
         assert!(users(&mut connection).await.is_empty());
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn keeps_spaces_in_the_username_and_around_the_password() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;

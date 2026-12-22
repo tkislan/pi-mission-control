@@ -70,6 +70,8 @@ export MISSION_CONTROL_USERNAME=dev MISSION_CONTROL_PASSWORD=local-development
 cargo run -p pi-mission-control   # the server
 dx serve --package ui             # the web UI, rebuilt as you edit
 (cd crates/server && diesel migration run)   # after adding a migration: applies it, updates schema.rs
+# creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
+(cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
 
 cargo test
 cargo fmt --check

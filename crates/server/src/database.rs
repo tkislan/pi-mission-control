@@ -15,3 +15,28 @@ pub async fn connect(url: &str) -> Result<AsyncPgConnection, Error> {
 
     Ok(harness.into_inner())
 }
+
+#[cfg(test)]
+mod tests {
+    use diesel::prelude::*;
+    use diesel_async::RunQueryDsl;
+
+    use super::*;
+    use crate::schema::users;
+    use crate::test_database::TestDatabase;
+
+    // diesel-async runs migrations in `block_in_place`, which panics on the current-thread runtime.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn applies_the_migrations_to_an_empty_database() {
+        let database = TestDatabase::empty().await;
+
+        let mut connection = connect(&database.url()).await.unwrap();
+
+        let users: i64 = users::table
+            .count()
+            .get_result(&mut connection)
+            .await
+            .unwrap();
+        assert_eq!(users, 0);
+    }
+}

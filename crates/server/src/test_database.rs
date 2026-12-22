@@ -1,70 +1,54 @@
-use std::sync::{Arc, Weak};
-
 use diesel::dsl::sql;
 use diesel::sql_types::Text;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
-use tokio::runtime::{Handle, RuntimeFlavor};
-use tokio::sync::Mutex;
 
-use crate::database;
+const TEMPLATE: &str = "test_template";
 
-// Statics are never dropped, so a strong reference here would leave the template behind.
-static TEMPLATE: Mutex<Weak<OwnedDatabase>> = Mutex::const_new(Weak::new());
-
-/// A database of its own for one test, on the server in `DATABASE_URL`.
+/// A database of its own for one test, on the server in `DATABASE_URL`. It is dropped with this
+/// value, which blocks the thread: keep the value in the test's body, not in a spawned task, and
+/// use the `multi_thread` flavor when spawned tasks open connections.
 pub struct TestDatabase {
-    copy: OwnedDatabase,
-    _template: Arc<OwnedDatabase>,
+    name: String,
 }
 
 impl TestDatabase {
-    /// A new database with the migrations applied. It is dropped with this value, which blocks the
-    /// thread: keep the value in the test's body, not in a spawned task.
-    ///
-    /// Panics if the database can't be created, and on Tokio's current-thread runtime, which
-    /// migrations don't support.
+    /// A copy of the template database. Panics if it can't be created.
     pub async fn create() -> TestDatabase {
-        assert_ne!(
-            Handle::current().runtime_flavor(),
-            RuntimeFlavor::CurrentThread,
-            "a test with a database needs #[tokio::test(flavor = \"multi_thread\")]"
-        );
-
-        let template = template().await;
         let mut server = connect_to_server().await;
-        let name = format!("test_{}", unique_suffix(&mut server).await);
-        diesel::sql_query(format!("CREATE DATABASE {name} TEMPLATE {}", template.name))
+        let name = unique_name(&mut server).await;
+        diesel::sql_query(format!("CREATE DATABASE {name} TEMPLATE {TEMPLATE}"))
+            .execute(&mut server)
+            .await
+            .expect("can't copy the template database, which the command in AGENTS.md creates");
+
+        TestDatabase { name }
+    }
+
+    /// A database with nothing in it. Panics if it can't be created.
+    pub async fn empty() -> TestDatabase {
+        let mut server = connect_to_server().await;
+        let name = unique_name(&mut server).await;
+        diesel::sql_query(format!("CREATE DATABASE {name}"))
             .execute(&mut server)
             .await
             .unwrap();
 
-        TestDatabase {
-            copy: OwnedDatabase { name },
-            _template: template,
-        }
+        TestDatabase { name }
     }
 
-    /// Opens a new connection to this database. Panics if that fails.
-    pub async fn connect(&self) -> AsyncPgConnection {
-        AsyncPgConnection::establish(&self.copy.url())
-            .await
-            .unwrap()
-    }
-}
-
-struct OwnedDatabase {
-    name: String,
-}
-
-impl OwnedDatabase {
-    fn url(&self) -> String {
+    pub fn url(&self) -> String {
         let url = server_url();
         let (server, _) = url.rsplit_once('/').unwrap();
         format!("{server}/{}", self.name)
     }
+
+    /// Opens a new connection to this database. Panics if that fails.
+    pub async fn connect(&self) -> AsyncPgConnection {
+        AsyncPgConnection::establish(&self.url()).await.unwrap()
+    }
 }
 
-impl Drop for OwnedDatabase {
+impl Drop for TestDatabase {
     fn drop(&mut self) {
         let name = &self.name;
         let result = std::thread::scope(|scope| {
@@ -95,28 +79,6 @@ impl Drop for OwnedDatabase {
     }
 }
 
-async fn template() -> Arc<OwnedDatabase> {
-    let mut shared = TEMPLATE.lock().await;
-    if let Some(template) = shared.upgrade() {
-        return template;
-    }
-
-    let mut server = connect_to_server().await;
-    let name = format!("test_template_{}", unique_suffix(&mut server).await);
-    diesel::sql_query(format!("CREATE DATABASE {name}"))
-        .execute(&mut server)
-        .await
-        .unwrap();
-    let template = Arc::new(OwnedDatabase { name });
-
-    let migrated = database::connect(&template.url()).await.unwrap();
-    // Postgres refuses to copy a template while a session is connected to it.
-    drop(migrated);
-
-    *shared = Arc::downgrade(&template);
-    template
-}
-
 fn server_url() -> String {
     std::env::var("DATABASE_URL").expect("DATABASE_URL must point to a running Postgres server")
 }
@@ -125,11 +87,12 @@ async fn connect_to_server() -> AsyncPgConnection {
     AsyncPgConnection::establish(&server_url()).await.unwrap()
 }
 
-async fn unique_suffix(server: &mut AsyncPgConnection) -> String {
-    diesel::select(sql::<Text>("replace(uuidv7()::text, '-', '')"))
+async fn unique_name(server: &mut AsyncPgConnection) -> String {
+    let suffix: String = diesel::select(sql::<Text>("replace(uuidv7()::text, '-', '')"))
         .get_result(server)
         .await
-        .unwrap()
+        .unwrap();
+    format!("test_{suffix}")
 }
 
 #[cfg(test)]
@@ -138,11 +101,11 @@ mod tests {
 
     use super::*;
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test]
     async fn drops_its_database_while_a_connection_is_open() {
         let database = TestDatabase::create().await;
         let _connection = database.connect().await;
-        let name = database.copy.name.clone();
+        let name = database.name.clone();
 
         drop(database);
 
