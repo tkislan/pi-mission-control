@@ -1,6 +1,6 @@
 # 0015: Create the first account from environment variables
 
-- Status: Accepted, in debug builds partly superseded by [0037](0037-development-settings-in-debug-builds.md)
+- Status: Accepted, partly superseded by [0037](0037-development-settings-in-debug-builds.md)
 - Date: 2026-12-13
 
 ## Context

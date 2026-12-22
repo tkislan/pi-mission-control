@@ -83,6 +83,7 @@ mise install                      # the Dioxus and Diesel CLIs and cargo-deny, o
 docker compose up -d --wait       # Postgres, for the server and its tests
 
 # before the server's first start, and after adding a migration: applies migrations, updates schema.rs
+# (if you set DATABASE_URL for the server, use that URL here)
 (cd crates/server && diesel migration run --database-url postgres://postgres:postgres@localhost:5432/pi_mission_control)
 cargo run -p pi-mission-control   # the server
 dx serve --package ui             # the web UI, rebuilt as you edit

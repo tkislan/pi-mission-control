@@ -1,3 +1,5 @@
+use std::env::VarError;
+
 use crate::error::Error;
 
 pub struct Settings {
@@ -7,22 +9,24 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub fn parse(variable: impl Fn(&str) -> Option<String>) -> Result<Settings, Error> {
-        let non_empty = |name: &str| variable(name).filter(|value| !value.is_empty());
+    /// Reads each setting through `variable`, which is `std::env::var` outside tests. A debug build
+    /// uses the development value of a variable that isn't set.
+    pub fn parse(
+        variable: impl Fn(&'static str) -> Result<String, VarError>,
+    ) -> Result<Settings, Error> {
+        let setting = |name| match variable(name) {
+            Ok(value) => Ok(Some(value).filter(|value| !value.is_empty())),
+            Err(VarError::NotPresent) => Ok(development_value(name).map(str::to_owned)),
+            // VarError isn't passed on, because its message contains the value.
+            Err(VarError::NotUnicode(_)) => Err(Error::NotUnicode(name)),
+        };
 
         Ok(Settings {
-            database_url: non_empty("DATABASE_URL").ok_or(Error::MissingSetting("DATABASE_URL"))?,
-            username: non_empty("MISSION_CONTROL_USERNAME"),
-            password: non_empty("MISSION_CONTROL_PASSWORD"),
+            database_url: setting("DATABASE_URL")?.ok_or(Error::MissingSetting("DATABASE_URL"))?,
+            username: setting("MISSION_CONTROL_USERNAME")?,
+            password: setting("MISSION_CONTROL_PASSWORD")?,
         })
     }
-}
-
-/// Reads a setting from the environment, or its development value in a debug build.
-pub fn variable(name: &str) -> Option<String> {
-    std::env::var(name)
-        .ok()
-        .or_else(|| development_value(name).map(str::to_owned))
 }
 
 /// The settings `cargo run` and the tests use when a variable isn't set.
@@ -52,10 +56,10 @@ mod tests {
     #[test]
     fn puts_each_variable_in_its_own_field() {
         let settings = Settings::parse(|name| match name {
-            "DATABASE_URL" => Some("postgres://host/database".to_owned()),
-            "MISSION_CONTROL_USERNAME" => Some("someone".to_owned()),
-            "MISSION_CONTROL_PASSWORD" => Some("a secret".to_owned()),
-            _ => None,
+            "DATABASE_URL" => Ok("postgres://host/database".to_owned()),
+            "MISSION_CONTROL_USERNAME" => Ok("someone".to_owned()),
+            "MISSION_CONTROL_PASSWORD" => Ok("a secret".to_owned()),
+            _ => Err(VarError::NotPresent),
         })
         .unwrap();
 
@@ -66,18 +70,31 @@ mod tests {
 
     #[test]
     fn treats_an_empty_value_as_missing() {
-        let without_url = Settings::parse(|_| Some(String::new()));
+        let without_url = Settings::parse(|_| Ok(String::new()));
         assert_matches!(
             without_url.err(),
             Some(Error::MissingSetting("DATABASE_URL"))
         );
 
         let only_url = Settings::parse(|name| match name {
-            "DATABASE_URL" => Some("postgres://host/database".to_owned()),
-            _ => Some(String::new()),
+            "DATABASE_URL" => Ok("postgres://host/database".to_owned()),
+            _ => Ok(String::new()),
         })
         .unwrap();
         assert_eq!(only_url.username, None);
         assert_eq!(only_url.password, None);
+    }
+
+    #[test]
+    fn refuses_a_value_that_is_not_utf8() {
+        let settings = Settings::parse(|name| match name {
+            "MISSION_CONTROL_PASSWORD" => Err(VarError::NotUnicode("not UTF-8".into())),
+            _ => Ok("a value".to_owned()),
+        });
+
+        assert_matches!(
+            settings.err(),
+            Some(Error::NotUnicode("MISSION_CONTROL_PASSWORD"))
+        );
     }
 }

@@ -20,6 +20,9 @@ The build type decides, through Rust's `debug_assertions`:
 - **A release build**, made with `--release`, doesn't contain those values. A missing variable stops the server, as 0015
   and 0019 say. Production always runs a release build.
 
+In both, a variable whose value isn't valid UTF-8 stops the server with an error that names it. It never falls back to a
+development value. This includes the username and password once a user exists, which 0015 otherwise ignores.
+
 A setting added later gets a development value in the same place, `development_value` in
 `crates/server/src/settings.rs`.
 

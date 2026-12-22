@@ -2,6 +2,8 @@
 pub enum Error {
     #[error("{0} is missing or empty")]
     MissingSetting(&'static str),
+    #[error("{0} isn't valid UTF-8")]
+    NotUnicode(&'static str),
     #[error("MISSION_CONTROL_PASSWORD must have at least {minimum} characters")]
     PasswordTooShort { minimum: usize },
     #[error("{0} contains a control character, such as a line break at its end")]
