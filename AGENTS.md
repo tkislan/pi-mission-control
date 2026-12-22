@@ -86,6 +86,8 @@ docker compose up -d --wait       # Postgres, for the server and its tests
 # (if you set DATABASE_URL for the server, use that URL here)
 (cd crates/server && diesel migration run --database-url postgres://postgres:postgres@localhost:5432/pi_mission_control)
 cargo run -p pi-mission-control   # the server
+# the API key that a host connects with, which the server's first start creates
+docker compose exec postgres psql -U postgres -d pi_mission_control -Atc 'SELECT key FROM api_keys'
 dx serve --package ui             # the web UI, rebuilt as you edit
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)

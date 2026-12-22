@@ -1,6 +1,6 @@
 # 0005: Control sessions from a web UI with password sign-in
 
-- Status: Accepted
+- Status: Accepted, partly superseded by [0038](0038-api-keys-for-the-first-version.md) until sign-in exists
 - Date: 2026-12-13
 
 ## Context

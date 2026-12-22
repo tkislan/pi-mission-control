@@ -1,6 +1,6 @@
 # 0012: Serve UI clients over REST and server-sent events
 
-- Status: Accepted, resuming by entry ID superseded by [0033](0033-route-sessions-to-the-host.md)
+- Status: Accepted, resuming by entry ID superseded by [0033](0033-route-sessions-to-the-host.md), and the sign-in cookie by [0038](0038-api-keys-for-the-first-version.md) until sign-in exists
 - Date: 2026-12-13
 
 ## Context

@@ -8,15 +8,15 @@ to it.
 - [0001: Keep project knowledge in `docs/`](adr/0001-project-knowledge-in-docs.md)
 - [0002: Attach to Pi through an extension](adr/0002-attach-through-a-pi-extension.md), superseded by 0032
 - [0003: Connect the app and the extension over WebSocket](adr/0003-websocket-transport.md)
-- [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md)
-- [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md)
+- [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md), partly superseded by 0038
+- [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md), partly superseded by 0038
 - [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md), partly superseded by 0036
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
-- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033
+- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033 and 0038
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
 - [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md), partly superseded by 0037
@@ -37,16 +37,20 @@ to it.
 - [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md), partly superseded by 0033
 - [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md), partly superseded by 0033
 - [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md)
-- [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md)
+- [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md), partly superseded by 0039
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
 - [0036: Run migrations with the Diesel CLI, not when the server starts](adr/0036-run-migrations-with-the-diesel-cli.md)
 - [0037: Build development settings into debug builds, and require variables in release builds](adr/0037-development-settings-in-debug-builds.md)
+- [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md)
+- [0039: Identify a host by its name, and refuse a second connection with it](adr/0039-identify-hosts-by-name.md)
+- [0040: Test the server with reqwest and tokio-tungstenite](adr/0040-test-clients.md)
 
 ## Before the first production deployment
 
 - Reject sign-ins that were ended or stolen ([0016](adr/0016-sign-in-lifetime.md)).
 - Limit password guessing.
+- Store API keys as hashes, and stop accepting them for the host list ([0038](adr/0038-api-keys-for-the-first-version.md)).
 
 ## After the first version
 
@@ -62,6 +66,7 @@ to it.
 - [How other web UIs for Pi show sessions](kb/other-pi-web-uis.md)
 - [What opencode v2 offers a remote control app](kb/opencode-v2.md)
 - [Databases for the server's tests](kb/test-databases.md)
+- [What axum's documentation doesn't say](kb/axum.md)
 
 How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a real model are in
 [dev-host's knowledge base](https://github.com/tkislan/dev-host/blob/main/docs/README.md).

@@ -1,6 +1,6 @@
 # 0004: Pair the extension and the app with an API key
 
-- Status: Accepted
+- Status: Accepted, storing only a hash superseded by [0038](0038-api-keys-for-the-first-version.md)
 - Date: 2026-12-13
 
 ## Context

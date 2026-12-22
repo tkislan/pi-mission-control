@@ -1,15 +1,22 @@
+mod api_key;
+mod app;
 mod error;
 mod first_account;
+mod hosts;
 mod schema;
 mod settings;
 #[cfg(test)]
 mod test_database;
 
 use std::process::ExitCode;
+use std::time::Duration;
 
-use diesel_async::{AsyncConnection, AsyncPgConnection};
+use app::App;
 use error::Error;
 use settings::Settings;
+use tokio::net::TcpListener;
+
+const HOST_SILENCE_LIMIT: Duration = Duration::from_secs(60);
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -26,11 +33,16 @@ async fn main() -> ExitCode {
 
 async fn start() -> Result<(), Error> {
     let settings = Settings::parse(std::env::var)?;
-    let mut connection = AsyncPgConnection::establish(&settings.database_url).await?;
+    let app = App::new(&settings.database_url, HOST_SILENCE_LIMIT);
     first_account::create_if_no_users(
-        &mut connection,
+        &mut *app.pool.get().await?,
         settings.username.as_deref(),
         settings.password.as_deref(),
     )
-    .await
+    .await?;
+
+    let listener = TcpListener::bind(settings.address).await?;
+    tracing::info!("listening on {}", settings.address);
+    app::serve(listener, app).await?;
+    Ok(())
 }

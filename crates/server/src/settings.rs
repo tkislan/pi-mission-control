@@ -1,9 +1,11 @@
 use std::env::VarError;
+use std::net::SocketAddr;
 
 use crate::error::Error;
 
 pub struct Settings {
     pub database_url: String,
+    pub address: SocketAddr,
     pub username: Option<String>,
     pub password: Option<String>,
 }
@@ -23,6 +25,9 @@ impl Settings {
 
         Ok(Settings {
             database_url: setting("DATABASE_URL")?.ok_or(Error::MissingSetting("DATABASE_URL"))?,
+            address: setting("MISSION_CONTROL_ADDRESS")?
+                .ok_or(Error::MissingSetting("MISSION_CONTROL_ADDRESS"))?
+                .parse()?,
             username: setting("MISSION_CONTROL_USERNAME")?,
             password: setting("MISSION_CONTROL_PASSWORD")?,
         })
@@ -36,6 +41,7 @@ impl Settings {
 pub fn development_value(name: &str) -> Option<&'static str> {
     match name {
         "DATABASE_URL" => Some("postgres://postgres:postgres@localhost:5432/pi_mission_control"),
+        "MISSION_CONTROL_ADDRESS" => Some("127.0.0.1:3000"),
         "MISSION_CONTROL_USERNAME" => Some("dev"),
         "MISSION_CONTROL_PASSWORD" => Some("local-development"),
         _ => None,
@@ -57,6 +63,7 @@ mod tests {
     fn puts_each_variable_in_its_own_field() {
         let settings = Settings::parse(|name| match name {
             "DATABASE_URL" => Ok("postgres://host/database".to_owned()),
+            "MISSION_CONTROL_ADDRESS" => Ok("0.0.0.0:80".to_owned()),
             "MISSION_CONTROL_USERNAME" => Ok("someone".to_owned()),
             "MISSION_CONTROL_PASSWORD" => Ok("a secret".to_owned()),
             _ => Err(VarError::NotPresent),
@@ -64,6 +71,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(settings.database_url, "postgres://host/database");
+        assert_eq!(settings.address, SocketAddr::from(([0, 0, 0, 0], 80)));
         assert_eq!(settings.username.as_deref(), Some("someone"));
         assert_eq!(settings.password.as_deref(), Some("a secret"));
     }
@@ -76,18 +84,29 @@ mod tests {
             Some(Error::MissingSetting("DATABASE_URL"))
         );
 
-        let only_url = Settings::parse(|name| match name {
+        let without_address = Settings::parse(|name| match name {
             "DATABASE_URL" => Ok("postgres://host/database".to_owned()),
+            _ => Ok(String::new()),
+        });
+        assert_matches!(
+            without_address.err(),
+            Some(Error::MissingSetting("MISSION_CONTROL_ADDRESS"))
+        );
+
+        let only_required = Settings::parse(|name| match name {
+            "DATABASE_URL" => Ok("postgres://host/database".to_owned()),
+            "MISSION_CONTROL_ADDRESS" => Ok("0.0.0.0:80".to_owned()),
             _ => Ok(String::new()),
         })
         .unwrap();
-        assert_eq!(only_url.username, None);
-        assert_eq!(only_url.password, None);
+        assert_eq!(only_required.username, None);
+        assert_eq!(only_required.password, None);
     }
 
     #[test]
     fn refuses_a_value_that_is_not_utf8() {
         let settings = Settings::parse(|name| match name {
+            "MISSION_CONTROL_ADDRESS" => Ok("0.0.0.0:80".to_owned()),
             "MISSION_CONTROL_PASSWORD" => Err(VarError::NotUnicode("not UTF-8".into())),
             _ => Ok("a value".to_owned()),
         });
