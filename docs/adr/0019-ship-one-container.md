@@ -1,6 +1,6 @@
 # 0019: Ship one container, configured by environment variables
 
-- Status: Accepted
+- Status: Accepted, in debug builds partly superseded by [0037](0037-development-settings-in-debug-builds.md)
 - Date: 2026-12-13
 
 ## Context
