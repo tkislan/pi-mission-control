@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::error::Error;
 
 pub struct Settings {
     pub database_url: String,
@@ -29,7 +29,7 @@ pub fn variable(name: &str) -> Option<String> {
 ///
 /// `DATABASE_URL` matches `compose.yaml`. The password is public, so release builds must not contain it.
 #[cfg(debug_assertions)]
-fn development_value(name: &str) -> Option<&'static str> {
+pub fn development_value(name: &str) -> Option<&'static str> {
     match name {
         "DATABASE_URL" => Some("postgres://postgres:postgres@localhost:5432/pi_mission_control"),
         "MISSION_CONTROL_USERNAME" => Some("dev"),
@@ -39,7 +39,7 @@ fn development_value(name: &str) -> Option<&'static str> {
 }
 
 #[cfg(not(debug_assertions))]
-fn development_value(_name: &str) -> Option<&'static str> {
+pub fn development_value(_name: &str) -> Option<&'static str> {
     None
 }
 
@@ -48,8 +48,6 @@ mod tests {
     use std::assert_matches;
 
     use super::*;
-    #[cfg(debug_assertions)]
-    use crate::{first_account::create_if_no_users, test_database::TestDatabase};
 
     #[test]
     fn puts_each_variable_in_its_own_field() {
@@ -81,17 +79,5 @@ mod tests {
         .unwrap();
         assert_eq!(only_url.username, None);
         assert_eq!(only_url.password, None);
-    }
-
-    #[cfg(debug_assertions)]
-    #[tokio::test]
-    async fn development_values_create_the_first_account() {
-        let database = TestDatabase::create().await;
-        let mut connection = database.connect().await;
-        let settings = Settings::parse(|name| development_value(name).map(str::to_owned)).unwrap();
-
-        create_if_no_users(&mut connection, &settings)
-            .await
-            .unwrap();
     }
 }

@@ -3,15 +3,15 @@ use diesel::dsl::exists;
 use diesel::prelude::*;
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
 
-use crate::Error;
+use crate::error::Error;
 use crate::schema::users;
-use crate::settings::Settings;
 
-pub const MINIMUM_PASSWORD_CHARACTERS: usize = 15;
+const MINIMUM_PASSWORD_CHARACTERS: usize = 15;
 
 pub async fn create_if_no_users(
     connection: &mut AsyncPgConnection,
-    settings: &Settings,
+    username: Option<&str>,
+    password: Option<&str>,
 ) -> Result<(), Error> {
     let has_users: bool = diesel::select(exists(users::table.select(users::id)))
         .get_result(connection)
@@ -20,14 +20,8 @@ pub async fn create_if_no_users(
         return Ok(());
     }
 
-    let username = settings
-        .username
-        .as_deref()
-        .ok_or(Error::MissingSetting("MISSION_CONTROL_USERNAME"))?;
-    let password = settings
-        .password
-        .as_deref()
-        .ok_or(Error::MissingSetting("MISSION_CONTROL_PASSWORD"))?;
+    let username = username.ok_or(Error::MissingSetting("MISSION_CONTROL_USERNAME"))?;
+    let password = password.ok_or(Error::MissingSetting("MISSION_CONTROL_PASSWORD"))?;
     if username.contains(char::is_control) {
         return Err(Error::ControlCharacter("MISSION_CONTROL_USERNAME"));
     }
@@ -38,7 +32,9 @@ pub async fn create_if_no_users(
         return Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD"));
     }
     if password.chars().count() < MINIMUM_PASSWORD_CHARACTERS {
-        return Err(Error::PasswordTooShort);
+        return Err(Error::PasswordTooShort {
+            minimum: MINIMUM_PASSWORD_CHARACTERS,
+        });
     }
 
     let password_hash = Argon2::default()
@@ -65,14 +61,6 @@ mod tests {
     use super::*;
     use crate::test_database::TestDatabase;
 
-    fn settings(username: Option<&str>, password: Option<&str>) -> Settings {
-        Settings {
-            database_url: String::new(),
-            username: username.map(str::to_owned),
-            password: password.map(str::to_owned),
-        }
-    }
-
     async fn users(connection: &mut AsyncPgConnection) -> Vec<(String, String)> {
         users::table
             .select((users::username, users::password_hash))
@@ -86,12 +74,9 @@ mod tests {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
 
-        create_if_no_users(
-            &mut connection,
-            &settings(Some("someone"), Some("fifteen letters")),
-        )
-        .await
-        .unwrap();
+        create_if_no_users(&mut connection, Some("someone"), Some("fifteen letters"))
+            .await
+            .unwrap();
 
         let users = users(&mut connection).await;
         assert_eq!(users.len(), 1);
@@ -107,21 +92,19 @@ mod tests {
     async fn changes_nothing_once_a_user_exists() {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
-        create_if_no_users(
-            &mut connection,
-            &settings(Some("someone"), Some("fifteen letters")),
-        )
-        .await
-        .unwrap();
+        create_if_no_users(&mut connection, Some("someone"), Some("fifteen letters"))
+            .await
+            .unwrap();
         let first = users(&mut connection).await;
 
         create_if_no_users(
             &mut connection,
-            &settings(Some("someone else"), Some("another password")),
+            Some("someone else"),
+            Some("another password"),
         )
         .await
         .unwrap();
-        create_if_no_users(&mut connection, &settings(None, None))
+        create_if_no_users(&mut connection, None, None)
             .await
             .unwrap();
 
@@ -135,9 +118,8 @@ mod tests {
         let mut connection = database.connect().await;
 
         let without_username =
-            create_if_no_users(&mut connection, &settings(None, Some("fifteen letters"))).await;
-        let without_password =
-            create_if_no_users(&mut connection, &settings(Some("someone"), None)).await;
+            create_if_no_users(&mut connection, None, Some("fifteen letters")).await;
+        let without_password = create_if_no_users(&mut connection, Some("someone"), None).await;
 
         assert_matches!(
             without_username,
@@ -155,13 +137,10 @@ mod tests {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
 
-        let result = create_if_no_users(
-            &mut connection,
-            &settings(Some("someone"), Some(&"é".repeat(14))),
-        )
-        .await;
+        let result =
+            create_if_no_users(&mut connection, Some("someone"), Some(&"é".repeat(14))).await;
 
-        assert_matches!(result, Err(Error::PasswordTooShort));
+        assert_matches!(result, Err(Error::PasswordTooShort { minimum: 15 }));
         assert_eq!(users(&mut connection).await, []);
     }
 
@@ -171,11 +150,8 @@ mod tests {
         let mut connection = database.connect().await;
 
         for username in ["someone\n", "some\u{85}one"] {
-            let result = create_if_no_users(
-                &mut connection,
-                &settings(Some(username), Some("fifteen letters")),
-            )
-            .await;
+            let result =
+                create_if_no_users(&mut connection, Some(username), Some("fifteen letters")).await;
 
             assert_matches!(
                 result,
@@ -184,9 +160,7 @@ mod tests {
             );
         }
         for password in ["fifteen letters\n", "fifteen\u{85}letters"] {
-            let result =
-                create_if_no_users(&mut connection, &settings(Some("someone"), Some(password)))
-                    .await;
+            let result = create_if_no_users(&mut connection, Some("someone"), Some(password)).await;
 
             assert_matches!(
                 result,
@@ -203,11 +177,8 @@ mod tests {
         let mut connection = database.connect().await;
 
         for username in [" someone", "someone ", "   "] {
-            let result = create_if_no_users(
-                &mut connection,
-                &settings(Some(username), Some("fifteen letters")),
-            )
-            .await;
+            let result =
+                create_if_no_users(&mut connection, Some(username), Some("fifteen letters")).await;
 
             assert_matches!(
                 result,
@@ -223,12 +194,9 @@ mod tests {
         let database = TestDatabase::create().await;
         let mut connection = database.connect().await;
 
-        create_if_no_users(
-            &mut connection,
-            &settings(Some("some one"), Some(" 13 characters ")),
-        )
-        .await
-        .unwrap();
+        create_if_no_users(&mut connection, Some("some one"), Some(" 13 characters "))
+            .await
+            .unwrap();
 
         let users = users(&mut connection).await;
         assert_eq!(users.len(), 1);
@@ -237,5 +205,22 @@ mod tests {
         Argon2::default()
             .verify_password(b" 13 characters ", password_hash.as_str())
             .unwrap();
+    }
+
+    #[cfg(debug_assertions)]
+    #[tokio::test]
+    async fn accepts_the_development_values() {
+        use crate::settings::development_value;
+
+        let database = TestDatabase::create().await;
+        let mut connection = database.connect().await;
+
+        create_if_no_users(
+            &mut connection,
+            development_value("MISSION_CONTROL_USERNAME"),
+            development_value("MISSION_CONTROL_PASSWORD"),
+        )
+        .await
+        .unwrap();
     }
 }
