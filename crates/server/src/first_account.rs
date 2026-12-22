@@ -147,7 +147,7 @@ mod tests {
             without_password,
             Err(Error::MissingSetting("MISSION_CONTROL_PASSWORD"))
         );
-        assert!(users(&mut connection).await.is_empty());
+        assert_eq!(users(&mut connection).await, []);
     }
 
     #[tokio::test]
@@ -162,7 +162,7 @@ mod tests {
         .await;
 
         assert_matches!(result, Err(Error::PasswordTooShort));
-        assert!(users(&mut connection).await.is_empty());
+        assert_eq!(users(&mut connection).await, []);
     }
 
     #[tokio::test]
@@ -194,7 +194,7 @@ mod tests {
                 "password {password:?}"
             );
         }
-        assert!(users(&mut connection).await.is_empty());
+        assert_eq!(users(&mut connection).await, []);
     }
 
     #[tokio::test]
@@ -215,7 +215,7 @@ mod tests {
                 "username {username:?}"
             );
         }
-        assert!(users(&mut connection).await.is_empty());
+        assert_eq!(users(&mut connection).await, []);
     }
 
     #[tokio::test]
