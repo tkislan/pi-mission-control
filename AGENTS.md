@@ -89,6 +89,8 @@ cargo run -p pi-mission-control   # the server
 dx serve --package ui             # the web UI, rebuilt as you edit
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
+# after changing a message that hosts send
+cargo run -p protocol --example schema > crates/protocol/host-notification.schema.json
 
 cargo test
 cargo fmt --check
