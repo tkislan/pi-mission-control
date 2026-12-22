@@ -79,7 +79,7 @@ the next agent would need. If it did, it isn't done until that is written down.
 ## Commands
 
 ```sh
-mise install                      # the Dioxus and Diesel CLIs, once per machine
+mise install                      # the Dioxus and Diesel CLIs and cargo-deny, once per machine
 docker compose up -d --wait       # Postgres, for the server and its tests
 
 # read by the server, its tests, and the Diesel CLI
@@ -99,9 +99,14 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 ```
 
-The last three must pass before a change is done. `rust-toolchain.toml` pins the toolchain
-and rustup installs it on first use. The Dioxus CLI in `mise.toml` and the `dioxus` crate have
-to stay on the same version.
+The last three must pass before a change is done. CI runs them on every pull request, builds the
+web UI, and fails if `schema.rs` doesn't match the migrations or if
+`cargo deny check advisories licenses sources` finds a problem. After changing a `uses:` line in
+`.github/workflows/`, run [`gh actions-lock`](https://github.com/github/gh-actions-lock), or CI
+fails.
+
+`rust-toolchain.toml` pins the toolchain and rustup installs it on first use. The Dioxus CLI in
+`mise.toml` and the `dioxus` crate have to stay on the same version.
 
 ## Constraints
 

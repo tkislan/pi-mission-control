@@ -2,6 +2,7 @@
 name = "pi-mission-control"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 argon2 = "0.6.0"
