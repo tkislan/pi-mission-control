@@ -44,7 +44,7 @@ async fn main() -> ExitCode {
 }
 
 async fn start() -> Result<(), Error> {
-    let settings = Settings::parse(|name| std::env::var(name).ok())?;
+    let settings = Settings::parse(settings::variable)?;
     let mut connection = AsyncPgConnection::establish(&settings.database_url).await?;
     first_account::create_if_no_users(&mut connection, &settings).await
 }

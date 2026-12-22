@@ -82,13 +82,8 @@ the next agent would need. If it did, it isn't done until that is written down.
 mise install                      # the Dioxus and Diesel CLIs and cargo-deny, once per machine
 docker compose up -d --wait       # Postgres, for the server and its tests
 
-# read by the server, its tests, and the Diesel CLI
-export DATABASE_URL=postgres://postgres:postgres@localhost:5432/pi_mission_control
-# needed by the server while the database has no users; at least 15 characters in the password
-export MISSION_CONTROL_USERNAME=dev MISSION_CONTROL_PASSWORD=local-development
-
 # before the server's first start, and after adding a migration: applies migrations, updates schema.rs
-(cd crates/server && diesel migration run)
+(cd crates/server && diesel migration run --database-url postgres://postgres:postgres@localhost:5432/pi_mission_control)
 cargo run -p pi-mission-control   # the server
 dx serve --package ui             # the web UI, rebuilt as you edit
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
@@ -104,6 +99,10 @@ web UI, and fails if `schema.rs` doesn't match the migrations or if
 `cargo deny check advisories licenses sources` finds a problem. After changing a `uses:` line in
 `.github/workflows/`, run [`gh actions-lock`](https://github.com/github/gh-actions-lock), or CI
 fails.
+
+Development needs no environment variables: a debug build has a value for each setting in
+`crates/server/src/settings.rs`, and a variable overrides it. A release build has no such values
+([0037](docs/adr/0037-development-settings-in-debug-builds.md)).
 
 `rust-toolchain.toml` pins the toolchain and rustup installs it on first use. The Dioxus CLI in
 `mise.toml` and the `dioxus` crate have to stay on the same version.

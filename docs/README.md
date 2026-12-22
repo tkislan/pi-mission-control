@@ -19,11 +19,11 @@ to it.
 - [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
-- [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md)
+- [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md), partly superseded by 0037
 - [0016: End a sign-in after 7 idle days, or 30 days at most](adr/0016-sign-in-lifetime.md)
 - [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md), superseded by 0033
 - [0018: Pass dependencies by hand](adr/0018-pass-dependencies-by-hand.md)
-- [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md)
+- [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md)
 - [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md)
@@ -41,6 +41,7 @@ to it.
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
 - [0036: Run migrations with the Diesel CLI, not when the server starts](adr/0036-run-migrations-with-the-diesel-cli.md)
+- [0037: Build development settings into debug builds, and require variables in release builds](adr/0037-development-settings-in-debug-builds.md)
 
 ## Before the first production deployment
 

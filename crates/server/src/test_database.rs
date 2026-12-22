@@ -2,6 +2,8 @@ use diesel::dsl::sql;
 use diesel::sql_types::Text;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 
+use crate::settings;
+
 const TEMPLATE: &str = "test_template";
 
 /// A database of its own for one test, on the server in `DATABASE_URL`. It is dropped with this
@@ -68,7 +70,8 @@ impl Drop for TestDatabase {
 }
 
 fn server_url() -> String {
-    std::env::var("DATABASE_URL").expect("DATABASE_URL must point to a running Postgres server")
+    settings::variable("DATABASE_URL")
+        .expect("DATABASE_URL must point to a running Postgres server")
 }
 
 async fn connect_to_server() -> AsyncPgConnection {
