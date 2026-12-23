@@ -1,0 +1,34 @@
+//! Shows components and screens one at a time, each with fixed data, to look at and to test.
+
+use dioxus::prelude::*;
+use ui::{LoginPage, Styles};
+
+type Story = (&'static str, fn() -> Element);
+
+const STORIES: &[Story] = &[("login-page", LoginPage)];
+
+fn main() {
+    dioxus::launch(Gallery);
+}
+
+#[component]
+fn Gallery() -> Element {
+    let route = history().current_route();
+    let requested = route.trim_start_matches("/?");
+    let story = STORIES.iter().find(|(name, _)| *name == requested);
+
+    rsx! {
+        Styles {}
+        if let Some((_, story)) = story {
+            {story()}
+        } else {
+            ul { class: "menu",
+                for (name, _) in STORIES {
+                    li {
+                        a { href: "/?{name}", "{name}" }
+                    }
+                }
+            }
+        }
+    }
+}

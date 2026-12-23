@@ -11,3 +11,17 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 1s
       retries: 30
+  browser:
+    image: selenium/standalone-chromium:156.0-20261212
+    environment:
+      # Selenium keeps an interrupted test run's session for 5 minutes, and by default allows only one session.
+      SE_NODE_MAX_SESSIONS: 4
+    shm_size: 2gb
+    ports:
+      - 127.0.0.1:4444:4444
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    healthcheck:
+      test: ["CMD", "/opt/bin/check-grid.sh", "--host", "0.0.0.0", "--port", "4444"]
+      interval: 1s
+      retries: 30

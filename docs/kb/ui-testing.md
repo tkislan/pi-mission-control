@@ -1,0 +1,39 @@
+# Testing the web UI in a browser
+
+Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5, daisyUI 5.8.3, and the image
+`selenium/standalone-chromium:156.0-20261212`. [0042](../adr/0042-test-the-web-ui-in-a-browser.md) is the decision.
+
+## Screenshots
+
+- **A page isn't finished when it has loaded.** Dioxus adds the stylesheet afterwards, and that starts daisyUI's
+  transitions. A screenshot taken too early showed a card's outline half faded. The tests wait for the stylesheet, end
+  the transitions, and take screenshots until two in a row are the same. That gave 60 of 60 identical files, also in a
+  new container.
+- **Setting `transition-duration` to 0 doesn't end a transition that is already running.** `playwright-rs` 0.22 does
+  only that, and writes a missing baseline and passes, in CI too.
+- **A page with an endless animation can't be compared yet.** `Animation.finish()` throws for daisyUI's `skeleton`. Its
+  `loading` spinner is an animated picture that `finish()` doesn't reach, so the test gives up after 10 seconds.
+- **Only the visible 390 × 844 pixels are compared.** A paragraph added below them went unnoticed.
+- **Blitz 0.3.0-beta.8 can't draw daisyUI.** From the same HTML and CSS as Chromium it left out card borders, badges,
+  chat bubbles, and button colors.
+
+## The browser's container
+
+- **It has no health check**, so without the one in `compose.yaml`, `docker compose up --wait` returned before the
+  browser took connections.
+- **It runs one session at a time by default, and keeps an abandoned one for 5 minutes.** After an interrupted run, the
+  next one failed with `error sending request` when `thirtyfour` gave up after 2 minutes.
+- **It can't reach a server on `127.0.0.1`.** The tests listen on every address, and the browser uses
+  `host.docker.internal`.
+
+## Dioxus
+
+- **`asset!` doesn't compile when its file is missing**, and `assets/tailwind.css` exists only after `dx` ran.
+  `option_asset!` compiles either way.
+- **`dx build --example` compiles development dependencies for the browser**, so those that can't run there are limited
+  to other targets in `crates/ui/Cargo.toml`.
+- **Tailwind reads `daisyui.mjs` as if it were our code** and then keeps every class it names. `tailwind.css` excludes
+  it.
+- **The `router` feature needs `base16`, whose license, CC0-1.0, `deny.toml` doesn't allow.**
+- **[`dioxus-test`](https://github.com/DioxusLabs/dioxus-test), by the Dioxus team, tests components without a
+  browser**, but needs Dioxus 0.8, isn't on crates.io yet, and takes no screenshots.
