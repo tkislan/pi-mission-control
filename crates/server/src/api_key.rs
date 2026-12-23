@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::error::Error;
 use crate::schema::api_keys;
 
-static BEARER_KEY: LazyLock<Regex> = LazyLock::new(|| {
+static BEARER_KEY_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new("^(?i:Bearer) +([[:graph:]]+)$").expect("the pattern is a valid regex")
 });
 
@@ -42,6 +42,6 @@ where
 
 fn bearer_key(headers: &HeaderMap) -> Option<&str> {
     let header = headers.get(AUTHORIZATION)?.to_str().ok()?;
-    let (_, [key]) = BEARER_KEY.captures(header)?.extract();
+    let (_, [key]) = BEARER_KEY_REGEX.captures(header)?.extract();
     Some(key)
 }
