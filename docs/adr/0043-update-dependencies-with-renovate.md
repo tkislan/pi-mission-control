@@ -37,8 +37,8 @@ generates the stylesheet, and the Dioxus CLI no longer runs Tailwind.
 
 Renovate starts once its GitHub app has access to this repository and `renovate.json` is on `main`.
 
-Every build of the web UI has to run `mise run css` first, including the one for a release. Without it the app compiles,
-but has no styles. While developing, it runs in a second terminal.
+`crates/ui` doesn't compile until `mise run css` has run, so that no build, such as one for a release, can end up
+without styles. Clippy and the tests need it too. While developing, it runs in a second terminal.
 
 An update of Tailwind, daisyUI, or the browser can change the screenshots. Its pull request then fails until someone
 looks at the new ones and commits them.

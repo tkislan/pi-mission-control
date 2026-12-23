@@ -28,8 +28,8 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 
 ## Dioxus
 
-- **`asset!` doesn't compile when its file is missing**, and `assets/tailwind.css` exists only after
-  `mise run css`. `option_asset!` compiles either way.
+- **`option_asset!` hides a missing file.** Without the stylesheet, the app built and had no styles. It still had
+  none after `mise run css`, because Cargo didn't know to compile it again. `asset!` stops the build instead.
 - **`dx build --example` compiles development dependencies for the browser**, so those that can't run there are limited
   to other targets in `crates/ui/Cargo.toml`.
 - **`dx build` hides Tailwind's errors.** When its own Tailwind couldn't find daisyUI, it reported success and built an

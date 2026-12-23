@@ -81,6 +81,7 @@ the next agent would need. If it did, it isn't done until that is written down.
 ```sh
 mise install                      # the Dioxus and Diesel CLIs, cargo-deny, Tailwind and daisyUI: once per machine, and after a change to mise.toml
 docker compose up -d --wait       # Postgres, for the server and its tests, and a browser for the web UI's tests
+mise run css                      # the web UI's stylesheet, which `crates/ui` doesn't compile without: before the first `cargo` command
 
 # before the server's first start, and after adding a migration: applies migrations, updates schema.rs
 # (if you set DATABASE_URL for the server, use that URL here)

@@ -41,13 +41,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.6.2
       - run: cargo fmt --check
+      - run: mise run css
       - run: cargo clippy --locked --all-targets -- -D warnings
       - name: Create the test template, and check that schema.rs matches the migrations
         working-directory: crates/server
         run: >-
           diesel database reset --no-default-migration --locked-schema
           --database-url postgres://postgres:postgres@localhost:5432/test_template
-      - run: mise run css
       - run: dx build --package ui --locked
       - run: dx build --package ui --example gallery --locked
       - run: cargo test --locked
