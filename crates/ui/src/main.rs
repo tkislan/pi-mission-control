@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use ui::{LoginPage, Styles};
 
 fn main() {
     dioxus::launch(App);
@@ -8,6 +9,7 @@ fn main() {
 fn App() -> Element {
     rsx! {
         document::Title { "Pi Mission Control" }
-        h1 { "Pi Mission Control" }
+        Styles {}
+        LoginPage {}
     }
 }

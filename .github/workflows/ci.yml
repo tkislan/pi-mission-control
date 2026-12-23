@@ -27,20 +27,32 @@ jobs:
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-interval 1s
           --health-retries 30
+      browser:
+        image: selenium/standalone-chromium:156.0-20261212
+        ports:
+          - 4444:4444
+        options: >-
+          --add-host host.docker.internal:host-gateway
+          --shm-size 2g
+          --health-cmd "/opt/bin/check-grid.sh --host 0.0.0.0 --port 4444"
+          --health-interval 1s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.6.2
       - run: cargo fmt --check
+      - run: mise run css
       - run: cargo clippy --locked --all-targets -- -D warnings
       - name: Create the test template, and check that schema.rs matches the migrations
         working-directory: crates/server
         run: >-
           diesel database reset --no-default-migration --locked-schema
           --database-url postgres://postgres:postgres@localhost:5432/test_template
+      - run: dx build --package ui --locked
+      - run: dx build --package ui --example gallery --locked
       - run: cargo test --locked
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
-      - run: dx build --package ui --locked
 
   dependencies:
     runs-on: ubuntu-latest

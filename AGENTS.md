@@ -74,13 +74,14 @@ the next agent would need. If it did, it isn't done until that is written down.
 | `crates/server` | The server: API, database, connections from hosts |
 | `crates/protocol` | Messages exchanged with UI clients and hosts |
 | `crates/client` | State and logic shared by every UI, with no I/O and no UI framework |
-| `crates/ui` | The Dioxus app: screens, and the I/O the client core asks for |
+| `crates/ui` | The Dioxus app: screens, the I/O the client core asks for, and `examples/gallery.rs`, which shows each screen and component to people and tests |
 
 ## Commands
 
 ```sh
-mise install                      # the Dioxus and Diesel CLIs and cargo-deny, once per machine
-docker compose up -d --wait       # Postgres, for the server and its tests
+mise install                      # the Dioxus and Diesel CLIs, cargo-deny, Tailwind and daisyUI: once per machine, and after a change to mise.toml
+docker compose up -d --wait       # Postgres, for the server and its tests, and a browser for the web UI's tests
+mise run css                      # the web UI's stylesheet, which `crates/ui` doesn't compile without: before the first `cargo` command
 
 # before the server's first start, and after adding a migration: applies migrations, updates schema.rs
 # (if you set DATABASE_URL for the server, use that URL here)
@@ -88,9 +89,15 @@ docker compose up -d --wait       # Postgres, for the server and its tests
 cargo run -p pi-mission-control   # the server
 # the API key that a host connects with, which the server's first start creates
 docker compose exec postgres psql -U postgres -d pi_mission_control -Atc 'SELECT key FROM api_keys'
+mise run css --watch              # the web UI's stylesheet, rebuilt as you edit: in a second terminal, next to `dx serve`
 dx serve --package ui             # the web UI, rebuilt as you edit
+dx serve --package ui --example gallery   # its screens and components, one at a time with fixed data
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
+# builds the pages that the web UI's tests open: before the first `cargo test`, and after changing the web UI
+mise run css && dx build --package ui && dx build --package ui --example gallery
+# saves new screenshots, to look at and commit: after changing how a page looks
+UPDATE_SCREENSHOTS=1 cargo test -p ui
 # after changing a message that hosts send
 cargo run -p protocol --example schema > crates/protocol/host-notification.schema.json
 

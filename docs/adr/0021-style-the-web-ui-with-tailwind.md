@@ -1,6 +1,6 @@
 # 0021: Style the web UI with Tailwind, for phones first
 
-- Status: Accepted
+- Status: Accepted, the Dioxus CLI running Tailwind superseded by [0043](0043-update-dependencies-with-renovate.md)
 - Date: 2026-12-13
 
 ## Context

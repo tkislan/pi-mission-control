@@ -25,11 +25,11 @@ to it.
 - [0018: Pass dependencies by hand](adr/0018-pass-dependencies-by-hand.md)
 - [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
-- [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md)
+- [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md), partly superseded by 0043
 - [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md)
 - [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md)
-- [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md)
-- [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md)
+- [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043
+- [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md), partly superseded by 0043
 - [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md), superseded by [dev-host's 0005](https://github.com/tkislan/dev-host/blob/main/docs/adr/0005-run-sessions-through-the-pi-sdk.md)
 - [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md), superseded by 0033
 - [0028: Store sessions and entries in two tables, and parse entries when reading](adr/0028-store-sessions-in-two-tables.md), superseded by 0033
@@ -46,6 +46,8 @@ to it.
 - [0039: Identify a host by its name, and refuse a second connection with it](adr/0039-identify-hosts-by-name.md)
 - [0040: Test the server with reqwest and tokio-tungstenite](adr/0040-test-clients.md)
 - [0041: Read the API key from its header with a regular expression](adr/0041-read-the-api-key-header-with-regex.md)
+- [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md)
+- [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 
 ## Before the first production deployment
 
@@ -67,6 +69,7 @@ to it.
 - [How other web UIs for Pi show sessions](kb/other-pi-web-uis.md)
 - [What opencode v2 offers a remote control app](kb/opencode-v2.md)
 - [Databases for the server's tests](kb/test-databases.md)
+- [Testing the web UI's components and screens](kb/ui-testing.md)
 - [What axum's documentation doesn't say](kb/axum.md)
 
 How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a real model are in

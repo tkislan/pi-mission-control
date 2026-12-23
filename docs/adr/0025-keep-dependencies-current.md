@@ -1,6 +1,6 @@
 # 0025: Watch dependencies with Dependabot and cargo-deny
 
-- Status: Accepted
+- Status: Accepted, Dependabot superseded by [0043](0043-update-dependencies-with-renovate.md)
 - Date: 2026-12-13
 
 ## Context
