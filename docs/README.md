@@ -45,6 +45,7 @@ to it.
 - [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md)
 - [0039: Identify a host by its name, and refuse a second connection with it](adr/0039-identify-hosts-by-name.md)
 - [0040: Test the server with reqwest and tokio-tungstenite](adr/0040-test-clients.md)
+- [0041: Read the API key from its header with a regular expression](adr/0041-read-the-api-key-header-with-regex.md)
 
 ## Before the first production deployment
 

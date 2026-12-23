@@ -125,7 +125,8 @@ mod tests {
             let url = format!("ws://{}/api/hosts/connect", self.address);
             let mut request = ClientRequestBuilder::new(url.parse().unwrap());
             if let Some(key) = key {
-                request = request.with_header("Authorization", format!("Bearer {key}"));
+                // reqwest sends `Bearer`, so the tests cover both spellings.
+                request = request.with_header("Authorization", format!("bearer {key}"));
             }
             connect_async(request).await.map(|(socket, _)| socket)
         }

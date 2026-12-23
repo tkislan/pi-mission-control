@@ -2362,6 +2362,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.4",
  "protocol",
+ "regex",
  "reqwest 0.13.5",
  "serde_json",
  "thiserror 2.0.21",
@@ -2686,6 +2687,18 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "regex"
+version = "1.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
 ]
 
 [[package]]

@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use axum::extract::{FromRef, FromRequestParts};
 use axum::http::HeaderMap;
 use axum::http::header::AUTHORIZATION;
@@ -5,10 +7,15 @@ use axum::http::request::Parts;
 use diesel::prelude::*;
 use diesel_async::pooled_connection::deadpool::Pool;
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
+use regex::Regex;
 use uuid::Uuid;
 
 use crate::error::Error;
 use crate::schema::api_keys;
+
+static BEARER_KEY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("^(?i:Bearer) +([[:graph:]]+)$").expect("the pattern is a valid regex")
+});
 
 pub struct KeyOwner(pub Uuid);
 
@@ -34,10 +41,7 @@ where
 }
 
 fn bearer_key(headers: &HeaderMap) -> Option<&str> {
-    headers
-        .get(AUTHORIZATION)?
-        .to_str()
-        .ok()?
-        .strip_prefix("Bearer ")
-        .filter(|key| key.bytes().all(|byte| byte.is_ascii_graphic()))
+    let header = headers.get(AUTHORIZATION)?.to_str().ok()?;
+    let (_, [key]) = BEARER_KEY.captures(header)?.extract();
+    Some(key)
 }
