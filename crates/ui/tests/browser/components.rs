@@ -10,7 +10,7 @@ async fn login_page() -> Result<(), BrowserTestError> {
     run_browser_test(open_browser(), |driver| async move {
         driver.goto(format!("{address}?login-page")).await?;
 
-        driver.query(By::Tag("form")).single().await?;
+        driver.query(By::Testid("login-form")).single().await?;
         assert_screenshots(&driver, "login-page").await
     })
     .await

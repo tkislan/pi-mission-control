@@ -9,17 +9,14 @@ async fn login_keeps_the_password_out_of_the_address() -> Result<(), BrowserTest
 
     run_browser_test(open_browser(), |driver| async move {
         driver.goto(&address).await?;
-        let username = driver.query(By::Name("username")).single().await?;
+        let username = driver.query(By::Testid("login-username")).single().await?;
         username.send_keys("someone").await?;
-        let password = driver
-            .query(By::Css("input[name=password][type=password]"))
-            .single()
-            .await?;
+        let password = driver.query(By::Testid("login-password")).single().await?;
+        assert_eq!(password.attr("type").await?.as_deref(), Some("password"));
         password.send_keys("some-password").await?;
 
         driver
-            .query(By::Tag("button"))
-            .with_text("Login")
+            .query(By::Testid("login-button"))
             .single()
             .await?
             .click()

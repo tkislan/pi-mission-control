@@ -29,6 +29,8 @@ single byte differs. It always does so at three sizes, so that no screen is desi
 
 These are whole screens. A browser's own bars leave a page less height.
 
+Tests find elements by their `data-testid`, so that a change to a page's structure or looks doesn't break them.
+
 The tests serve the built pages with `axum` and `tower-http`, which the server's decisions chose already
 ([0014](0014-serve-http-with-axum.md), [0023](0023-server-libraries.md)).
 
