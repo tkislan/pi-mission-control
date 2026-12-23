@@ -1,6 +1,6 @@
 # 0033: Route sessions to their host instead of storing them
 
-- Status: Accepted
+- Status: Accepted, what Postgres keeps partly superseded by [0039](0039-identify-hosts-by-name.md)
 - Date: 2026-12-21
 
 ## Context
