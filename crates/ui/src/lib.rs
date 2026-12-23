@@ -10,7 +10,7 @@ pub use login::LoginPage;
 /// The stylesheet that every screen and component needs.
 #[component]
 pub fn Styles() -> Element {
-    // `asset!` would stop `cargo clippy` and `cargo test` until `dx` has generated the file.
+    // `asset!` would stop `cargo clippy` and `cargo test` until `mise run css` has generated the file.
     let stylesheet = option_asset!("/assets/tailwind.css");
 
     rsx! {

@@ -32,15 +32,23 @@ pub async fn open_browser() -> WebDriverResult<WebDriver> {
     WebDriver::new("http://127.0.0.1:4444", capabilities).await
 }
 
-pub async fn use_phone_size(driver: &WebDriver) -> WebDriverResult<()> {
-    driver
-        .cdp()
-        .emulation()
-        .set_device_metrics_override(390, 844, 1.0, true)
-        .await
+pub async fn assert_screenshots(driver: &WebDriver, name: &str) -> WebDriverResult<()> {
+    for (screen, width, height, mobile) in [
+        ("iphone-16", 393, 852, true),
+        ("ipad-11", 820, 1180, true),
+        ("macbook-air-13", 1470, 956, false),
+    ] {
+        driver
+            .cdp()
+            .emulation()
+            .set_device_metrics_override(width, height, 1.0, mobile)
+            .await?;
+        assert_screenshot(driver, &format!("{name}-{screen}")).await?;
+    }
+    Ok(())
 }
 
-pub async fn assert_screenshot(driver: &WebDriver, name: &str) -> WebDriverResult<()> {
+async fn assert_screenshot(driver: &WebDriver, name: &str) -> WebDriverResult<()> {
     let screenshot = tokio::time::timeout(Duration::from_secs(10), take_settled_screenshot(driver))
         .await
         .expect("the page has no styles or keeps changing")?;

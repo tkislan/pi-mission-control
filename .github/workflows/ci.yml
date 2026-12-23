@@ -47,6 +47,7 @@ jobs:
         run: >-
           diesel database reset --no-default-migration --locked-schema
           --database-url postgres://postgres:postgres@localhost:5432/test_template
+      - run: mise run css
       - run: dx build --package ui --locked
       - run: dx build --package ui --example gallery --locked
       - run: cargo test --locked

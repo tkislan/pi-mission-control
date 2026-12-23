@@ -18,8 +18,16 @@ and a service container does in CI. The image's version is pinned, so everyone g
 component at a time with fixed data, called a story, for people to look at and for tests to open. Being an example, it
 is never part of the app.
 
-A screenshot test compares the visible part of a page with a picture in `crates/ui/tests/screenshots`, and fails if a
-single byte differs.
+A screenshot test compares the visible part of a page with pictures in `crates/ui/tests/screenshots`, and fails if a
+single byte differs. It always does so at three sizes, so that no screen is designed for only one of them:
+
+| Screen | Size in CSS pixels |
+|---|---|
+| iPhone 16 | 393 × 852 |
+| iPad 11" of 2025, upright | 820 × 1180 |
+| MacBook Air 13", at its default scaling | 1470 × 956 |
+
+These are whole screens. A browser's own bars leave a page less height.
 
 The tests serve the built pages with `axum` and `tower-http`, which the server's decisions chose already
 ([0014](0014-serve-http-with-axum.md), [0023](0023-server-libraries.md)).
@@ -44,7 +52,7 @@ All but `fantoccini` and `chromiumoxide` were tried on 2026-12-23 ([details](../
 
 The tests open what `dx build` made last, so they miss a change to the UI until it is built again.
 
-Safari isn't tested, although many phones use its engine. Phone size is set in a way only Chromium supports, so tests
-that need it can't move to Firefox.
+Safari isn't tested, although many phones use its engine. The sizes are set in a way only Chromium supports, so the
+tests can't move to Firefox.
 
 A new version of the image can change every screenshot. They were made on x86-64, and the image for ARM wasn't tried.

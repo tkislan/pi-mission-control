@@ -1,0 +1,3 @@
+/* Not named tailwind.css, because the Dioxus CLI would then run its own Tailwind on it too. */
+@import "tailwindcss";
+@plugin "daisyui.mjs";
