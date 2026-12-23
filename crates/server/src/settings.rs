@@ -23,11 +23,17 @@ impl Settings {
             Err(VarError::NotUnicode(_)) => Err(Error::NotUnicode(name)),
         };
 
+        let database_url = setting("DATABASE_URL")?.ok_or(Error::MissingSetting("DATABASE_URL"))?;
+        let address: SocketAddr = setting("MISSION_CONTROL_ADDRESS")?
+            .ok_or(Error::MissingSetting("MISSION_CONTROL_ADDRESS"))?
+            .parse()?;
+        if address.port() == 0 {
+            return Err(Error::PortZero);
+        }
+
         Ok(Settings {
-            database_url: setting("DATABASE_URL")?.ok_or(Error::MissingSetting("DATABASE_URL"))?,
-            address: setting("MISSION_CONTROL_ADDRESS")?
-                .ok_or(Error::MissingSetting("MISSION_CONTROL_ADDRESS"))?
-                .parse()?,
+            database_url,
+            address,
             username: setting("MISSION_CONTROL_USERNAME")?,
             password: setting("MISSION_CONTROL_PASSWORD")?,
         })
@@ -101,6 +107,16 @@ mod tests {
         .unwrap();
         assert_eq!(only_required.username, None);
         assert_eq!(only_required.password, None);
+    }
+
+    #[test]
+    fn refuses_port_0() {
+        let settings = Settings::parse(|name| match name {
+            "MISSION_CONTROL_ADDRESS" => Ok("127.0.0.1:0".to_owned()),
+            _ => Ok("a value".to_owned()),
+        });
+
+        assert_matches!(settings.err(), Some(Error::PortZero));
     }
 
     #[test]

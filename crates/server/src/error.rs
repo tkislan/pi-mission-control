@@ -17,6 +17,8 @@ pub enum Error {
     WhitespaceAroundUsername,
     #[error("MISSION_CONTROL_ADDRESS isn't an IP address and a port, such as 0.0.0.0:3000")]
     InvalidAddress(#[from] std::net::AddrParseError),
+    #[error("MISSION_CONTROL_ADDRESS must have a port other than 0")]
+    PortZero,
     #[error("can't listen on the address in MISSION_CONTROL_ADDRESS: {0}")]
     Listening(#[from] std::io::Error),
     #[error("can't connect to the database in DATABASE_URL: {0}")]
