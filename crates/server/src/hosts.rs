@@ -75,6 +75,7 @@ pub async fn list(
         },
         name,
         hostname,
+        git_status: None,
     });
     Ok(Json(hosts.collect()))
 }
@@ -106,7 +107,10 @@ async fn receive_registration(socket: &mut WebSocket) -> Option<Registration> {
     loop {
         match socket.recv().await?.ok()? {
             Message::Text(text) => {
-                let HostNotification::Register { params, .. } = serde_json::from_str(&text).ok()?;
+                let HostNotification::Register { params, .. } = serde_json::from_str(&text).ok()?
+                else {
+                    return None;
+                };
                 return Some(params).filter(|registration| !registration.name.trim().is_empty());
             }
             Message::Ping(_) | Message::Pong(_) => {}

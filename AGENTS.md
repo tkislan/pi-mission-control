@@ -98,8 +98,8 @@ dx serve --package ui --example gallery   # its screens and components, one at a
 mise run css && dx build --package ui && dx build --package ui --example gallery
 # saves new screenshots, to look at and commit: after changing how a page looks
 UPDATE_SCREENSHOTS=1 cargo test -p ui
-# after changing a message that hosts send
-cargo run -p protocol --example schema > crates/protocol/host-notification.schema.json
+# after changing a message that hosts send or receive: rewrites the schemas in crates/protocol
+cargo run -p protocol --example schema
 
 cargo test
 cargo fmt --check

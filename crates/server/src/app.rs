@@ -175,7 +175,7 @@ mod tests {
     }
 
     fn build_box(hostname: &str, state: &str) -> Value {
-        json!([{"name": "build-box", "hostname": hostname, "state": state}])
+        json!([{"name": "build-box", "hostname": hostname, "state": state, "gitStatus": null}])
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -185,8 +185,13 @@ mod tests {
         let mut build_box = server.connect_host(KEY, "build-box", "box-1").await;
         let expected = |build_box_state| {
             json!([
-                {"name": "build-box", "hostname": "box-1", "state": build_box_state},
-                {"name": "laptop", "hostname": "box-2", "state": "online"},
+                {
+                    "name": "build-box",
+                    "hostname": "box-1",
+                    "state": build_box_state,
+                    "gitStatus": null,
+                },
+                {"name": "laptop", "hostname": "box-2", "state": "online", "gitStatus": null},
             ])
         };
         server.wait_for(KEY, expected("online")).await;
