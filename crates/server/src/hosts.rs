@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -25,27 +25,30 @@ const REGISTRATION_LIMIT: Duration = Duration::from_secs(10);
 const PINGS_BEFORE_GONE: u32 = 3;
 
 #[derive(Clone, Default)]
-pub struct ConnectedHosts(Arc<Mutex<HostMemory>>);
+pub struct ConnectedHosts(Arc<Mutex<HashMap<(Uuid, String), HostMemory>>>);
 
 #[derive(Default)]
 struct HostMemory {
-    connected: HashSet<(Uuid, String)>,
-    last_git_statuses: HashMap<(Uuid, String), Option<GitStatus>>,
+    connected: bool,
+    last_git_status: Option<GitStatus>,
 }
 
 impl ConnectedHosts {
     fn add(&self, user_id: Uuid, name: &str) -> Option<ConnectedHostGuard> {
         let host = (user_id, name.to_owned());
-        self.lock()
-            .connected
-            .insert(host.clone())
-            .then(|| ConnectedHostGuard {
-                connected_hosts: self.clone(),
-                host,
-            })
+        let mut hosts = self.lock();
+        let memory = hosts.entry(host.clone()).or_default();
+        if memory.connected {
+            return None;
+        }
+        memory.connected = true;
+        Some(ConnectedHostGuard {
+            connected_hosts: self.clone(),
+            host,
+        })
     }
 
-    fn lock(&self) -> MutexGuard<'_, HostMemory> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<(Uuid, String), HostMemory>> {
         self.0
             .lock()
             .expect("no code can panic while it holds the lock")
@@ -59,16 +62,17 @@ struct ConnectedHostGuard {
 
 impl ConnectedHostGuard {
     fn set_git_status(&self, git_status: Option<GitStatus>) {
-        self.connected_hosts
-            .lock()
-            .last_git_statuses
-            .insert(self.host.clone(), git_status);
+        if let Some(memory) = self.connected_hosts.lock().get_mut(&self.host) {
+            memory.last_git_status = git_status;
+        }
     }
 }
 
 impl Drop for ConnectedHostGuard {
     fn drop(&mut self) {
-        self.connected_hosts.lock().connected.remove(&self.host);
+        if let Some(memory) = self.connected_hosts.lock().get_mut(&self.host) {
+            memory.connected = false;
+        }
     }
 }
 
@@ -87,17 +91,16 @@ pub async fn list(
     let memory = connected_hosts.lock();
     let hosts = hosts.into_iter().map(|(name, hostname)| {
         let host = (user_id, name);
-        let state = if memory.connected.contains(&host) {
-            HostState::Online
-        } else {
-            HostState::Offline
-        };
-        let git_status = memory.last_git_statuses.get(&host).cloned().flatten();
+        let memory = memory.get(&host);
         Host {
+            state: if memory.is_some_and(|memory| memory.connected) {
+                HostState::Online
+            } else {
+                HostState::Offline
+            },
+            git_status: memory.and_then(|memory| memory.last_git_status.clone()),
             name: host.1,
             hostname,
-            state,
-            git_status,
         }
     });
     Ok(Json(hosts.collect()))
