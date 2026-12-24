@@ -48,6 +48,7 @@ to it.
 - [0041: Read the API key from its header with a regular expression](adr/0041-read-the-api-key-header-with-regex.md)
 - [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md)
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
+- [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
 
 ## Before the first production deployment
 
@@ -81,6 +82,9 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
   already ships its own remote control for one machine ([what it offers](kb/opencode-v2.md)).
 - How does a request to start a session survive a retry, and what does the app show for a run that ended when its
   host restarted?
+- How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
+  WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
+  disconnected when it sent 17 MiB (observed 2026-12-24).
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
 - Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might

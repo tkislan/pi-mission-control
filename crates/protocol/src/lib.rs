@@ -50,7 +50,7 @@ pub struct GitStatusReport {
 }
 
 /// What `HEAD` points to in a git checkout.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
 #[serde(tag = "head", rename_all = "camelCase")]
 pub enum GitStatus {
     Branch {
