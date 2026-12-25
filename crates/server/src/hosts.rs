@@ -246,7 +246,7 @@ fn receive(message: &Message, host: &ConnectedHostGuard, waiting: &mut WaitingCa
     match message {
         Message::Text(text) => match serde_json::from_str(text) {
             Ok(HostNotification::GitStatus { params, .. }) => host.set_git_status(params.status),
-            Ok(HostNotification::Register { .. }) => {}
+            Ok(HostNotification::Register { .. } | HostNotification::Received { .. }) => {}
             Err(_) => waiting.receive_text(text),
         },
         Message::Binary(frame) => waiting.receive_binary(frame),

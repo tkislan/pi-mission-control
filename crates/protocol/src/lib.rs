@@ -17,6 +17,11 @@ pub enum HostNotification {
         jsonrpc: JsonRpcVersion,
         params: GitStatusReport,
     },
+    /// Confirms a piece of a `writeFile` call's content, which the host got from the server.
+    Received {
+        jsonrpc: JsonRpcVersion,
+        params: ReceivedParams,
+    },
 }
 
 /// A JSON-RPC 2.0 notification from the server to a host.
@@ -25,6 +30,21 @@ pub enum HostNotification {
 pub enum ServerNotification {
     /// The server has accepted and saved the host's registration.
     Registered { jsonrpc: JsonRpcVersion },
+    /// Confirms a piece of a `readFile` answer's content, which the server got from the host.
+    Received {
+        jsonrpc: JsonRpcVersion,
+        params: ReceivedParams,
+    },
+}
+
+/// How much of a call's content its receiver has got, which lets the sender send more.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceivedParams {
+    /// The `id` of the call that the content belongs to.
+    pub id: u32,
+    /// All content of that call received so far, in bytes.
+    pub received_size: u32,
 }
 
 /// A JSON-RPC 2.0 call from the server to a host.
