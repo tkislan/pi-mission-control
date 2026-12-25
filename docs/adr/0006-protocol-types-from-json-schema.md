@@ -1,6 +1,6 @@
 # 0006: Generate the protocol's TypeScript types from Rust through JSON Schema
 
-- Status: Accepted
+- Status: Accepted, every message being JSON superseded by [0045](0045-send-file-contents-in-binary-frames.md)
 - Date: 2026-12-13
 
 ## Context

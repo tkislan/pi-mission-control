@@ -10,7 +10,7 @@ to it.
 - [0003: Connect the app and the extension over WebSocket](adr/0003-websocket-transport.md)
 - [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md), partly superseded by 0038
 - [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md), partly superseded by 0038
-- [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
+- [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md), partly superseded by 0045
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
@@ -42,19 +42,22 @@ to it.
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
 - [0036: Run migrations with the Diesel CLI, not when the server starts](adr/0036-run-migrations-with-the-diesel-cli.md)
 - [0037: Build development settings into debug builds, and require variables in release builds](adr/0037-development-settings-in-debug-builds.md)
-- [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md)
+- [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md), partly superseded by 0046
 - [0039: Identify a host by its name, and refuse a second connection with it](adr/0039-identify-hosts-by-name.md)
 - [0040: Test the server with reqwest and tokio-tungstenite](adr/0040-test-clients.md)
 - [0041: Read the API key from its header with a regular expression](adr/0041-read-the-api-key-header-with-regex.md)
 - [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md)
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
+- [0045: Send file contents in binary frames, announced by a JSON-RPC message](adr/0045-send-file-contents-in-binary-frames.md)
+- [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md)
 
 ## Before the first production deployment
 
 - Reject sign-ins that were ended or stolen ([0016](adr/0016-sign-in-lifetime.md)).
 - Limit password guessing.
-- Store API keys as hashes, and stop accepting them for the host list ([0038](adr/0038-api-keys-for-the-first-version.md)).
+- Store API keys as hashes, and stop accepting them for the host list and the file operations
+  ([0038](adr/0038-api-keys-for-the-first-version.md), [0046](adr/0046-reach-every-file-of-the-hosts-user.md)).
 
 ## After the first version
 
@@ -85,6 +88,9 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
   WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
   disconnected when it sent 17 MiB (observed 2026-12-24).
+- Should a host report the pieces of a file as it receives them? It sends nothing during an upload, so the server ends
+  the connection of a host that needs longer than the silence limit to read what is buffered ahead of a ping
+  ([0045](adr/0045-send-file-contents-in-binary-frames.md)).
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
 - Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might

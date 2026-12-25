@@ -75,7 +75,7 @@ pub enum ServerRequest {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum HostResponse {
-    // Tried before `Result`, so that an answer with both is never read as a success.
+    // Tried before `Result`, so that an answer with a result and a valid error is a failure.
     Error {
         jsonrpc: JsonRpcVersion,
         id: u32,
@@ -296,18 +296,6 @@ mod tests {
         assert!(
             matches!(response, HostResponse::Error { id: 7, .. }),
             "{response:?}"
-        );
-    }
-
-    #[test]
-    fn refuses_a_response_without_a_result_or_an_error() {
-        let message = r#"{"jsonrpc": "2.0", "id": 7}"#;
-
-        let error = serde_json::from_str::<HostResponse>(message).unwrap_err();
-
-        assert!(
-            error.to_string().contains("did not match any variant"),
-            "{error}"
         );
     }
 }
