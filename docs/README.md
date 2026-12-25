@@ -49,7 +49,7 @@ to it.
 - [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md)
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
-- [0045: Send file contents in binary frames, announced by a JSON-RPC message](adr/0045-send-file-contents-in-binary-frames.md)
+- [0045: Send file contents in binary frames, announced and confirmed by JSON-RPC messages](adr/0045-send-file-contents-in-binary-frames.md)
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md)
 
 ## Before the first production deployment
@@ -88,9 +88,6 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
   WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
   disconnected when it sent 17 MiB (observed 2026-12-24).
-- Should a host report the pieces of a file as it receives them? It sends nothing during an upload, so the server ends
-  the connection of a host that needs longer than the silence limit to read what is buffered ahead of a ping
-  ([0045](adr/0045-send-file-contents-in-binary-frames.md)).
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
 - Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might

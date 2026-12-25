@@ -1,14 +1,13 @@
 use std::time::Duration;
 
 use axum::Router;
-use axum::extract::{DefaultBodyLimit, FromRef};
+use axum::extract::FromRef;
 use axum::routing::get;
 use diesel_async::AsyncPgConnection;
 use diesel_async::pooled_connection::AsyncDieselConnectionManager;
 use diesel_async::pooled_connection::deadpool::Pool;
 use tokio::net::TcpListener;
 
-use crate::calls::CONTENT_LIMIT;
 use crate::files;
 use crate::hosts::{self, ConnectedHosts};
 
@@ -62,8 +61,7 @@ pub async fn serve(listener: TcpListener, app: App) -> std::io::Result<()> {
         .delete(files::delete_directory);
     let file = get(files::read_file)
         .put(files::write_file)
-        .delete(files::delete_file)
-        .layer(DefaultBodyLimit::max(CONTENT_LIMIT));
+        .delete(files::delete_file);
     let router = Router::new()
         .route("/api/hosts", get(hosts::list))
         .route("/api/hosts/connect", get(hosts::connect))
@@ -292,11 +290,25 @@ mod tests {
             .expect("nothing arrived from the server")
     }
 
-    async fn receive_call(socket: &mut HostSocket) -> Value {
+    async fn receive_json(socket: &mut HostSocket) -> Value {
         let Message::Text(text) = receive_data(socket).await else {
-            panic!("expected a call");
+            panic!("expected a JSON message");
         };
         serde_json::from_str(&text).unwrap()
+    }
+
+    async fn receive_call(socket: &mut HostSocket) -> Value {
+        let next_call = async {
+            loop {
+                let message = receive_json(socket).await;
+                if message["method"] != "received" {
+                    return message;
+                }
+            }
+        };
+        timeout(WAIT_LIMIT, next_call)
+            .await
+            .expect("no call arrived")
     }
 
     async fn receive_piece(socket: &mut HostSocket) -> (u32, Vec<u8>) {
@@ -305,6 +317,34 @@ mod tests {
         };
         let (id, piece) = frame.split_first_chunk().unwrap();
         (u32::from_be_bytes(*id), piece.to_vec())
+    }
+
+    async fn skip_pieces(socket: &mut HostSocket, count: usize) {
+        for _ in 0..count {
+            receive_piece(socket).await;
+        }
+    }
+
+    fn received(id: u32, received_size: usize) -> Value {
+        let params = json!({"id": id, "receivedSize": received_size});
+        json!({"jsonrpc": "2.0", "method": "received", "params": params})
+    }
+
+    async fn confirm(socket: &mut HostSocket, id: u32, received_size: usize) {
+        send_json(socket, &received(id, received_size)).await;
+    }
+
+    async fn receive_and_confirm(socket: &mut HostSocket, id: u32, size: usize) -> Vec<Vec<u8>> {
+        let mut pieces = Vec::new();
+        let mut received_size = 0;
+        while received_size < size {
+            let (piece_id, piece) = receive_piece(socket).await;
+            assert_eq!(piece_id, id);
+            received_size += piece.len();
+            confirm(socket, id, received_size).await;
+            pieces.push(piece);
+        }
+        pieces
     }
 
     fn id_of(call: &Value) -> u32 {
@@ -352,6 +392,16 @@ mod tests {
             }
         }
         status_and_text(pending).await
+    }
+
+    /// Sends a request as written, and returns the status line of its response.
+    fn status_line_of(server: &TestServer, request: &str) -> String {
+        let mut stream = std::net::TcpStream::connect(server.address).unwrap();
+        stream.set_read_timeout(Some(WAIT_LIMIT)).unwrap();
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut status_line = String::new();
+        BufReader::new(stream).read_line(&mut status_line).unwrap();
+        status_line
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -616,11 +666,11 @@ mod tests {
                     "params": {"path": "a.bin", "contentSize": size},
                 })
             );
-            for (number, expected) in content.chunks(65_536).enumerate() {
-                let (piece_id, piece) = receive_piece(&mut host).await;
-                assert_eq!(piece_id, id);
-                assert!(piece == expected, "piece {number} of {size} bytes differs");
-            }
+            let pieces = receive_and_confirm(&mut host, id, size).await;
+            assert!(
+                pieces.iter().map(Vec::as_slice).eq(content.chunks(65_536)),
+                "the pieces of {size} bytes differ"
+            );
             send_result(&mut host, id, &Value::Null).await;
             assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
 
@@ -848,7 +898,7 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn ignores_messages_that_name_no_waiting_call() {
+    async fn ignores_messages_that_answer_no_waiting_call() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
         let replies = vec![
@@ -856,6 +906,12 @@ mod tests {
             Reply::Text(r#"{"id": "1"}"#),
             Reply::Text(r#"{"id": 99}"#),
             Reply::Text(r#"{"jsonrpc": "2.0", "id": 99, "result": null}"#),
+            Reply::Text(
+                r#"{"jsonrpc": "2.0", "method": "received", "params": {"id": 99, "receivedSize": 1}}"#,
+            ),
+            Reply::Text(
+                r#"{"jsonrpc": "2.0", "method": "received", "params": {"id": 1, "receivedSize": 4294967295}}"#,
+            ),
             Reply::Fields(json!({"result": null})),
         ];
 
@@ -873,6 +929,7 @@ mod tests {
         let id = id_of(&receive_call(&mut host).await);
         send_result(&mut host, id, &json!({"contentSize": 10})).await;
         send_piece(&mut host, id, b"half").await;
+        assert_eq!(receive_json(&mut host).await, received(id, 4));
 
         host.close(None).await.unwrap();
 
@@ -934,22 +991,122 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn lists_a_host_as_offline_once_it_stops_reading_an_upload() {
+    async fn lists_a_host_as_offline_once_it_stops_reading_uploads() {
         let silence_limit = Duration::from_secs(1);
         let server = TestServer::start(silence_limit).await;
         let _host = server.registered_host().await;
-        // More than the socket buffers take in, so that the server's send blocks.
-        let write = server
-            .request(Method::PUT, "build-box/file?path=a")
-            .body(vec![0; 5 * 1024 * 1024]);
 
         let start = Instant::now();
-        let write = start_request(write);
+        // Their windows, 4 MiB together, are more than the socket buffers take in.
+        let writes: Vec<Pending> = (0..16)
+            .map(|_| {
+                let write = server.request(Method::PUT, "build-box/file?path=a");
+                start_request(write.body(vec![0; 4 * 65_536]))
+            })
+            .collect();
         server.wait_for(KEY, build_box("box-1", "offline")).await;
 
         let elapsed = start.elapsed();
         assert!(elapsed < 2 * silence_limit, "took {elapsed:?}");
-        response(write).await;
+        for write in writes {
+            response(write).await;
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn keeps_a_host_online_while_it_slowly_takes_an_upload() {
+        let silence_limit = Duration::from_secs(1);
+        let server = TestServer::start(silence_limit).await;
+        let mut host = server.registered_host().await;
+        let write = server.request(Method::PUT, "build-box/file?path=a");
+        let write = start_request(write.body(vec![0; 8 * 65_536]));
+        let id = id_of(&receive_call(&mut host).await);
+
+        for number in 1..=8 {
+            receive_piece(&mut host).await;
+            // Four pieces outlast the limit, so only confirmations keep the host and call going.
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            confirm(&mut host, id, number * 65_536).await;
+        }
+        send_result(&mut host, id, &Value::Null).await;
+
+        assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
+        assert_eq!(server.hosts(KEY).await, build_box("box-1", "online"));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn sends_four_pieces_of_an_upload_ahead_of_the_hosts_confirmations() {
+        let server = TestServer::start(LONG_SILENCE).await;
+        let mut host = server.registered_host().await;
+        let write = server.request(Method::PUT, "build-box/file?path=a");
+        let write = start_request(write.body(vec![0; 7 * 65_536]));
+        let id = id_of(&receive_call(&mut host).await);
+        skip_pieces(&mut host, 4).await;
+        confirm(&mut host, id, 65_536).await;
+        confirm(&mut host, id, 2 * 65_536).await;
+        skip_pieces(&mut host, 2).await;
+
+        // A seventh piece would arrive before this call.
+        let list = start_request(server.request(Method::GET, "build-box/directory?path=a"));
+        let list_id = id_of(&receive_call(&mut host).await);
+        send_result(&mut host, list_id, &json!({"entries": []})).await;
+        assert_eq!(response(list).await.status(), StatusCode::OK);
+
+        confirm(&mut host, id, 6 * 65_536).await;
+        skip_pieces(&mut host, 1).await;
+        send_result(&mut host, id, &Value::Null).await;
+        assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn ends_a_waiting_upload_once_the_host_refuses_it_or_disconnects() {
+        let server = TestServer::start(LONG_SILENCE).await;
+        let mut host = server.registered_host().await;
+        let upload = || {
+            let write = server.request(Method::PUT, "build-box/file?path=a");
+            start_request(write.body(vec![0; 5 * 65_536]))
+        };
+
+        let refused = upload();
+        let id = id_of(&receive_call(&mut host).await);
+        skip_pieces(&mut host, 4).await;
+        let error = json!({"code": 1, "message": "no space", "data": "tooLarge"});
+        send_json(
+            &mut host,
+            &json!({"jsonrpc": "2.0", "id": id, "error": error}),
+        )
+        .await;
+        assert_eq!(
+            status_and_text(refused).await,
+            (StatusCode::PAYLOAD_TOO_LARGE, "no space".to_owned())
+        );
+
+        let cut_off = upload();
+        receive_call(&mut host).await;
+        skip_pieces(&mut host, 4).await;
+        drop(host);
+        assert_eq!(
+            status_and_text(cut_off).await,
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Error::HostDisconnected.to_string()
+            )
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn confirms_each_piece_of_a_download_with_the_size_so_far() {
+        let server = TestServer::start(LONG_SILENCE).await;
+        let mut host = server.registered_host().await;
+        let read = start_request(server.request(Method::GET, "build-box/file?path=a"));
+        let id = id_of(&receive_call(&mut host).await);
+        send_result(&mut host, id, &json!({"contentSize": 131_075})).await;
+
+        for (piece_size, received_size) in [(65_536, 65_536), (65_536, 131_072), (3, 131_075)] {
+            send_piece(&mut host, id, &vec![0; piece_size]).await;
+            assert_eq!(receive_json(&mut host).await, received(id, received_size));
+        }
+        assert_eq!(response(read).await.status(), StatusCode::OK);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -975,14 +1132,19 @@ mod tests {
     async fn answers_413_to_a_file_above_5_mib_without_calling_the_host() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
-        let write = server
-            .request(Method::PUT, "build-box/file?path=a")
-            .body(vec![0; 5_242_881]);
 
-        let (status, body) = status_and_text(start_request(write)).await;
+        // A client that can't finish sending the larger one, as nobody reads it, gets no answer.
+        for size in [5_242_881, 50 * 1024 * 1024] {
+            let write = server.request(Method::PUT, "build-box/file?path=a");
 
-        assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
-        assert!(body.contains("length limit exceeded"), "{body}");
+            let response = status_and_text(start_request(write.body(vec![0; size]))).await;
+
+            let expected = (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                Error::BodyTooLarge.to_string(),
+            );
+            assert_eq!(response, expected, "{size} bytes");
+        }
         assert_handled_without_reply(&mut host).await;
     }
 
@@ -1015,13 +1177,28 @@ mod tests {
         let request = "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
                        Host: localhost\r\n\
                        Content-Length: 5242881\r\n\r\n";
-        let mut stream = std::net::TcpStream::connect(server.address).unwrap();
-        stream.set_read_timeout(Some(WAIT_LIMIT)).unwrap();
 
-        stream.write_all(request.as_bytes()).unwrap();
+        let status_line = status_line_of(&server, request);
 
-        let mut status_line = String::new();
-        BufReader::new(stream).read_line(&mut status_line).unwrap();
         assert_eq!(status_line, "HTTP/1.1 401 Unauthorized\r\n");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn answers_400_to_an_upload_that_breaks_off_without_calling_the_host() {
+        let server = TestServer::start(LONG_SILENCE).await;
+        let mut host = server.registered_host().await;
+        // `zz` isn't a chunk's size, so the body breaks off while the client is still connected.
+        let request = format!(
+            "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
+             Host: localhost\r\n\
+             Authorization: Bearer {KEY}\r\n\
+             Transfer-Encoding: chunked\r\n\r\n\
+             4\r\nhalf\r\nzz\r\n"
+        );
+
+        let status_line = status_line_of(&server, &request);
+
+        assert_eq!(status_line, "HTTP/1.1 400 Bad Request\r\n");
+        assert_handled_without_reply(&mut host).await;
     }
 }

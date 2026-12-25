@@ -34,6 +34,10 @@ pub enum Error {
     KeyGeneration(#[from] getrandom::Error),
     #[error("the API key is missing or unknown")]
     InvalidApiKey,
+    #[error("the file is larger than a call can transfer")]
+    BodyTooLarge,
+    #[error("can't read the request body: {0}")]
+    UnreadableBody(axum::Error),
     #[error("the host isn't connected")]
     HostNotConnected,
     #[error("the host disconnected during the call, and the operation may still have happened")]
@@ -59,6 +63,8 @@ impl IntoResponse for Error {
                 let headers = [(WWW_AUTHENTICATE, "Bearer")];
                 return (StatusCode::UNAUTHORIZED, headers, self.to_string()).into_response();
             }
+            Error::BodyTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
             Error::HostNotConnected | Error::HostDisconnected => StatusCode::SERVICE_UNAVAILABLE,
             Error::CallStalled => StatusCode::GATEWAY_TIMEOUT,
             Error::Call(error) => call_status(error.code, error.data.as_ref()),

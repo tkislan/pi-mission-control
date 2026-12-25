@@ -1,14 +1,15 @@
 //! Carries calls and answers between a request's handler and the task that owns the WebSocket.
 
 use std::collections::HashMap;
+use std::future;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::extract::ws::Message;
-use protocol::{HostResponse, ReadFileResult, ServerRequest};
+use protocol::{HostResponse, ReadFileResult, ReceivedParams, ServerRequest};
 use serde_json::Value;
-use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::time::timeout;
 
 use crate::error::Error;
@@ -16,6 +17,8 @@ use crate::error::Error;
 /// In bytes. The host has the same limit, so change both together.
 pub const CONTENT_LIMIT: usize = 5 * 1024 * 1024;
 const PIECE_SIZE: usize = 64 * 1024;
+// With more unconfirmed, a ping and other calls' messages would wait longer behind a file.
+const WINDOW: usize = 4 * PIECE_SIZE;
 // With a longer queue, another call's message would wait behind more pieces of a file.
 const QUEUE_LENGTH: usize = 1;
 
@@ -85,9 +88,11 @@ impl NextCall {
     async fn run(self, request: ServerRequest, content: Bytes) -> Result<Answer, Error> {
         let progress = Arc::new(Notify::new());
         let (outcome, final_outcome) = oneshot::channel();
+        let (confirmed_size, mut confirmations) = watch::channel(0_usize);
         let waiting = WaitingCall {
             outcome,
             progress: Arc::clone(&progress),
+            confirmed_size,
             reads_content: matches!(request, ServerRequest::ReadFile { .. }),
             partial: None,
         };
@@ -103,17 +108,27 @@ impl NextCall {
             new_call: None,
         });
 
-        let exchange = async {
-            for outgoing in std::iter::once(first).chain(pieces) {
-                if self.queue.send(outgoing).await.is_err() {
-                    return Err(Error::HostDisconnected);
+        let sending = async {
+            if self.queue.send(first).await.is_ok() {
+                for (offset, piece) in (0..).step_by(PIECE_SIZE).zip(pieces) {
+                    let open = |&size: &usize| offset < size.saturating_add(WINDOW);
+                    if confirmations.wait_for(open).await.is_err() {
+                        break;
+                    }
+                    if self.queue.send(piece).await.is_err() {
+                        break;
+                    }
                 }
             }
-            final_outcome.await.unwrap_or(Err(Error::HostDisconnected))
+            // Only the outcome ends the call, and after a failed wait or send it is already there.
+            future::pending().await
         };
         tokio::select! {
-            answer = exchange => answer,
+            // An outcome that is already there wins over the silence limit and over sending more.
+            biased;
+            outcome = final_outcome => outcome.unwrap_or(Err(Error::HostDisconnected)),
             () = stalled(&progress, self.silence_limit) => Err(Error::CallStalled),
+            never = sending => never,
         }
     }
 }
@@ -133,6 +148,7 @@ pub struct Outgoing {
 struct WaitingCall {
     outcome: oneshot::Sender<Result<Answer, Error>>,
     progress: Arc<Notify>,
+    confirmed_size: watch::Sender<usize>,
     reads_content: bool,
     /// The answer whose content is still arriving, and the announced size.
     partial: Option<(Answer, usize)>,
@@ -170,21 +186,32 @@ impl WaitingCalls {
         }
     }
 
-    pub fn receive_binary(&mut self, frame: &[u8]) {
-        let Some((id, piece)) = frame.split_first_chunk() else {
-            return;
-        };
+    /// Returns the confirmation to send, if the call takes the piece.
+    pub fn receive_binary(&mut self, frame: &[u8]) -> Option<ReceivedParams> {
+        let (id, piece) = frame.split_first_chunk()?;
         let id = u32::from_be_bytes(*id);
-        let Some(mut call) = self.0.remove(&id) else {
-            return;
-        };
+        let mut call = self.0.remove(&id)?;
         call.progress.notify_one();
         match call.partial.take() {
             Some((mut answer, size)) if answer.content.len() + piece.len() <= size => {
                 answer.content.extend_from_slice(piece);
+                let received_size = u32::try_from(answer.content.len())
+                    .expect("the content is at most CONTENT_LIMIT");
                 self.keep_until_complete(id, call, answer, size);
+                Some(ReceivedParams { id, received_size })
             }
-            _ => call.finish(Err(Error::UnannouncedContent)),
+            _ => {
+                call.finish(Err(Error::UnannouncedContent));
+                None
+            }
+        }
+    }
+
+    pub fn receive_confirmation(&mut self, ReceivedParams { id, received_size }: ReceivedParams) {
+        if let Some(call) = self.0.get(&id) {
+            call.progress.notify_one();
+            call.confirmed_size
+                .send_modify(|size| *size = (*size).max(received_size as usize));
         }
     }
 
@@ -263,10 +290,12 @@ mod tests {
             vec![7; 196_608].into(),
         );
 
-        tokio::select! {
+        let first = tokio::select! {
             answer = call => panic!("the call ended with {answer:?}"),
-            first = outgoing.recv() => assert!(first.is_some()),
-        }
+            // Holds the waiting call, as the socket's task does.
+            first = outgoing.recv() => first,
+        };
+        assert!(first.is_some());
 
         for piece in 1..=3 {
             let next = timeout(WAIT_LIMIT, outgoing.recv()).await;

@@ -1,5 +1,8 @@
+use std::future::poll_fn;
+use std::pin::Pin;
+
 use axum::Json;
-use axum::body::Bytes;
+use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use protocol::{
@@ -8,8 +11,12 @@ use protocol::{
 use serde_json::Value;
 
 use crate::api_key::KeyOwner;
+use crate::calls::CONTENT_LIMIT;
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+
+// A client still sending when the server answers can miss the answer, so a body is read up to here.
+const DRAIN_LIMIT: usize = 64 * 1024 * 1024;
 
 pub async fn list_directory(
     KeyOwner(user_id): KeyOwner,
@@ -80,10 +87,11 @@ pub async fn write_file(
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(PathParams { path }): Query<PathParams>,
-    content: Bytes,
+    body: Body,
 ) -> Result<StatusCode, Error> {
+    let content = read_content(body).await?;
     let call = connected_hosts.next_call(user_id, &name)?;
-    let content_size = u32::try_from(content.len()).expect("the route limits the body to 5 MiB");
+    let content_size = u32::try_from(content.len()).expect("the content is at most CONTENT_LIMIT");
     let request = |id| ServerRequest::WriteFile {
         jsonrpc: JsonRpcVersion::V2,
         id,
@@ -105,6 +113,26 @@ pub async fn delete_file(
         params,
     };
     no_content(&call.make(request, Bytes::new()).await?.result)
+}
+
+async fn read_content(mut body: Body) -> Result<Bytes, Error> {
+    let mut content = Vec::new();
+    let mut size = 0;
+    while let Some(frame) = poll_fn(|context| Pin::new(&mut body).poll_frame(context)).await {
+        let Ok(data) = frame.map_err(Error::UnreadableBody)?.into_data() else {
+            continue;
+        };
+        size += data.len();
+        if size <= CONTENT_LIMIT {
+            content.extend_from_slice(&data);
+        } else if size > DRAIN_LIMIT {
+            break;
+        }
+    }
+    if size > CONTENT_LIMIT {
+        return Err(Error::BodyTooLarge);
+    }
+    Ok(content.into())
 }
 
 fn no_content(result: &Value) -> Result<StatusCode, Error> {
