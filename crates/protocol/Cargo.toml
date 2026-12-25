@@ -7,8 +7,6 @@ license.workspace = true
 [dependencies]
 schemars = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
-
-[dev-dependencies]
 serde_json.workspace = true
 
 [lints]
