@@ -1,6 +1,6 @@
 # 0038: Generate one API key with the first account, and store it as it is
 
-- Status: Accepted
+- Status: Accepted, limiting a key to the host list superseded by [0046](0046-reach-every-file-of-the-hosts-user.md)
 - Date: 2026-12-22
 
 ## Context

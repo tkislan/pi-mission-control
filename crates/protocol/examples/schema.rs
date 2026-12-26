@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use protocol::{HostNotification, ServerNotification};
+use protocol::{HostNotification, HostResponse, ServerNotification, ServerRequest};
 use schemars::generate::SchemaSettings;
 
 fn main() -> std::io::Result<()> {
@@ -14,6 +14,14 @@ fn main() -> std::io::Result<()> {
         (
             "server-notification.schema.json",
             generator().into_root_schema_for::<ServerNotification>(),
+        ),
+        (
+            "server-request.schema.json",
+            generator().into_root_schema_for::<ServerRequest>(),
+        ),
+        (
+            "host-response.schema.json",
+            generator().into_root_schema_for::<HostResponse>(),
         ),
     ] {
         let json = serde_json::to_string_pretty(&schema)?;
