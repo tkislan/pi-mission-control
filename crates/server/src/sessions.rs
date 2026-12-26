@@ -2,7 +2,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use protocol::{
-    JsonRpcVersion, ServerRequest, SessionList, SessionParams, SessionTranscript,
+    JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
 
@@ -14,7 +14,7 @@ pub async fn start(
     KeyOwner(user_id): KeyOwner,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
-    Json(params): Json<StartSessionParams>,
+    Json(Object(params)): Json<Object<StartSessionParams>>,
 ) -> Result<(StatusCode, Json<StartedSession>), Error> {
     let call = connected_hosts.next_call(user_id, &name)?;
     let request = |id| ServerRequest::StartSession {

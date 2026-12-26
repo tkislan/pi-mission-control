@@ -21,6 +21,9 @@ There are three calls, each with a REST endpoint:
 | `GET /api/hosts/{name}/sessions` | `listSessions` | The sessions, the latest activity first |
 | `GET /api/hosts/{name}/sessions/{id}` | `readSession` | The transcript, and whether the host is running the session |
 
+The body of the `POST` is a JSON object, and its prompt isn't blank. The app refuses anything else without calling the
+host.
+
 The host answers `startSession` when Pi has accepted the prompt, not when the run ends. A session is identified by Pi's
 own session ID.
 

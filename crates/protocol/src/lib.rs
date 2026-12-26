@@ -1,7 +1,11 @@
 //! Messages exchanged between the server, its UI clients, and hosts.
 
+mod object;
+
+pub use object::Object;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::{Deserialize, Serialize};
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// A JSON-RPC 2.0 notification from a host to the server.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -211,7 +215,16 @@ pub enum EntryKind {
 /// The prompt of a new session, in a call's `params` or a REST request's body.
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
 pub struct StartSessionParams {
+    #[serde(deserialize_with = "not_blank")]
     pub prompt: String,
+}
+
+fn not_blank<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    if text.trim().is_empty() {
+        return Err(D::Error::custom("must not be blank"));
+    }
+    Ok(text)
 }
 
 /// The `result` of a `startSession` call.

@@ -2,7 +2,8 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::test_server::{
-    LONG_SILENCE, TestServer, id_of, receive_call, response, send_result, start_request,
+    LONG_SILENCE, TestServer, assert_nothing_sent, id_of, receive_call, response, send_result,
+    start_request,
 };
 
 #[tokio::test(flavor = "multi_thread")]
@@ -95,6 +96,21 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
         assert_eq!(response.status(), status, "{call}");
         assert_eq!(response.json::<Value>().await.unwrap(), result);
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_422_to_a_prompt_that_is_blank_or_not_in_an_object_without_calling_the_host() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let mut host = server.registered_host().await;
+
+    for body in [json!(["List the files"]), json!({"prompt": " \n"})] {
+        let request = server.request(Method::POST, "build-box/sessions");
+
+        let status = response(start_request(request.json(&body))).await.status();
+
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    }
+    assert_nothing_sent(&mut host).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
