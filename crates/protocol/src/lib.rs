@@ -248,7 +248,7 @@ pub struct SessionSummary {
     pub running: bool,
 }
 
-/// What Pi has stored of a session so far.
+/// The messages of a session's current branch, as far as Pi has stored them.
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
 pub struct SessionTranscript {
     /// Whether the host itself is running the session.
@@ -257,7 +257,7 @@ pub struct SessionTranscript {
     pub entries: Vec<TranscriptEntry>,
 }
 
-/// One message of a session, with Pi's ID of the entry and its time in ISO 8601.
+/// One message without its images, with Pi's ID of the entry and its time in ISO 8601.
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(
     tag = "type",
@@ -274,16 +274,14 @@ pub enum TranscriptEntry {
         id: String,
         timestamp: String,
         content: Vec<AssistantContent>,
-        /// Why the answer failed.
+        /// Why the answer failed or was aborted.
         #[serde(skip_serializing_if = "Option::is_none")]
         error: Option<String>,
     },
     ToolResult {
         id: String,
         timestamp: String,
-        /// The `id` of the `toolCall` that this is the result of.
         tool_call_id: String,
-        /// Leaves out the result's images.
         text: String,
         is_error: bool,
     },

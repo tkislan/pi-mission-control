@@ -272,7 +272,7 @@
       ]
     },
     "SessionTranscript": {
-      "description": "What Pi has stored of a session so far.",
+      "description": "The messages of a session's current branch, as far as Pi has stored them.",
       "type": "object",
       "properties": {
         "entries": {
@@ -306,7 +306,7 @@
       ]
     },
     "TranscriptEntry": {
-      "description": "One message of a session, with Pi's ID of the entry and its time in ISO 8601.",
+      "description": "One message without its images, with Pi's ID of the entry and its time in ISO 8601.",
       "oneOf": [
         {
           "type": "object",
@@ -342,7 +342,7 @@
               }
             },
             "error": {
-              "description": "Why the answer failed.",
+              "description": "Why the answer failed or was aborted.",
               "type": [
                 "string",
                 "null"
@@ -376,14 +376,12 @@
               "type": "boolean"
             },
             "text": {
-              "description": "Leaves out the result's images.",
               "type": "string"
             },
             "timestamp": {
               "type": "string"
             },
             "toolCallId": {
-              "description": "The `id` of the `toolCall` that this is the result of.",
               "type": "string"
             },
             "type": {
