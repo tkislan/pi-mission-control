@@ -51,6 +51,7 @@ to it.
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
 - [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md)
+- [0047: Test the server against the real dev-host](adr/0047-test-against-the-real-dev-host.md)
 
 ## Before the first production deployment
 
