@@ -5,11 +5,11 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
 
-use super::harness::{
+use crate::error::Error;
+use crate::test_server::{
     HostSocket, LONG_SILENCE, TestServer, id_of, receive, receive_call, send_json, send_result,
     start_request, status_and_text,
 };
-use crate::error::Error;
 
 async fn answer_call(
     server: &TestServer,

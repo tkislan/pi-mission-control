@@ -71,6 +71,3 @@ pub async fn serve(listener: TcpListener, app: App) -> std::io::Result<()> {
 
     axum::serve(listener, router).await
 }
-
-#[cfg(test)]
-mod tests;

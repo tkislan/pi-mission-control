@@ -3,11 +3,11 @@ use std::io::{BufRead, BufReader, Write};
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use super::harness::{
+use crate::error::Error;
+use crate::test_server::{
     KEY, LONG_SILENCE, TestServer, WAIT_LIMIT, assert_nothing_sent, id_of, receive_call, response,
     send_result, start_request, status_and_text, wait_until_registered,
 };
-use crate::error::Error;
 
 /// Sends a request as written, and returns the status line of its response.
 fn status_line_of(server: &TestServer, request: &str) -> String {

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::{self, Message};
 
-use super::harness::{
+use crate::test_server::{
     HostSocket, KEY, LONG_SILENCE, Pending, TestServer, assert_nothing_sent, receive, response,
     send_json, start_request, wait_until_registered,
 };

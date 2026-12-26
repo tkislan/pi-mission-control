@@ -37,9 +37,21 @@ instead of mocked I/O ([0020](docs/adr/0020-test-against-a-real-postgres.md)), f
 crate the guidelines recommend, such as `mimalloc`, is still a dependency to ask about. Don't
 rewrite code a task doesn't touch just to match them.
 
-Keep unit tests out of source files: `src/something.rs` ends with `#[cfg(test)] mod tests;`, and the
-tests are in `src/something/tests.rs`. When that file gets too long to read, or covers separate
-subjects, split it into files in `src/something/tests/`, as `crates/server/src/app/tests/` does.
+Keep unit tests out of source files, in a file next to them: the tests of `something.rs` are in
+`something_tests.rs`, and `something.rs` ends with
+
+```rust
+#[cfg(test)]
+#[path = "something_tests.rs"]
+mod tests;
+```
+
+The tests of a crate's `lib.rs` are in `tests.rs`, where Rust looks without `#[path]`.
+
+Tests that start the whole server, through `test_server.rs`, are named after the module they exercise,
+such as `hosts_tests.rs`, but `main.rs` declares them: `hosts.rs` would otherwise depend on the server
+that depends on it. Don't declare a module inside a file loaded with `#[path]`: `mod hosts;` in there
+loads the production `hosts.rs`.
 
 ## Knowledge base
 

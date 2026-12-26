@@ -33,5 +33,5 @@ Measured on 2026-12-22 on Postgres 18.7, the version in `compose.yaml`, with Doc
   peaked at 50 to 54 connections instead of 21 to 23, and two runs at the same time failed in 9 of 12 tries with
   `sorry, too many clients already`, in tests picked at random, and left their databases behind. With 16 uploads in
   that test, two runs at the same time passed in 5 of 5 tries. The test,
-  `lists_a_host_as_offline_once_it_stops_reading_uploads` in `crates/server/src/app/tests/hosts.rs`, therefore fills
-  the socket buffers with a few files of the largest size instead of many small ones.
+  `lists_a_host_as_offline_once_it_stops_reading_uploads` in `crates/server/src/hosts_tests.rs`, therefore fills the
+  socket buffers with a few files of the largest size instead of many small ones.

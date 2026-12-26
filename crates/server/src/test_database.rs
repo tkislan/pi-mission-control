@@ -86,4 +86,5 @@ async fn unique_name(server: &mut AsyncPgConnection) -> String {
 }
 
 #[cfg(test)]
+#[path = "test_database_tests.rs"]
 mod tests;

@@ -79,4 +79,5 @@ fn generate_key() -> Result<String, getrandom::Error> {
 }
 
 #[cfg(test)]
+#[path = "first_account_tests.rs"]
 mod tests;

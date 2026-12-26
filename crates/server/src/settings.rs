@@ -60,4 +60,5 @@ pub fn development_value(_name: &str) -> Option<&'static str> {
 }
 
 #[cfg(test)]
+#[path = "settings_tests.rs"]
 mod tests;
