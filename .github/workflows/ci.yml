@@ -50,6 +50,7 @@ jobs:
           --database-url postgres://postgres:postgres@localhost:5432/test_template
       - run: dx build --package ui --locked
       - run: dx build --package ui --example gallery --locked
+      - run: mise run dev-host
       - run: cargo test --locked
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
