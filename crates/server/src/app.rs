@@ -105,12 +105,6 @@ mod tests {
     type HostSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
     type Pending = JoinHandle<reqwest::Result<reqwest::Response>>;
 
-    enum Reply {
-        Fields(Value),
-        Piece(&'static [u8]),
-        Text(&'static str),
-    }
-
     struct TestServer {
         address: SocketAddr,
         database: TestDatabase,
@@ -238,8 +232,8 @@ mod tests {
         );
     }
 
-    async fn assert_handled_without_reply(socket: &mut HostSocket) {
-        // The server reads in order, so its pong follows everything sent before the ping.
+    async fn assert_nothing_sent(socket: &mut HostSocket) {
+        // The server reads in order, so its pong shows that it has handled every earlier message.
         socket.send(Message::Ping(Bytes::new())).await.unwrap();
         let reply = receive(socket).await;
         assert!(matches!(reply, Some(Ok(Message::Pong(_)))), "got {reply:?}");
@@ -255,7 +249,7 @@ mod tests {
             .send(Message::text(message.to_string()))
             .await
             .unwrap();
-        assert_handled_without_reply(socket).await;
+        assert_nothing_sent(socket).await;
     }
 
     fn start_request(request: RequestBuilder) -> Pending {
@@ -275,76 +269,19 @@ mod tests {
         (response.status(), response.text().await.unwrap())
     }
 
-    async fn receive_data(socket: &mut HostSocket) -> Message {
-        let next_data = async {
-            loop {
-                match socket.next().await {
-                    Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
-                    Some(Ok(message)) => return message,
-                    other => panic!("expected a message, got {other:?}"),
-                }
-            }
-        };
-        timeout(WAIT_LIMIT, next_data)
-            .await
-            .expect("nothing arrived from the server")
-    }
-
-    async fn receive_json(socket: &mut HostSocket) -> Value {
-        let Message::Text(text) = receive_data(socket).await else {
-            panic!("expected a JSON message");
-        };
-        serde_json::from_str(&text).unwrap()
-    }
-
     async fn receive_call(socket: &mut HostSocket) -> Value {
         let next_call = async {
             loop {
-                let message = receive_json(socket).await;
-                if message["method"] != "received" {
-                    return message;
+                match socket.next().await {
+                    Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
+                    Some(Ok(Message::Text(text))) => return serde_json::from_str(&text).unwrap(),
+                    other => panic!("expected a call, got {other:?}"),
                 }
             }
         };
         timeout(WAIT_LIMIT, next_call)
             .await
             .expect("no call arrived")
-    }
-
-    async fn receive_piece(socket: &mut HostSocket) -> (u32, Vec<u8>) {
-        let Message::Binary(frame) = receive_data(socket).await else {
-            panic!("expected a piece of content");
-        };
-        let (id, piece) = frame.split_first_chunk().unwrap();
-        (u32::from_be_bytes(*id), piece.to_vec())
-    }
-
-    async fn skip_pieces(socket: &mut HostSocket, count: usize) {
-        for _ in 0..count {
-            receive_piece(socket).await;
-        }
-    }
-
-    fn received(id: u32, received_size: usize) -> Value {
-        let params = json!({"id": id, "receivedSize": received_size});
-        json!({"jsonrpc": "2.0", "method": "received", "params": params})
-    }
-
-    async fn confirm(socket: &mut HostSocket, id: u32, received_size: usize) {
-        send_json(socket, &received(id, received_size)).await;
-    }
-
-    async fn receive_and_confirm(socket: &mut HostSocket, id: u32, size: usize) -> Vec<Vec<u8>> {
-        let mut pieces = Vec::new();
-        let mut received_size = 0;
-        while received_size < size {
-            let (piece_id, piece) = receive_piece(socket).await;
-            assert_eq!(piece_id, id);
-            received_size += piece.len();
-            confirm(socket, id, received_size).await;
-            pieces.push(piece);
-        }
-        pieces
     }
 
     fn id_of(call: &Value) -> u32 {
@@ -366,31 +303,17 @@ mod tests {
         .await;
     }
 
-    async fn send_piece(socket: &mut HostSocket, id: u32, piece: &[u8]) {
-        let frame = [&id.to_be_bytes(), piece].concat();
-        socket.send(Message::binary(frame)).await.unwrap();
-    }
-
     async fn answer_call(
         server: &TestServer,
         host: &mut HostSocket,
         method: Method,
         path: &str,
-        replies: Vec<Reply>,
+        mut answer: Value,
     ) -> (StatusCode, String) {
         let pending = start_request(server.request(method, path));
-        let id = id_of(&receive_call(host).await);
-        for reply in replies {
-            match reply {
-                Reply::Fields(mut message) => {
-                    message["jsonrpc"] = "2.0".into();
-                    message["id"] = id.into();
-                    send_json(host, &message).await;
-                }
-                Reply::Piece(piece) => send_piece(host, id, piece).await,
-                Reply::Text(text) => host.send(Message::text(text)).await.unwrap(),
-            }
-        }
+        answer["jsonrpc"] = "2.0".into();
+        answer["id"] = id_of(&receive_call(host).await).into();
+        send_json(host, &answer).await;
         status_and_text(pending).await
     }
 
@@ -398,6 +321,7 @@ mod tests {
     fn status_line_of(server: &TestServer, request: &str) -> String {
         let mut stream = std::net::TcpStream::connect(server.address).unwrap();
         stream.set_read_timeout(Some(WAIT_LIMIT)).unwrap();
+        stream.set_write_timeout(Some(WAIT_LIMIT)).unwrap();
         stream.write_all(request.as_bytes()).unwrap();
         let mut status_line = String::new();
         BufReader::new(stream).read_line(&mut status_line).unwrap();
@@ -449,7 +373,7 @@ mod tests {
         for ignored in ["not JSON", unknown, &register_again] {
             host.send(Message::text(ignored)).await.unwrap();
         }
-        assert_handled_without_reply(&mut host).await;
+        assert_nothing_sent(&mut host).await;
         assert_eq!(server.hosts(KEY).await, listed);
 
         report(&mut host, &detached).await;
@@ -645,53 +569,42 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn transfers_files_of_several_pieces_in_both_directions() {
+    async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
         let path = "build-box/file?path=a.bin";
+        // 699,050 times these three bytes, and then the first two of them.
+        let largest = [0xff, 0xfe, 0xfd].into_iter().cycle().take(2 * 1024 * 1024);
+        let files = [
+            (vec![0xfb, 0xf0, 0x00, 0xff], "+/AA/w==".to_owned()),
+            (Vec::new(), String::new()),
+            (largest.collect(), "//79".repeat(699_050) + "//4="),
+        ];
 
-        for size in [2 * 65_536 + 3, 5 * 1024 * 1024] {
-            // Repeats every 251 bytes, so that no two pieces are the same, and isn't valid UTF-8.
-            let content: Vec<u8> = (0..=250).cycle().take(size).collect();
+        for (content, base64) in files {
+            let size = content.len();
 
             let write = start_request(server.request(Method::PUT, path).body(content.clone()));
             let call = receive_call(&mut host).await;
             let id = id_of(&call);
-            assert_eq!(
-                call,
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "method": "writeFile",
-                    "params": {"path": "a.bin", "contentSize": size},
-                })
-            );
-            let pieces = receive_and_confirm(&mut host, id, size).await;
-            assert!(
-                pieces.iter().map(Vec::as_slice).eq(content.chunks(65_536)),
-                "the pieces of {size} bytes differ"
-            );
+            let params = json!({"path": "a.bin", "content": base64});
+            let expected =
+                json!({"jsonrpc": "2.0", "id": id, "method": "writeFile", "params": params});
+            assert!(call == expected, "the call with {size} bytes differs");
             send_result(&mut host, id, &Value::Null).await;
             assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
 
             let read = start_request(server.request(Method::GET, path));
             let call = receive_call(&mut host).await;
             let id = id_of(&call);
+            let params = json!({"path": "a.bin"});
             assert_eq!(
                 call,
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": id,
-                    "method": "readFile",
-                    "params": {"path": "a.bin"},
-                })
+                json!({"jsonrpc": "2.0", "id": id, "method": "readFile", "params": params})
             );
-            send_result(&mut host, id, &json!({"contentSize": size})).await;
-            for piece in content.chunks(65_536) {
-                send_piece(&mut host, id, piece).await;
-            }
+            send_result(&mut host, id, &json!({"content": base64})).await;
             let response = response(read).await;
-            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.status(), StatusCode::OK, "{size} bytes");
             assert_eq!(
                 response.headers()["content-type"],
                 "application/octet-stream"
@@ -704,63 +617,24 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn transfers_an_empty_file_without_a_binary_frame() {
-        let server = TestServer::start(LONG_SILENCE).await;
-        let mut host = server.registered_host().await;
-        let path = "build-box/file?path=empty";
-
-        let write = start_request(server.request(Method::PUT, path));
-        assert_eq!(
-            receive_call(&mut host).await,
-            json!({
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "writeFile",
-                "params": {"path": "empty", "contentSize": 0},
-            })
-        );
-        send_result(&mut host, 1, &Value::Null).await;
-        assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
-        assert_handled_without_reply(&mut host).await;
-
-        let read = start_request(server.request(Method::GET, path));
-        assert_eq!(receive_call(&mut host).await["method"], "readFile");
-        send_result(&mut host, 2, &json!({"contentSize": 0})).await;
-        assert_eq!(status_and_text(read).await, (StatusCode::OK, String::new()));
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn gives_each_read_its_own_content_when_pieces_of_two_files_alternate() {
+    async fn gives_each_of_two_waiting_reads_the_content_of_its_own_answer() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
         let first = start_request(server.request(Method::GET, "build-box/file?path=first"));
+        let first_id = id_of(&receive_call(&mut host).await);
         let second = start_request(server.request(Method::GET, "build-box/file?path=second"));
-        // The two requests can reach the host in either order.
-        let calls = [receive_call(&mut host).await, receive_call(&mut host).await];
-        let [(earlier, earlier_content), (later, later_content)] = calls.map(|call| {
-            let content = format!("content of {}", call["params"]["path"].as_str().unwrap());
-            (id_of(&call), content.into_bytes())
-        });
+        let second_id = id_of(&receive_call(&mut host).await);
 
-        let size = json!({"contentSize": later_content.len()});
-        send_result(&mut host, later, &size).await;
-        send_piece(&mut host, later, &later_content[..4]).await;
-        send_piece(&mut host, 99, b"stray").await;
-        // Too short to name a call.
-        host.send(Message::binary(vec![0, 0])).await.unwrap();
-        let size = json!({"contentSize": earlier_content.len()});
-        send_result(&mut host, earlier, &size).await;
-        send_piece(&mut host, earlier, &earlier_content[..4]).await;
-        send_piece(&mut host, earlier, &earlier_content[4..]).await;
-        send_piece(&mut host, later, &later_content[4..]).await;
+        send_result(&mut host, second_id, &json!({"content": "c2Vjb25k"})).await;
+        send_result(&mut host, first_id, &json!({"content": "Zmlyc3Q="})).await;
 
         assert_eq!(
             status_and_text(first).await,
-            (StatusCode::OK, "content of first".to_owned())
+            (StatusCode::OK, "first".to_owned())
         );
         assert_eq!(
             status_and_text(second).await,
-            (StatusCode::OK, "content of second".to_owned())
+            (StatusCode::OK, "second".to_owned())
         );
     }
 
@@ -801,10 +675,10 @@ mod tests {
 
         for (mut error, status) in cases {
             error["message"] = "the host's words".into();
-            let replies = vec![Reply::Fields(json!({"error": error}))];
+            let answer = json!({"error": error});
 
             let path = "build-box/file?path=a";
-            let response = answer_call(&server, &mut host, Method::DELETE, path, replies).await;
+            let response = answer_call(&server, &mut host, Method::PUT, path, answer).await;
 
             assert_eq!(response, (status, "the host's words".to_owned()), "{error}");
         }
@@ -814,83 +688,58 @@ mod tests {
     async fn answers_502_to_an_answer_that_breaks_the_protocol() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
-        let result = |result: Value| Reply::Fields(json!({"result": result}));
-        let announce = |size: u32| Reply::Fields(json!({"result": {"contentSize": size}}));
+        // 2 MiB and 1 byte, in as many characters as 2 MiB take.
+        let too_large = "AAAA".repeat(699_051);
         let cases = [
             (
                 Method::DELETE,
                 "file",
-                vec![Reply::Fields(json!({"error": {"code": 1}}))],
+                json!({"error": {"code": 1}}),
                 Error::InvalidAnswer,
             ),
             (
                 Method::DELETE,
                 "file",
-                vec![Reply::Fields(
-                    json!({"error": {"code": 1, "message": "", "data": "busy"}}),
-                )],
+                json!({"error": {"code": 1, "message": "", "data": "busy"}}),
                 Error::InvalidAnswer,
             ),
+            (Method::DELETE, "file", json!({}), Error::InvalidAnswer),
             (
                 Method::DELETE,
                 "file",
-                vec![Reply::Fields(json!({}))],
-                Error::InvalidAnswer,
-            ),
-            (
-                Method::GET,
-                "file",
-                vec![announce(2), announce(2)],
-                Error::InvalidAnswer,
-            ),
-            (
-                Method::DELETE,
-                "file",
-                vec![result(json!({"entries": []}))],
+                json!({"result": {"entries": []}}),
                 Error::WrongResult,
             ),
             (
                 Method::GET,
                 "directory",
-                vec![result(Value::Null)],
+                json!({"result": null}),
                 Error::WrongResult,
             ),
             (
                 Method::GET,
                 "file",
-                vec![result(Value::Null)],
+                json!({"result": null}),
                 Error::WrongResult,
             ),
             (
                 Method::GET,
                 "file",
-                vec![announce(5_242_881)],
-                Error::OversizedContent,
+                json!({"result": {"content": "not base64"}}),
+                Error::InvalidAnswer,
             ),
             (
                 Method::GET,
                 "file",
-                vec![announce(4), Reply::Piece(b"abc"), Reply::Piece(b"abc")],
-                Error::UnannouncedContent,
-            ),
-            (
-                Method::GET,
-                "file",
-                vec![Reply::Piece(b"a")],
-                Error::UnannouncedContent,
-            ),
-            (
-                Method::DELETE,
-                "file",
-                vec![Reply::Piece(b"a")],
-                Error::UnannouncedContent,
+                json!({"result": {"content": too_large}}),
+                Error::InvalidAnswer,
             ),
         ];
 
-        for (number, (method, endpoint, replies, error)) in cases.into_iter().enumerate() {
+        for (number, (method, endpoint, answer, error)) in cases.into_iter().enumerate() {
             let path = format!("build-box/{endpoint}?path=a");
 
-            let response = answer_call(&server, &mut host, method, &path, replies).await;
+            let response = answer_call(&server, &mut host, method, &path, answer).await;
 
             let expected = (StatusCode::BAD_GATEWAY, error.to_string());
             assert_eq!(response, expected, "case {number}");
@@ -901,24 +750,26 @@ mod tests {
     async fn ignores_messages_that_answer_no_waiting_call() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
-        let replies = vec![
-            Reply::Text("not JSON"),
-            Reply::Text(r#"{"id": "1"}"#),
-            Reply::Text(r#"{"id": 99}"#),
-            Reply::Text(r#"{"jsonrpc": "2.0", "id": 99, "result": null}"#),
-            Reply::Text(
-                r#"{"jsonrpc": "2.0", "method": "received", "params": {"id": 99, "receivedSize": 1}}"#,
-            ),
-            Reply::Text(
-                r#"{"jsonrpc": "2.0", "method": "received", "params": {"id": 1, "receivedSize": 4294967295}}"#,
-            ),
-            Reply::Fields(json!({"result": null})),
-        ];
+        let delete = start_request(server.request(Method::DELETE, "build-box/file?path=a"));
+        assert_eq!(receive_call(&mut host).await["id"], 1);
 
-        let path = "build-box/file?path=a";
-        let response = answer_call(&server, &mut host, Method::DELETE, path, replies).await;
+        for ignored in [
+            "not JSON",
+            r#"{"id": "1"}"#,
+            r#"{"id": 99}"#,
+            r#"{"jsonrpc": "2.0", "id": 99, "result": null}"#,
+        ] {
+            host.send(Message::text(ignored)).await.unwrap();
+        }
+        // Would answer the call with 404 if it were read as text.
+        let binary = r#"{"jsonrpc": "2.0", "id": 1, "error": {"code": 1, "message": "", "data": "notFound"}}"#;
+        host.send(Message::binary(binary)).await.unwrap();
+        send_result(&mut host, 1, &Value::Null).await;
 
-        assert_eq!(response, (StatusCode::NO_CONTENT, String::new()));
+        assert_eq!(
+            status_and_text(delete).await,
+            (StatusCode::NO_CONTENT, String::new())
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -926,10 +777,7 @@ mod tests {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
         let read = start_request(server.request(Method::GET, "build-box/file?path=a"));
-        let id = id_of(&receive_call(&mut host).await);
-        send_result(&mut host, id, &json!({"contentSize": 10})).await;
-        send_piece(&mut host, id, b"half").await;
-        assert_eq!(receive_json(&mut host).await, received(id, 4));
+        receive_call(&mut host).await;
 
         host.close(None).await.unwrap();
 
@@ -945,13 +793,14 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn answers_504_to_a_call_that_a_responsive_host_never_answers() {
+    async fn answers_504_to_a_call_that_a_responsive_host_answers_too_late() {
         let silence_limit = Duration::from_secs(1);
         let server = TestServer::start(silence_limit).await;
         let mut host = server.registered_host().await;
         let start = Instant::now();
-        let delete = start_request(server.request(Method::DELETE, "build-box/file?path=a"));
-        receive_call(&mut host).await;
+        let path = "build-box/file?path=a";
+        let delete = start_request(server.request(Method::DELETE, path));
+        let id = id_of(&receive_call(&mut host).await);
 
         // The client answers pings only while it is being read.
         let (status, body) = tokio::select! {
@@ -967,9 +816,13 @@ mod tests {
             "took {elapsed:?}"
         );
         assert_eq!(status, StatusCode::GATEWAY_TIMEOUT);
-        assert_eq!(body, Error::CallStalled.to_string());
+        assert_eq!(body, Error::CallTimedOut.to_string());
         assert!(body.contains("may still have happened"), "{body}");
-        assert_eq!(server.hosts(KEY).await, build_box("box-1", "online"));
+
+        send_result(&mut host, id, &Value::Null).await;
+        let answer = json!({"result": null});
+        let next = answer_call(&server, &mut host, Method::DELETE, path, answer).await;
+        assert_eq!(next, (StatusCode::NO_CONTENT, String::new()));
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -997,11 +850,11 @@ mod tests {
         let _host = server.registered_host().await;
 
         let start = Instant::now();
-        // Their windows, 4 MiB together, are more than the socket buffers take in.
-        let writes: Vec<Pending> = (0..16)
+        // Over 20 MiB of calls together, which is more than the socket buffers take in.
+        let writes: Vec<Pending> = (0..8)
             .map(|_| {
                 let write = server.request(Method::PUT, "build-box/file?path=a");
-                start_request(write.body(vec![0; 4 * 65_536]))
+                start_request(write.body(vec![0; 2 * 1024 * 1024]))
             })
             .collect();
         server.wait_for(KEY, build_box("box-1", "offline")).await;
@@ -1011,102 +864,6 @@ mod tests {
         for write in writes {
             response(write).await;
         }
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn keeps_a_host_online_while_it_slowly_takes_an_upload() {
-        let silence_limit = Duration::from_secs(1);
-        let server = TestServer::start(silence_limit).await;
-        let mut host = server.registered_host().await;
-        let write = server.request(Method::PUT, "build-box/file?path=a");
-        let write = start_request(write.body(vec![0; 8 * 65_536]));
-        let id = id_of(&receive_call(&mut host).await);
-
-        for number in 1..=8 {
-            receive_piece(&mut host).await;
-            // Four pieces outlast the limit, so only confirmations keep the host and call going.
-            tokio::time::sleep(Duration::from_millis(300)).await;
-            confirm(&mut host, id, number * 65_536).await;
-        }
-        send_result(&mut host, id, &Value::Null).await;
-
-        assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
-        assert_eq!(server.hosts(KEY).await, build_box("box-1", "online"));
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn sends_four_pieces_of_an_upload_ahead_of_the_hosts_confirmations() {
-        let server = TestServer::start(LONG_SILENCE).await;
-        let mut host = server.registered_host().await;
-        let write = server.request(Method::PUT, "build-box/file?path=a");
-        let write = start_request(write.body(vec![0; 7 * 65_536]));
-        let id = id_of(&receive_call(&mut host).await);
-        skip_pieces(&mut host, 4).await;
-        confirm(&mut host, id, 65_536).await;
-        confirm(&mut host, id, 2 * 65_536).await;
-        skip_pieces(&mut host, 2).await;
-
-        // A seventh piece would arrive before this call.
-        let list = start_request(server.request(Method::GET, "build-box/directory?path=a"));
-        let list_id = id_of(&receive_call(&mut host).await);
-        send_result(&mut host, list_id, &json!({"entries": []})).await;
-        assert_eq!(response(list).await.status(), StatusCode::OK);
-
-        confirm(&mut host, id, 6 * 65_536).await;
-        skip_pieces(&mut host, 1).await;
-        send_result(&mut host, id, &Value::Null).await;
-        assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn ends_a_waiting_upload_once_the_host_refuses_it_or_disconnects() {
-        let server = TestServer::start(LONG_SILENCE).await;
-        let mut host = server.registered_host().await;
-        let upload = || {
-            let write = server.request(Method::PUT, "build-box/file?path=a");
-            start_request(write.body(vec![0; 5 * 65_536]))
-        };
-
-        let refused = upload();
-        let id = id_of(&receive_call(&mut host).await);
-        skip_pieces(&mut host, 4).await;
-        let error = json!({"code": 1, "message": "no space", "data": "tooLarge"});
-        send_json(
-            &mut host,
-            &json!({"jsonrpc": "2.0", "id": id, "error": error}),
-        )
-        .await;
-        assert_eq!(
-            status_and_text(refused).await,
-            (StatusCode::PAYLOAD_TOO_LARGE, "no space".to_owned())
-        );
-
-        let cut_off = upload();
-        receive_call(&mut host).await;
-        skip_pieces(&mut host, 4).await;
-        drop(host);
-        assert_eq!(
-            status_and_text(cut_off).await,
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Error::HostDisconnected.to_string()
-            )
-        );
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn confirms_each_piece_of_a_download_with_the_size_so_far() {
-        let server = TestServer::start(LONG_SILENCE).await;
-        let mut host = server.registered_host().await;
-        let read = start_request(server.request(Method::GET, "build-box/file?path=a"));
-        let id = id_of(&receive_call(&mut host).await);
-        send_result(&mut host, id, &json!({"contentSize": 131_075})).await;
-
-        for (piece_size, received_size) in [(65_536, 65_536), (65_536, 131_072), (3, 131_075)] {
-            send_piece(&mut host, id, &vec![0; piece_size]).await;
-            assert_eq!(receive_json(&mut host).await, received(id, received_size));
-        }
-        assert_eq!(response(read).await.status(), StatusCode::OK);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1125,27 +882,40 @@ mod tests {
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(body, Error::HostNotConnected.to_string());
         assert!(!body.contains("may still have happened"), "{body}");
-        assert_handled_without_reply(&mut host).await;
+        assert_nothing_sent(&mut host).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn answers_413_to_a_file_above_5_mib_without_calling_the_host() {
+    async fn answers_413_to_a_file_above_2_mib_without_calling_the_host() {
         let server = TestServer::start(LONG_SILENCE).await;
         let mut host = server.registered_host().await;
 
-        // A client that can't finish sending the larger one, as nobody reads it, gets no answer.
-        for size in [5_242_881, 50 * 1024 * 1024] {
-            let write = server.request(Method::PUT, "build-box/file?path=a");
+        let write = server.request(Method::PUT, "build-box/file?path=a");
 
-            let response = status_and_text(start_request(write.body(vec![0; size]))).await;
+        let response = status_and_text(start_request(write.body(vec![0; 2_097_153]))).await;
 
-            let expected = (
-                StatusCode::PAYLOAD_TOO_LARGE,
-                Error::BodyTooLarge.to_string(),
-            );
-            assert_eq!(response, expected, "{size} bytes");
-        }
-        assert_handled_without_reply(&mut host).await;
+        let expected = (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            Error::BodyTooLarge.to_string(),
+        );
+        assert_eq!(response, expected);
+
+        // More than the socket buffers take in, so this client gets an answer only if the server
+        // reads the whole body.
+        let size = 50 * 1024 * 1024;
+        let request = format!(
+            "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
+             Host: localhost\r\n\
+             Authorization: Bearer {KEY}\r\n\
+             Content-Length: {size}\r\n\r\n\
+             {}",
+            "0".repeat(size)
+        );
+
+        let status_line = status_line_of(&server, &request);
+
+        assert_eq!(status_line, "HTTP/1.1 413 Payload Too Large\r\n");
+        assert_nothing_sent(&mut host).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1176,7 +946,7 @@ mod tests {
         // Announces a body and never sends it, so that only the key can decide the response.
         let request = "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
                        Host: localhost\r\n\
-                       Content-Length: 5242881\r\n\r\n";
+                       Content-Length: 2097153\r\n\r\n";
 
         let status_line = status_line_of(&server, request);
 
@@ -1199,6 +969,6 @@ mod tests {
         let status_line = status_line_of(&server, &request);
 
         assert_eq!(status_line, "HTTP/1.1 400 Bad Request\r\n");
-        assert_handled_without_reply(&mut host).await;
+        assert_nothing_sent(&mut host).await;
     }
 }

@@ -4,7 +4,7 @@ use axum::response::{IntoResponse, Response};
 use diesel_async::pooled_connection::deadpool::PoolError;
 use protocol::{CallError, FailureReason};
 
-const FILE_OPERATION_FAILED: i32 = 1;
+const FAILED_OPERATION_CODE: i32 = 1;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -42,18 +42,14 @@ pub enum Error {
     HostNotConnected,
     #[error("the host disconnected during the call, and the operation may still have happened")]
     HostDisconnected,
-    #[error("the call made no progress in time, and the operation may still have happened")]
-    CallStalled,
+    #[error("the call wasn't answered in time, and the operation may still have happened")]
+    CallTimedOut,
     #[error("{}", .0.message)]
     Call(CallError),
     #[error("the host's answer is invalid")]
     InvalidAnswer,
     #[error("the host's result doesn't fit the call")]
     WrongResult,
-    #[error("the host announced more content than a call can transfer")]
-    OversizedContent,
-    #[error("the host sent content that it didn't announce")]
-    UnannouncedContent,
 }
 
 impl IntoResponse for Error {
@@ -66,12 +62,9 @@ impl IntoResponse for Error {
             Error::BodyTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
             Error::HostNotConnected | Error::HostDisconnected => StatusCode::SERVICE_UNAVAILABLE,
-            Error::CallStalled => StatusCode::GATEWAY_TIMEOUT,
+            Error::CallTimedOut => StatusCode::GATEWAY_TIMEOUT,
             Error::Call(error) => call_status(error.code, error.data.as_ref()),
-            Error::InvalidAnswer
-            | Error::WrongResult
-            | Error::OversizedContent
-            | Error::UnannouncedContent => StatusCode::BAD_GATEWAY,
+            Error::InvalidAnswer | Error::WrongResult => StatusCode::BAD_GATEWAY,
             _ => {
                 tracing::error!("{self}");
                 return StatusCode::INTERNAL_SERVER_ERROR.into_response();
@@ -82,7 +75,7 @@ impl IntoResponse for Error {
 }
 
 fn call_status(code: i32, reason: Option<&FailureReason>) -> StatusCode {
-    let (FILE_OPERATION_FAILED, Some(reason)) = (code, reason) else {
+    let (FAILED_OPERATION_CODE, Some(reason)) = (code, reason) else {
         return StatusCode::BAD_GATEWAY;
     };
     match reason {

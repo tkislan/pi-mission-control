@@ -10,7 +10,7 @@ to it.
 - [0003: Connect the app and the extension over WebSocket](adr/0003-websocket-transport.md)
 - [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md), partly superseded by 0038
 - [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md), partly superseded by 0038
-- [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md), partly superseded by 0045
+- [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
@@ -49,7 +49,7 @@ to it.
 - [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md)
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
-- [0045: Send file contents in binary frames, announced and confirmed by JSON-RPC messages](adr/0045-send-file-contents-in-binary-frames.md)
+- [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md)
 
 ## Before the first production deployment
@@ -88,6 +88,8 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
   WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
   disconnected when it sent 17 MiB (observed 2026-12-24).
+- When should file contents be streamed instead of sent in one message, for files above 2 MiB and for slow links
+  ([0045](adr/0045-send-file-contents-as-base64-in-the-json.md))?
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
 - Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might

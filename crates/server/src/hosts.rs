@@ -23,7 +23,7 @@ use crate::calls::{Connection, NextCall, Outgoing, WaitingCalls};
 use crate::error::Error;
 use crate::schema::hosts;
 
-const REGISTRATION_LIMIT: Duration = Duration::from_secs(10);
+const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(10);
 const PINGS_BEFORE_GONE: u32 = 3;
 
 #[derive(Clone, Default)]
@@ -125,7 +125,7 @@ pub async fn connect(
     upgrade: WebSocketUpgrade,
 ) -> Response {
     upgrade.on_upgrade(async move |mut socket| {
-        let registration = timeout(REGISTRATION_LIMIT, receive_registration(&mut socket)).await;
+        let registration = timeout(REGISTRATION_TIMEOUT, receive_registration(&mut socket)).await;
         let Ok(Some(registration)) = registration else {
             return refuse(socket, "expected a valid register message with a name").await;
         };
@@ -164,12 +164,8 @@ async fn send_registered(socket: &mut WebSocket) -> Result<(), axum::Error> {
     let registered = ServerNotification::Registered {
         jsonrpc: JsonRpcVersion::V2,
     };
-    socket.send(to_message(&registered)).await
-}
-
-fn to_message(notification: &ServerNotification) -> Message {
-    let text = serde_json::to_string(notification).expect("a notification is always valid JSON");
-    Message::text(text)
+    let text = serde_json::to_string(&registered).expect("a notification is always valid JSON");
+    socket.send(Message::text(text)).await
 }
 
 /// `reason` can have at most 123 bytes, the limit of a WebSocket close frame.
@@ -210,67 +206,44 @@ async fn serve_until_gone(
     let mut last_heard = Instant::now();
     let mut silent_periods = 0;
     loop {
+        let gone_at = last_heard + silence_limit;
         let next_ping = last_heard + silence_limit / (PINGS_BEFORE_GONE + 1) * (silent_periods + 1);
-        let (message, progress) = tokio::select! {
+        let message = tokio::select! {
             // A send can take long, so what the host sent meanwhile is read before the next send.
             biased;
             received = socket.recv() => {
                 let Some(Ok(message)) = received else { return };
                 if matches!(message, Message::Close(_)) {
                     // axum answers a close frame only on the next read.
-                    let _ = timeout_at(last_heard + silence_limit, socket.recv()).await;
+                    let _ = timeout_at(gone_at, socket.recv()).await;
                     return;
                 }
                 last_heard = Instant::now();
                 silent_periods = 0;
-                match receive(&message, host, &mut waiting) {
-                    Some(confirmation) => (to_message(&confirmation), None),
-                    None => continue,
-                }
+                receive(&message, host, &mut waiting);
+                continue;
             }
             () = sleep_until(next_ping) => {
                 silent_periods += 1;
                 if silent_periods > PINGS_BEFORE_GONE {
                     return;
                 }
-                (Message::Ping(Bytes::new()), None)
+                Message::Ping(Bytes::new())
             }
-            Some(next) = outgoing.recv() => {
-                let (message, progress) = waiting.take(next);
-                (message, Some(progress))
-            }
+            Some(next) = outgoing.recv() => waiting.take(next),
         };
-        let gone_at = last_heard + silence_limit;
         let Ok(Ok(())) = timeout_at(gone_at, socket.send(message)).await else {
             return;
         };
-        if let Some(progress) = progress {
-            progress.notify_one();
-        }
     }
 }
 
-fn receive(
-    message: &Message,
-    host: &ConnectedHostGuard,
-    waiting: &mut WaitingCalls,
-) -> Option<ServerNotification> {
-    match message {
-        Message::Text(text) => match serde_json::from_str(text) {
+fn receive(message: &Message, host: &ConnectedHostGuard, waiting: &mut WaitingCalls) {
+    if let Message::Text(text) = message {
+        match serde_json::from_str(text) {
             Ok(HostNotification::GitStatus { params, .. }) => host.set_git_status(params.status),
-            Ok(HostNotification::Received { params, .. }) => waiting.receive_confirmation(params),
             Ok(HostNotification::Register { .. }) => {}
             Err(_) => waiting.receive_text(text),
-        },
-        Message::Binary(frame) => {
-            return waiting
-                .receive_binary(frame)
-                .map(|params| ServerNotification::Received {
-                    jsonrpc: JsonRpcVersion::V2,
-                    params,
-                });
         }
-        Message::Close(_) | Message::Ping(_) | Message::Pong(_) => {}
     }
-    None
 }

@@ -32,4 +32,6 @@ Measured on 2026-12-22 on Postgres 18.7, the version in `compose.yaml`, with Doc
   Postgres's limit at its default of 100: with a test that started 64 uploads at once, one run of the server's tests
   peaked at 50 to 54 connections instead of 21 to 23, and two runs at the same time failed in 9 of 12 tries with
   `sorry, too many clients already`, in tests picked at random, and left their databases behind. With 16 uploads in
-  that test, two runs at the same time passed in 5 of 5 tries.
+  that test, two runs at the same time passed in 5 of 5 tries. The test,
+  `lists_a_host_as_offline_once_it_stops_reading_uploads` in `crates/server/src/app.rs`, therefore fills the socket
+  buffers with a few files of the largest size instead of many small ones.

@@ -6,8 +6,8 @@
 ## Context
 
 A client of the app can list, read, write, and delete files on a host, and create and delete directories
-([0045](0045-send-file-contents-in-binary-frames.md)). Which paths these operations reach has to be decided, and who may
-use them while sign-in doesn't exist ([0038](0038-api-keys-for-the-first-version.md)).
+([0045](0045-send-file-contents-as-base64-in-the-json.md)). Which paths these operations reach has to be decided, and
+who may use them while sign-in doesn't exist ([0038](0038-api-keys-for-the-first-version.md)).
 
 ## Decision
 

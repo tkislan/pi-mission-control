@@ -17,11 +17,6 @@ pub enum HostNotification {
         jsonrpc: JsonRpcVersion,
         params: GitStatusReport,
     },
-    /// Confirms a piece of a `writeFile` call's content, which the host got from the server.
-    Received {
-        jsonrpc: JsonRpcVersion,
-        params: ReceivedParams,
-    },
 }
 
 /// A JSON-RPC 2.0 notification from the server to a host.
@@ -30,21 +25,6 @@ pub enum HostNotification {
 pub enum ServerNotification {
     /// The server has accepted and saved the host's registration.
     Registered { jsonrpc: JsonRpcVersion },
-    /// Confirms a piece of a `readFile` answer's content, which the server got from the host.
-    Received {
-        jsonrpc: JsonRpcVersion,
-        params: ReceivedParams,
-    },
-}
-
-/// How much of a call's content its receiver has got, which lets the sender send more.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct ReceivedParams {
-    /// The `id` of the call that the content belongs to.
-    pub id: u32,
-    /// All content of that call received so far, in bytes.
-    pub received_size: u32,
 }
 
 /// A JSON-RPC 2.0 call from the server to a host.
@@ -59,13 +39,13 @@ pub enum ServerRequest {
         id: u32,
         params: PathParams,
     },
-    /// Answered with a `ReadFileResult`, then the content.
+    /// Answered with a `ReadFileResult`.
     ReadFile {
         jsonrpc: JsonRpcVersion,
         id: u32,
         params: PathParams,
     },
-    /// Followed by the content, and answered with `null`.
+    /// Answered with `null`.
     WriteFile {
         jsonrpc: JsonRpcVersion,
         id: u32,
@@ -174,19 +154,17 @@ pub struct RecursiveParams {
 
 /// The `params` of a `writeFile` call.
 #[derive(Debug, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
 pub struct WriteFileParams {
     pub path: String,
-    /// How many bytes of content follow.
-    pub content_size: u32,
+    /// The file's whole content in base64: the standard alphabet of RFC 4648 section 4, padded.
+    pub content: String,
 }
 
 /// The `result` of a `readFile` call.
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
 pub struct ReadFileResult {
-    /// How many bytes of content follow.
-    pub content_size: u32,
+    /// The file's whole content in base64: the standard alphabet of RFC 4648 section 4, padded.
+    pub content: String,
 }
 
 /// The entries of a directory.

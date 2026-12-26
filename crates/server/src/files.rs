@@ -2,18 +2,22 @@ use std::future::poll_fn;
 use std::pin::Pin;
 
 use axum::Json;
-use axum::body::{Body, Bytes, HttpBody};
+use axum::body::{Body, HttpBody};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
+use base64::prelude::{BASE64_STANDARD, Engine};
 use protocol::{
-    DirectoryListing, JsonRpcVersion, PathParams, RecursiveParams, ServerRequest, WriteFileParams,
+    DirectoryListing, JsonRpcVersion, PathParams, ReadFileResult, RecursiveParams, ServerRequest,
+    WriteFileParams,
 };
 use serde_json::Value;
 
 use crate::api_key::KeyOwner;
-use crate::calls::CONTENT_LIMIT;
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+
+/// The host has the same limit, so change both together.
+const MAX_CONTENT_BYTES: usize = 2 * 1024 * 1024;
 
 // A client still sending when the server answers can miss the answer, so a body is read up to here.
 const DRAIN_LIMIT: usize = 64 * 1024 * 1024;
@@ -30,8 +34,8 @@ pub async fn list_directory(
         id,
         params,
     };
-    let answer = call.make(request, Bytes::new()).await?;
-    let Ok(listing) = serde_json::from_value(answer.result) else {
+    let result = call.make(request).await?;
+    let Ok(listing) = serde_json::from_value(result) else {
         return Err(Error::WrongResult);
     };
     Ok(Json(listing))
@@ -49,7 +53,7 @@ pub async fn create_directory(
         id,
         params,
     };
-    no_content(&call.make(request, Bytes::new()).await?.result)
+    no_content(&call.make(request).await?)
 }
 
 pub async fn delete_directory(
@@ -64,7 +68,7 @@ pub async fn delete_directory(
         id,
         params,
     };
-    no_content(&call.make(request, Bytes::new()).await?.result)
+    no_content(&call.make(request).await?)
 }
 
 pub async fn read_file(
@@ -79,7 +83,14 @@ pub async fn read_file(
         id,
         params,
     };
-    Ok(call.make(request, Bytes::new()).await?.content)
+    let result = call.make(request).await?;
+    let Ok(ReadFileResult { content }) = serde_json::from_value(result) else {
+        return Err(Error::WrongResult);
+    };
+    match BASE64_STANDARD.decode(content) {
+        Ok(content) if content.len() <= MAX_CONTENT_BYTES => Ok(content),
+        _ => Err(Error::InvalidAnswer),
+    }
 }
 
 pub async fn write_file(
@@ -91,13 +102,15 @@ pub async fn write_file(
 ) -> Result<StatusCode, Error> {
     let content = read_content(body).await?;
     let call = connected_hosts.next_call(user_id, &name)?;
-    let content_size = u32::try_from(content.len()).expect("the content is at most CONTENT_LIMIT");
     let request = |id| ServerRequest::WriteFile {
         jsonrpc: JsonRpcVersion::V2,
         id,
-        params: WriteFileParams { path, content_size },
+        params: WriteFileParams {
+            path,
+            content: BASE64_STANDARD.encode(content),
+        },
     };
-    no_content(&call.make(request, content).await?.result)
+    no_content(&call.make(request).await?)
 }
 
 pub async fn delete_file(
@@ -112,10 +125,10 @@ pub async fn delete_file(
         id,
         params,
     };
-    no_content(&call.make(request, Bytes::new()).await?.result)
+    no_content(&call.make(request).await?)
 }
 
-async fn read_content(mut body: Body) -> Result<Bytes, Error> {
+async fn read_content(mut body: Body) -> Result<Vec<u8>, Error> {
     let mut content = Vec::new();
     let mut size = 0;
     while let Some(frame) = poll_fn(|context| Pin::new(&mut body).poll_frame(context)).await {
@@ -123,16 +136,16 @@ async fn read_content(mut body: Body) -> Result<Bytes, Error> {
             continue;
         };
         size += data.len();
-        if size <= CONTENT_LIMIT {
+        if size <= MAX_CONTENT_BYTES {
             content.extend_from_slice(&data);
         } else if size > DRAIN_LIMIT {
             break;
         }
     }
-    if size > CONTENT_LIMIT {
+    if size > MAX_CONTENT_BYTES {
         return Err(Error::BodyTooLarge);
     }
-    Ok(content.into())
+    Ok(content)
 }
 
 fn no_content(result: &Value) -> Result<StatusCode, Error> {

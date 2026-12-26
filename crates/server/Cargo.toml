@@ -14,6 +14,7 @@ axum = { workspace = true, features = [
     "tracing",
     "ws",
 ] }
+base64 = "0.23.1"
 diesel = { version = "2.4.1", features = ["postgres_backend", "uuid"] }
 diesel-async = { version = "0.10.1", features = ["deadpool", "postgres"] }
 getrandom = "0.4.4"
