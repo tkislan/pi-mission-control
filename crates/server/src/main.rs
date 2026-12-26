@@ -10,6 +10,8 @@ mod settings;
 #[cfg(test)]
 mod test_database;
 #[cfg(test)]
+mod test_dev_host;
+#[cfg(test)]
 mod test_server;
 
 use std::process::ExitCode;

@@ -4,8 +4,17 @@
 "github:EmbarkStudios/cargo-deny" = "0.22.3"
 "github:saadeghi/daisyui" = { version = "5.8.3", asset_pattern = "daisyui.mjs" }
 "github:tailwindlabs/tailwindcss" = "4.3.5"
+node = "26.15.0"
 
 [tasks.css]
 description = "Generate the web UI's stylesheet"
 dir = "crates/ui"
 run = "NODE_PATH=$(mise where github:saadeghi/daisyui) tailwindcss --input styles.css --output assets/tailwind.css"
+
+[tasks.dev-host]
+description = "Download the latest dev-host, for the server's tests"
+run = [
+    "rm -rf target/dev-host",
+    "git clone --depth 1 https://github.com/tkislan/dev-host target/dev-host",
+    "npm ci --omit=dev --prefix target/dev-host",
+]

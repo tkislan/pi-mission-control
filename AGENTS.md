@@ -94,7 +94,7 @@ the next agent would need. If it did, it isn't done until that is written down.
 ## Commands
 
 ```sh
-mise install                      # the Dioxus and Diesel CLIs, cargo-deny, Tailwind and daisyUI: once per machine, and after a change to mise.toml
+mise install                      # the Dioxus and Diesel CLIs, cargo-deny, Tailwind, daisyUI and Node: once per machine, and after a change to mise.toml
 docker compose up -d --wait       # Postgres, for the server and its tests, and a browser for the web UI's tests
 mise run css                      # the web UI's stylesheet, which `crates/ui` doesn't compile without: before the first `cargo` command
 
@@ -109,6 +109,7 @@ dx serve --package ui             # the web UI, rebuilt as you edit
 dx serve --package ui --example gallery   # its screens and components, one at a time with fixed data
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
+mise run dev-host                 # the dev-host that the server's tests run: before the first `cargo test`, and to get its latest version
 # builds the pages that the web UI's tests open: before the first `cargo test`, and after changing the web UI
 mise run css && dx build --package ui && dx build --package ui --example gallery
 # saves new screenshots, to look at and commit: after changing how a page looks

@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::{self, Message};
 
+use crate::test_dev_host::DevHost;
 use crate::test_server::{
     HostSocket, KEY, LONG_SILENCE, Pending, TestServer, assert_nothing_sent, receive, response,
     send_json, start_request, wait_until_registered,
@@ -58,6 +59,18 @@ async fn lists_a_host_as_offline_once_it_closes_its_connection() {
     build_box.close(None).await.unwrap();
 
     server.wait_for(KEY, expected("offline")).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn lists_a_real_dev_host_with_its_git_status() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let host = DevHost::start(&server);
+    let offline = host.listed_as("offline");
+    server.wait_for(KEY, host.listed_as("online")).await;
+
+    drop(host);
+
+    server.wait_for(KEY, offline).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
