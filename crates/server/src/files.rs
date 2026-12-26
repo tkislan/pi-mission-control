@@ -155,3 +155,7 @@ fn no_content(result: &Value) -> Result<StatusCode, Error> {
         Err(Error::WrongResult)
     }
 }
+
+#[cfg(test)]
+#[path = "files_tests.rs"]
+mod tests;

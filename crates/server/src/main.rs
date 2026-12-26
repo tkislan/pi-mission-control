@@ -1,16 +1,10 @@
 mod api_key;
 mod app;
 mod calls;
-#[cfg(test)]
-mod calls_tests;
 mod error;
 mod files;
-#[cfg(test)]
-mod files_tests;
 mod first_account;
 mod hosts;
-#[cfg(test)]
-mod hosts_tests;
 mod schema;
 mod settings;
 #[cfg(test)]
