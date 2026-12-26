@@ -1,6 +1,6 @@
 # 0032: Run Pi sessions headless in a host program on each machine
 
-- Status: Accepted
+- Status: Accepted, keeping sessions started in a terminal out of reach partly superseded by [0047](0047-start-and-read-sessions.md)
 - Date: 2026-12-21
 
 ## Context

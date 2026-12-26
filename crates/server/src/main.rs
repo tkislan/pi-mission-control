@@ -6,6 +6,7 @@ mod files;
 mod first_account;
 mod hosts;
 mod schema;
+mod sessions;
 mod settings;
 #[cfg(test)]
 mod test_database;
