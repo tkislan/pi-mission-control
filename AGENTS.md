@@ -49,8 +49,9 @@ mod tests;
 The tests of a crate's `lib.rs` are in `tests.rs`, where Rust looks without `#[path]`.
 
 Tests that start the whole server, through `test_server.rs`, belong to the module they exercise, such
-as `hosts.rs`, not to `app.rs`. Don't declare a module inside a file loaded with `#[path]`:
-`mod hosts;` in there loads the production `hosts.rs`.
+as `hosts.rs`, not to `app.rs`. The ones that also run the real dev-host are in `src/dev_host_tests/`,
+with a file for each area, such as `files.rs`. Don't declare a module inside a file loaded with
+`#[path]`: `mod hosts;` in there loads the production `hosts.rs`.
 
 ## Knowledge base
 

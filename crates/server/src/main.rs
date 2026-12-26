@@ -1,6 +1,8 @@
 mod api_key;
 mod app;
 mod calls;
+#[cfg(test)]
+mod dev_host_tests;
 mod error;
 mod files;
 mod first_account;
@@ -9,8 +11,6 @@ mod schema;
 mod settings;
 #[cfg(test)]
 mod test_database;
-#[cfg(test)]
-mod test_dev_host;
 #[cfg(test)]
 mod test_server;
 
