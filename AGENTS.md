@@ -37,6 +37,10 @@ instead of mocked I/O ([0020](docs/adr/0020-test-against-a-real-postgres.md)), f
 crate the guidelines recommend, such as `mimalloc`, is still a dependency to ask about. Don't
 rewrite code a task doesn't touch just to match them.
 
+Keep unit tests out of source files: `src/something.rs` ends with `#[cfg(test)] mod tests;`, and the
+tests are in `src/something/tests.rs`. When that file gets too long to read, or covers separate
+subjects, split it into files in `src/something/tests/`, as `crates/server/src/app/tests/` does.
+
 ## Knowledge base
 
 `docs/` is this project's memory. Your session ends and the next agent starts with nothing
