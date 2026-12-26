@@ -1,0 +1,66 @@
+# 0047: Start a session with a prompt, and read it whole
+
+- Status: Accepted
+- Date: 2026-12-26
+
+## Context
+
+The server calls a host ([0007](0007-json-rpc-over-the-websocket.md)) only to reach its files
+([0046](0046-reach-every-file-of-the-hosts-user.md)). Nothing starts a Pi session there yet, or shows what one did.
+
+[0033](0033-route-sessions-to-the-host.md) describes how a browser follows a session: it reads entries up to a limit,
+subscribes to live events, and asks for a snapshot. Starting a session and seeing its result needs less than that.
+
+## Decision
+
+There are three calls, each with a REST endpoint:
+
+| Request | Call | Response |
+|---|---|---|
+| `POST /api/hosts/{name}/sessions` with a prompt | `startSession` | 201 with the session's ID |
+| `GET /api/hosts/{name}/sessions` | `listSessions` | The sessions, the latest activity first |
+| `GET /api/hosts/{name}/sessions/{id}` | `readSession` | The transcript, and whether the host is running the session |
+
+The host answers `startSession` when Pi has accepted the prompt, not when the run ends. A session is identified by Pi's
+own session ID.
+
+A transcript is read whole, and a client that wants the latest state reads it again. It is the session's current branch.
+An attempt that someone left with Pi's `/tree` isn't shown.
+
+The list is what Pi has stored for the folder the host was started in. Sessions started in a terminal in that folder are
+in it, and can be read.
+
+Until sign-in exists, an API key is enough to start, list, and read sessions on its user's hosts, as it is for the file
+operations (0046). This must stop before the first production deployment.
+
+Neither the server nor a host logs prompts or transcripts.
+
+## Alternatives
+
+- **Answer `startSession` when the run ends.** One request would be enough to get the result. But a call fails after 60
+  seconds ([0045](0045-send-file-contents-as-base64-in-the-json.md)), and a run can take much longer.
+- **Build the paging, live events, and snapshots of 0033 first.** A client could show an answer while it is being
+  written, but both sides would need all of that before the first prompt could be sent.
+- **List only the sessions that the host started.** Terminal sessions would stay out of the app's reach, but the host
+  would have to store which sessions are its own to know them after a restart.
+- **Put every branch in the transcript.** Nothing would be hidden, but each client would have to tell the current
+  branch from the attempts that were left.
+
+## Consequences
+
+This supersedes the part of [0032](0032-run-sessions-in-a-host-program.md) that keeps every session started in a
+terminal out of the app's reach. The app can read those in the host's folder, but it can't control them. It shows them
+as not running, because the host knows only about its own runs. If Pi's `sessionDir` setting stores them elsewhere, they
+aren't in the list.
+
+The paging, live events, and snapshots of 0033 are still to come. Until then a client sees an answer once Pi has stored
+it, and every refresh sends the whole transcript again. The host refuses a transcript above 4 MiB, which the app answers
+with 413.
+
+[0022](0022-refuse-undeliverable-prompts.md) asks for an ID from the client with every prompt, so that a retry is safe.
+The first prompt of a session doesn't carry one. After a 504, or a 503 because the host disconnected during the call,
+the session may have started or not. The client has to look at the list before it tries again, or the prompt can run
+twice. Even the list isn't certain, because the host may still carry out a call that has already failed with 504 (0045).
+
+Whoever reads the API key on one machine can now run commands on all machines of that user, and read the transcripts
+there, which can contain credentials (0033).
