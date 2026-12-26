@@ -24,8 +24,8 @@ The tests that play the host themselves stay, because only they can send wrong o
 
 - **A pinned commit of dev-host.** Every run would test the same code, but someone has to move the pin for every change
   in dev-host.
-- **An executable from dev-host's GitHub Actions artifacts.** It expires after at most 90 days, and downloading it needs
-  a GitHub login even though the repository is public.
+- **An executable that dev-host's CI would build and keep as a GitHub Actions artifact.** It would expire after at most
+  90 days, and downloading it needs a GitHub login even though the repository is public.
 
 ## Consequences
 
