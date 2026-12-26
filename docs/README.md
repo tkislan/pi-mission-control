@@ -26,7 +26,7 @@ to it.
 - [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md), partly superseded by 0043
-- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md)
+- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md), partly superseded by 0047
 - [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md)
 - [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md), partly superseded by 0043
@@ -85,8 +85,7 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 
 - Should the app control opencode as well as Pi? opencode builds in subagents and questions, but
   already ships its own remote control for one machine ([what it offers](kb/opencode-v2.md)).
-- How does a request to start a session survive a retry, and what does the app show for a run that ended when its
-  host restarted?
+- What does the app show for a run that ended when its host restarted?
 - How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
   WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
   disconnected when it sent 17 MiB (observed 2026-12-24). For now, a host refuses to send a transcript above 4 MiB

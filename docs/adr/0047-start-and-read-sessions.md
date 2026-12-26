@@ -27,6 +27,10 @@ host.
 The host answers `startSession` when Pi has accepted the prompt, not when the run ends. A session is identified by Pi's
 own session ID.
 
+A request to start a session is never retried automatically. After a 504, or a 503 because the host disconnected during
+the call, the session may have started or not. The client says so, and the person looks at the list before sending the
+prompt again.
+
 A transcript is read whole, and a client that wants the latest state reads it again. It holds the prompts, answers, and
 tool results of the session's current branch, without images. Everything else that Pi stores is left out, such as a `!`
 command typed in a terminal, a summary of compacted messages, or an attempt that someone left with `/tree`.
@@ -43,6 +47,9 @@ Neither the server nor a host logs prompts or transcripts.
 
 - **Answer `startSession` when the run ends.** One request would be enough to get the result. But a call fails after 60
   seconds ([0045](0045-send-file-contents-as-base64-in-the-json.md)), and a run can take much longer.
+- **Have the client make an ID for each start,** as [0022](0022-refuse-undeliverable-prompts.md) has it for every
+  prompt. The host would run each ID once, so a retry would be safe. But the messages would need another field, and the
+  host would have to remember its starts, for a failure in the short time that a start takes.
 - **Build the paging, live events, and snapshots of 0033 first.** A client could show an answer while it is being
   written, but both sides would need all of that before the first prompt could be sent.
 - **List only the sessions that the host started.** Terminal sessions would stay out of the app's reach, but the host
@@ -61,10 +68,9 @@ The paging, live events, and snapshots of 0033 are still to come. Until then a c
 it, and every refresh sends the whole transcript again. The host refuses a transcript above 4 MiB, which the app answers
 with 413.
 
-[0022](0022-refuse-undeliverable-prompts.md) asks for an ID from the client with every prompt, so that a retry is safe.
-The first prompt of a session doesn't carry one. After a 504, or a 503 because the host disconnected during the call,
-the session may have started or not. The client has to look at the list before it tries again, or the prompt can run
-twice. Even the list isn't certain, because the host may still carry out a call that has already failed with 504 (0045).
+This also supersedes [0022](0022-refuse-undeliverable-prompts.md) for the prompt that starts a session: it carries no ID
+from the client, so sending it again can run it twice. The list isn't certain right after a 504, because the host may
+still carry out a call that has already failed (0045).
 
 Whoever reads the API key on one machine can now run commands on all machines of that user, and read the transcripts
 there, which can contain credentials (0033).
