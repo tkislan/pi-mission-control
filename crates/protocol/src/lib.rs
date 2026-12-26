@@ -248,7 +248,7 @@ pub struct SessionSummary {
     pub running: bool,
 }
 
-/// The messages of a session's current branch, as far as Pi has stored them.
+/// The prompts, answers and tool results of a session's current branch, as far as Pi has stored them.
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
 pub struct SessionTranscript {
     /// Whether the host itself is running the session.

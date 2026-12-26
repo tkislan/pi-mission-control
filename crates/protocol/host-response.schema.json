@@ -272,7 +272,7 @@
       ]
     },
     "SessionTranscript": {
-      "description": "The messages of a session's current branch, as far as Pi has stored them.",
+      "description": "The prompts, answers and tool results of a session's current branch, as far as Pi has stored them.",
       "type": "object",
       "properties": {
         "entries": {

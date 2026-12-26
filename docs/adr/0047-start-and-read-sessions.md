@@ -24,8 +24,9 @@ There are three calls, each with a REST endpoint:
 The host answers `startSession` when Pi has accepted the prompt, not when the run ends. A session is identified by Pi's
 own session ID.
 
-A transcript is read whole, and a client that wants the latest state reads it again. It is the session's current branch.
-An attempt that someone left with Pi's `/tree` isn't shown.
+A transcript is read whole, and a client that wants the latest state reads it again. It holds the prompts, answers, and
+tool results of the session's current branch, without images. Everything else that Pi stores is left out, such as a `!`
+command typed in a terminal, a summary of compacted messages, or an attempt that someone left with `/tree`.
 
 The list is what Pi has stored for the folder the host was started in. Sessions started in a terminal in that folder are
 in it, and can be read.
