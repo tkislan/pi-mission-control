@@ -247,3 +247,7 @@ fn receive(message: &Message, host: &ConnectedHostGuard, waiting: &mut WaitingCa
         }
     }
 }
+
+#[cfg(test)]
+#[path = "hosts_tests.rs"]
+mod tests;

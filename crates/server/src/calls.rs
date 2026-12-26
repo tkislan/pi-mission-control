@@ -119,3 +119,7 @@ fn call_id(text: &str) -> Option<u32> {
     let message: Value = serde_json::from_str(text).ok()?;
     u32::try_from(message.get("id")?.as_u64()?).ok()
 }
+
+#[cfg(test)]
+#[path = "calls_tests.rs"]
+mod tests;
