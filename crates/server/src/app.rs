@@ -105,6 +105,21 @@ mod tests {
     type HostSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
     type Pending = JoinHandle<reqwest::Result<reqwest::Response>>;
 
+    async fn send_json(socket: &mut HostSocket, message: &Value) {
+        socket
+            .send(Message::text(message.to_string()))
+            .await
+            .unwrap();
+    }
+
+    async fn send_result(socket: &mut HostSocket, id: u32, result: &Value) {
+        send_json(
+            socket,
+            &json!({"jsonrpc": "2.0", "id": id, "result": result}),
+        )
+        .await;
+    }
+
     struct TestServer {
         address: SocketAddr,
         database: TestDatabase,
@@ -154,10 +169,7 @@ mod tests {
                 "method": "register",
                 "params": {"name": name, "hostname": hostname},
             });
-            socket
-                .send(Message::text(message.to_string()))
-                .await
-                .unwrap();
+            send_json(&mut socket, &message).await;
             socket
         }
 
@@ -245,10 +257,7 @@ mod tests {
             "method": "gitStatus",
             "params": {"status": git_status},
         });
-        socket
-            .send(Message::text(message.to_string()))
-            .await
-            .unwrap();
+        send_json(socket, &message).await;
         assert_nothing_sent(socket).await;
     }
 
@@ -286,21 +295,6 @@ mod tests {
 
     fn id_of(call: &Value) -> u32 {
         u32::try_from(call["id"].as_u64().unwrap()).unwrap()
-    }
-
-    async fn send_json(socket: &mut HostSocket, message: &Value) {
-        socket
-            .send(Message::text(message.to_string()))
-            .await
-            .unwrap();
-    }
-
-    async fn send_result(socket: &mut HostSocket, id: u32, result: &Value) {
-        send_json(
-            socket,
-            &json!({"jsonrpc": "2.0", "id": id, "result": result}),
-        )
-        .await;
     }
 
     async fn answer_call(
