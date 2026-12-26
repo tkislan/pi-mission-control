@@ -38,4 +38,7 @@ before this one merges.
 The server's tests need Node and npm. They also need `mise` on the `PATH`, because they ask it where the pinned Node is:
 the first `node` on the `PATH` can be another version.
 
+They run only on Linux. A child process there keeps running when its parent dies, unless it asks for a signal, so the
+tests start dev-host through Linux's `setpriv`. Without it, a test run that was killed left dev-host behind.
+
 On a developer's machine, the tests run the dev-host that was downloaded last, which can be older than its `main`.

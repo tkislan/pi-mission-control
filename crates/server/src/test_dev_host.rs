@@ -46,7 +46,9 @@ impl DevHost {
                 .args(["which", "node"])
                 .current_dir(env!("CARGO_MANIFEST_DIR")),
         );
-        let process = isolated(&node)
+        // Linux keeps a child running when its parent dies, unless the child asks for a signal.
+        let process = isolated("setpriv")
+            .args(["--pdeathsig", "KILL", &node])
             .arg(program)
             .current_dir(&checkout)
             .env("MISSION_CONTROL_URL", format!("ws://{}", server.address))
