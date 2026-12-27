@@ -4,7 +4,7 @@
 "github:EmbarkStudios/cargo-deny" = "0.22.3"
 "github:saadeghi/daisyui" = { version = "5.8.3", asset_pattern = "daisyui.mjs" }
 "github:tailwindlabs/tailwindcss" = "4.3.5"
-node = "26.15.0"
+node = "26.15.1"
 
 [tasks.css]
 description = "Generate the web UI's stylesheet"
