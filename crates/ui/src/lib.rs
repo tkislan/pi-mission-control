@@ -1,9 +1,12 @@
 //! The web UI's screens and the components they are made of.
 
+mod home;
 mod login;
 
 use dioxus::prelude::*;
 
+#[doc(inline)]
+pub use home::HomePage;
 #[doc(inline)]
 pub use login::LoginPage;
 

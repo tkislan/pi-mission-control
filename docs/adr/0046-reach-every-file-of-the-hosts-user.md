@@ -1,6 +1,6 @@
 # 0046: Let the app reach every file that the host's user can
 
-- Status: Accepted
+- Status: Accepted, the access with an API key superseded by [0048](0048-sign-in-with-a-jwt.md)
 - Date: 2026-12-25
 
 ## Context

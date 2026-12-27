@@ -1,12 +1,13 @@
 use std::fmt::Write;
 
-use argon2::{Argon2, PasswordHasher};
 use diesel::dsl::exists;
 use diesel::prelude::*;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
+use protocol::MAXIMUM_USERNAME_CHARACTERS;
 use uuid::Uuid;
 
 use crate::error::Error;
+use crate::password;
 use crate::schema::{api_keys, users};
 
 const MINIMUM_PASSWORD_CHARACTERS: usize = 15;
@@ -32,6 +33,9 @@ pub async fn create_if_no_users(
     if username.trim() != username {
         return Err(Error::WhitespaceAroundUsername);
     }
+    if username.chars().count() > MAXIMUM_USERNAME_CHARACTERS {
+        return Err(Error::UsernameSettingTooLong);
+    }
     if password.contains(char::is_control) {
         return Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD"));
     }
@@ -41,9 +45,7 @@ pub async fn create_if_no_users(
         });
     }
 
-    let password_hash = Argon2::default()
-        .hash_password(password.as_bytes())?
-        .to_string();
+    let password_hash = password::hash(password)?;
     let key = generate_key()?;
     connection
         .transaction::<_, Error, _>(async |connection| {

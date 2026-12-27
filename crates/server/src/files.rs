@@ -1,10 +1,10 @@
 use std::future::poll_fn;
 use std::pin::Pin;
 
-use axum::Json;
 use axum::body::{Body, HttpBody};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
+use axum::{Extension, Json};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use protocol::{
     DirectoryListing, JsonRpcVersion, PathParams, ReadFileResult, RecursiveParams, ServerRequest,
@@ -12,9 +12,9 @@ use protocol::{
 };
 use serde_json::Value;
 
-use crate::api_key::KeyOwner;
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+use crate::token::Claims;
 
 /// The host has the same limit, so change both together.
 const MAX_CONTENT_BYTES: usize = 2 * 1024 * 1024;
@@ -23,7 +23,7 @@ const MAX_CONTENT_BYTES: usize = 2 * 1024 * 1024;
 const DRAIN_LIMIT: usize = 64 * 1024 * 1024;
 
 pub async fn list_directory(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(params): Query<PathParams>,
@@ -42,7 +42,7 @@ pub async fn list_directory(
 }
 
 pub async fn create_directory(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(params): Query<RecursiveParams>,
@@ -57,7 +57,7 @@ pub async fn create_directory(
 }
 
 pub async fn delete_directory(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(params): Query<RecursiveParams>,
@@ -72,7 +72,7 @@ pub async fn delete_directory(
 }
 
 pub async fn read_file(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(params): Query<PathParams>,
@@ -94,7 +94,7 @@ pub async fn read_file(
 }
 
 pub async fn write_file(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(PathParams { path }): Query<PathParams>,
@@ -114,7 +114,7 @@ pub async fn write_file(
 }
 
 pub async fn delete_file(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(params): Query<PathParams>,

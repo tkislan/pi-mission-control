@@ -9,25 +9,25 @@ to it.
 - [0002: Attach to Pi through an extension](adr/0002-attach-through-a-pi-extension.md), superseded by 0032
 - [0003: Connect the app and the extension over WebSocket](adr/0003-websocket-transport.md)
 - [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md), partly superseded by 0038
-- [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md), partly superseded by 0038
+- [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md), partly superseded by 0048
 - [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
 - [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md), partly superseded by 0036
-- [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md)
-- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033 and 0038
+- [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md), postponed by 0049
+- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033 and 0048
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
 - [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md), partly superseded by 0037
-- [0016: End a sign-in after 7 idle days, or 30 days at most](adr/0016-sign-in-lifetime.md)
+- [0016: End a sign-in after 7 idle days, or 30 days at most](adr/0016-sign-in-lifetime.md), partly superseded by 0048
 - [0017: Keep every session the extension sends](adr/0017-keep-every-session-the-extension-sends.md), superseded by 0033
 - [0018: Pass dependencies by hand](adr/0018-pass-dependencies-by-hand.md)
-- [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037
+- [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037 and 0048
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md), partly superseded by 0043
 - [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md)
-- [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md)
+- [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md), partly superseded by 0048
 - [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md), partly superseded by 0043
 - [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md), superseded by [dev-host's 0005](https://github.com/tkislan/dev-host/blob/main/docs/adr/0005-run-sessions-through-the-pi-sdk.md)
@@ -37,12 +37,12 @@ to it.
 - [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md), partly superseded by 0033
 - [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md), partly superseded by 0033
 - [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md)
-- [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md), partly superseded by 0039
+- [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md), partly superseded by 0039 and 0048
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
 - [0036: Run migrations with the Diesel CLI, not when the server starts](adr/0036-run-migrations-with-the-diesel-cli.md)
 - [0037: Build development settings into debug builds, and require variables in release builds](adr/0037-development-settings-in-debug-builds.md)
-- [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md), partly superseded by 0046
+- [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md), partly superseded by 0046 and 0048
 - [0039: Identify a host by its name, and refuse a second connection with it](adr/0039-identify-hosts-by-name.md)
 - [0040: Test the server with reqwest and tokio-tungstenite](adr/0040-test-clients.md)
 - [0041: Read the API key from its header with a regular expression](adr/0041-read-the-api-key-header-with-regex.md)
@@ -50,15 +50,16 @@ to it.
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
 - [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
-- [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md)
+- [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md), partly superseded by 0048
 - [0047: Test the server against the real dev-host](adr/0047-test-against-the-real-dev-host.md)
+- [0048: Sign in with a JWT, and let API keys only connect hosts](adr/0048-sign-in-with-a-jwt.md)
+- [0049: Keep the web UI's state in Dioxus for now](adr/0049-keep-ui-state-in-dioxus-for-now.md)
 
 ## Before the first production deployment
 
-- Reject sign-ins that were ended or stolen ([0016](adr/0016-sign-in-lifetime.md)).
+- Reject sign-ins that were ended or stolen ([0048](adr/0048-sign-in-with-a-jwt.md)).
 - Limit password guessing.
-- Store API keys as hashes, and stop accepting them for the host list and the file operations
-  ([0038](adr/0038-api-keys-for-the-first-version.md), [0046](adr/0046-reach-every-file-of-the-hosts-user.md)).
+- Store API keys as hashes ([0038](adr/0038-api-keys-for-the-first-version.md)).
 
 ## After the first version
 
@@ -98,5 +99,5 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - How does the web UI offer a terminal on a host's machine? Proposed, after the first version: the host runs the
   shell ([what was tried](https://github.com/tkislan/dev-host/blob/main/docs/kb/terminals.md)) and keeps it until the
   host restarts. Its output goes over the host's existing connection, and each open terminal gets a WebSocket from the
-  browser. That socket has to check `Origin`, which [0012](adr/0012-rest-and-sse-for-ui-clients.md) asks only of
-  requests that change something, and close when the sign-in ends.
+  browser. That socket has to refuse other sites itself, because a WebSocket starts with a `GET`, which
+  [0048](adr/0048-sign-in-with-a-jwt.md) lets through, and to close when the sign-in ends.

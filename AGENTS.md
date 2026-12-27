@@ -50,8 +50,9 @@ The tests of a crate's `lib.rs` are in `tests.rs`, where Rust looks without `#[p
 
 Tests that start the whole server, through `test_server.rs`, belong to the module they exercise, such
 as `hosts.rs`, not to `app.rs`. The ones that also run the real dev-host are in `src/dev_host_tests/`,
-with a file for each area, such as `files.rs`. Don't declare a module inside a file loaded with
-`#[path]`: `mod hosts;` in there loads the production `hosts.rs`.
+with a file for each area, such as `files.rs`. The ones that open the web UI in a browser are in
+`src/browser_tests.rs`. Don't declare a module inside a file loaded with `#[path]`: `mod hosts;` in
+there loads the production `hosts.rs`.
 
 ## Knowledge base
 
@@ -89,14 +90,14 @@ the next agent would need. If it did, it isn't done until that is written down.
 |---|---|
 | `crates/server` | The server: API, database, connections from hosts |
 | `crates/protocol` | Messages exchanged with UI clients and hosts |
-| `crates/client` | State and logic shared by every UI, with no I/O and no UI framework |
-| `crates/ui` | The Dioxus app: screens, the I/O the client core asks for, and `examples/gallery.rs`, which shows each screen and component to people and tests |
+| `crates/client` | Nothing yet: later the state and logic shared by every UI ([0049](docs/adr/0049-keep-ui-state-in-dioxus-for-now.md)) |
+| `crates/ui` | The Dioxus app: screens, their state, requests to the server, and `examples/gallery.rs`, which shows each screen and component to people and tests |
 
 ## Commands
 
 ```sh
 mise install                      # the Dioxus and Diesel CLIs, cargo-deny, Tailwind, daisyUI and Node: once per machine, and after a change to mise.toml
-docker compose up -d --wait       # Postgres, for the server and its tests, and a browser for the web UI's tests
+docker compose up -d --wait       # Postgres, for the server and its tests, and a browser for the tests that open the web UI
 mise run css                      # the web UI's stylesheet, which `crates/ui` doesn't compile without: before the first `cargo` command
 
 # before the server's first start, and after adding a migration: applies migrations, updates schema.rs
@@ -106,12 +107,13 @@ cargo run -p pi-mission-control   # the server
 # the API key that a host connects with, which the server's first start creates
 docker compose exec postgres psql -U postgres -d pi_mission_control -Atc 'SELECT key FROM api_keys'
 mise run css --watch              # the web UI's stylesheet, rebuilt as you edit: in a second terminal, next to `dx serve`
-dx serve --package ui             # the web UI, rebuilt as you edit
+# the web UI, rebuilt as you edit: needs the server running next to it, whose development account is in crates/server/src/settings.rs
+dx serve --package ui
 dx serve --package ui --example gallery   # its screens and components, one at a time with fixed data
 # creates the database that tests copy: before the first `cargo test`, and after adding or changing a migration
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
 mise run dev-host                 # the dev-host that the server's tests run: before the first `cargo test`, and to get its latest version
-# builds the pages that the web UI's tests open: before the first `cargo test`, and after changing the web UI
+# builds the pages that the tests of the web UI and of the server open: before the first `cargo test`, and after changing the web UI
 mise run css && dx build --package ui && dx build --package ui --example gallery
 # saves new screenshots, to look at and commit: after changing how a page looks
 UPDATE_SCREENSHOTS=1 cargo test -p ui
@@ -139,7 +141,7 @@ Development needs no environment variables: a debug build has a value for each s
 ## Constraints
 
 - **Ask before adding a dependency**, and record the choice as an ADR. One that is already
-  decided, such as Diesel or Crux, is added with the first code that uses it.
+  decided, such as Diesel or `comrak`, is added with the first code that uses it.
 - **Sending a message to Pi amounts to running shell commands on its machine.** Every path
   that accepts remote input is authenticated from its first version, including in
   development.

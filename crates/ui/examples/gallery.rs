@@ -1,11 +1,27 @@
 //! Shows components and screens one at a time, each with fixed data, to look at and to test.
 
 use dioxus::prelude::*;
-use ui::{LoginPage, Styles};
+use ui::{HomePage, LoginPage, Styles};
 
 type Story = (&'static str, fn() -> Element);
 
-const STORIES: &[Story] = &[("login-page", LoginPage)];
+const STORIES: &[Story] = &[
+    ("login-page", || {
+        rsx! {
+            LoginPage { on_sign_in: |_| {} }
+        }
+    }),
+    ("login-page-error", || {
+        rsx! {
+            LoginPage { error: "Wrong username or password.", on_sign_in: |_| {} }
+        }
+    }),
+    ("home-page", || {
+        rsx! {
+            HomePage { username: "someone" }
+        }
+    }),
+];
 
 fn main() {
     dioxus::launch(Gallery);

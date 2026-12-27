@@ -1,6 +1,6 @@
 # 0023: Use widely adopted libraries for the server's basics
 
-- Status: Accepted
+- Status: Accepted, Argon2's default settings and `tower-http` for refusing other sites superseded by [0048](0048-sign-in-with-a-jwt.md)
 - Date: 2026-12-13
 
 ## Context

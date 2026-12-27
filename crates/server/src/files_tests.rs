@@ -138,7 +138,7 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn reaches_only_the_hosts_of_the_keys_user() {
+async fn reaches_only_the_hosts_of_the_tokens_user() {
     let server = TestServer::start(LONG_SILENCE).await;
     server.add_user("someone else", "another-key").await;
     let mut host = server
@@ -177,9 +177,10 @@ async fn answers_413_to_a_file_above_2_mib_without_calling_the_host() {
     let request = format!(
         "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
          Host: localhost\r\n\
-         Authorization: Bearer {KEY}\r\n\
+         Authorization: Bearer {}\r\n\
          Content-Length: {size}\r\n\r\n\
          {}",
+        server.token,
         "0".repeat(size)
     );
 
@@ -190,7 +191,7 @@ async fn answers_413_to_a_file_above_2_mib_without_calling_the_host() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn answers_401_to_a_file_operation_without_a_key() {
+async fn answers_401_to_a_file_operation_with_an_api_key() {
     let server = TestServer::start(LONG_SILENCE).await;
 
     for (method, endpoint) in [
@@ -204,8 +205,9 @@ async fn answers_401_to_a_file_operation_without_a_key() {
         let address = server.address;
         let url = format!("http://{address}/api/hosts/build-box/{endpoint}?path=a");
         let request = reqwest::Client::new().request(method.clone(), url);
+        let pending = start_request(request.bearer_auth(KEY));
 
-        let status = response(start_request(request)).await.status();
+        let status = response(pending).await.status();
 
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {endpoint}");
     }
@@ -214,7 +216,7 @@ async fn answers_401_to_a_file_operation_without_a_key() {
 #[tokio::test(flavor = "multi_thread")]
 async fn answers_401_before_it_reads_a_body_that_is_too_large() {
     let server = TestServer::start(LONG_SILENCE).await;
-    // Announces a body and never sends it, so that only the key can decide the response.
+    // Announces a body and never sends it, so that only the token can decide the response.
     let request = "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
                    Host: localhost\r\n\
                    Content-Length: 2097153\r\n\r\n";
@@ -232,9 +234,10 @@ async fn answers_400_to_an_upload_that_breaks_off_without_calling_the_host() {
     let request = format!(
         "PUT /api/hosts/build-box/file?path=a HTTP/1.1\r\n\
          Host: localhost\r\n\
-         Authorization: Bearer {KEY}\r\n\
+         Authorization: Bearer {}\r\n\
          Transfer-Encoding: chunked\r\n\r\n\
-         4\r\nhalf\r\nzz\r\n"
+         4\r\nhalf\r\nzz\r\n",
+        server.token
     );
 
     let status_line = status_line_of(&server, &request);

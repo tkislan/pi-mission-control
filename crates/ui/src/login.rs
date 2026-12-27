@@ -1,14 +1,22 @@
 use dioxus::prelude::*;
+use protocol::{Credentials, MAXIMUM_USERNAME_CHARACTERS};
 
-/// Asks for a username and a password. It doesn't send them anywhere yet.
+/// Asks for a username and a password, and says why the last sign-in failed.
 #[component]
-pub fn LoginPage() -> Element {
+pub fn LoginPage(error: Option<&'static str>, on_sign_in: EventHandler<Credentials>) -> Element {
     rsx! {
         main { class: "flex min-h-dvh items-center justify-center p-4",
             form {
                 "data-testid": "login-form",
                 class: "flex w-full max-w-sm flex-col gap-4",
-                onsubmit: |event| event.prevent_default(),
+                onsubmit: move |event| {
+                    event.prevent_default();
+                    if let (Some(FormValue::Text(username)), Some(FormValue::Text(password))) =
+                        (event.get_first("username"), event.get_first("password"))
+                    {
+                        on_sign_in.call(Credentials { username, password });
+                    }
+                },
                 h1 { class: "text-center text-2xl font-bold", "Pi Mission Control" }
                 label { class: "flex flex-col gap-1",
                     "Username"
@@ -17,6 +25,7 @@ pub fn LoginPage() -> Element {
                         class: "input w-full",
                         name: "username",
                         autocomplete: "username",
+                        maxlength: MAXIMUM_USERNAME_CHARACTERS,
                     }
                 }
                 label { class: "flex flex-col gap-1",
@@ -27,6 +36,14 @@ pub fn LoginPage() -> Element {
                         name: "password",
                         r#type: "password",
                         autocomplete: "current-password",
+                    }
+                }
+                if let Some(error) = error {
+                    div {
+                        "data-testid": "login-error",
+                        class: "alert alert-error",
+                        role: "alert",
+                        "{error}"
                     }
                 }
                 button { "data-testid": "login-button", class: "btn btn-primary", "Login" }

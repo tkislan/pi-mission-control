@@ -1,5 +1,7 @@
 //! Messages exchanged between the server, its UI clients, and hosts.
 
+use std::fmt;
+
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
 
@@ -214,6 +216,30 @@ pub enum FailureReason {
     PermissionDenied,
     TooLarge,
     Other,
+}
+
+/// The database has the same limit.
+pub const MAXIMUM_USERNAME_CHARACTERS: usize = 25;
+
+/// What a user signs in with.
+#[derive(Deserialize, Serialize)]
+pub struct Credentials {
+    pub username: String,
+    pub password: String,
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Credentials")
+            .field("username", &self.username)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The user who is signed in.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct SignedIn {
+    pub username: String,
 }
 
 /// A host that has registered at least once.

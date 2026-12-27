@@ -2,10 +2,12 @@ use std::env::VarError;
 use std::net::SocketAddr;
 
 use crate::error::Error;
+use crate::token::SigningKey;
 
 pub struct Settings {
     pub database_url: String,
     pub address: SocketAddr,
+    pub signing_key: SigningKey,
     pub username: Option<String>,
     pub password: Option<String>,
 }
@@ -30,10 +32,13 @@ impl Settings {
         if address.port() == 0 {
             return Err(Error::PortZero);
         }
+        let signing_key = setting("MISSION_CONTROL_SIGNING_KEY")?
+            .ok_or(Error::MissingSetting("MISSION_CONTROL_SIGNING_KEY"))?;
 
         Ok(Settings {
             database_url,
             address,
+            signing_key: SigningKey::new(&signing_key)?,
             username: setting("MISSION_CONTROL_USERNAME")?,
             password: setting("MISSION_CONTROL_PASSWORD")?,
         })
@@ -42,12 +47,14 @@ impl Settings {
 
 /// The settings `cargo run` and the tests use when a variable isn't set.
 ///
-/// `DATABASE_URL` matches `compose.yaml`. The password is public, so release builds must not contain it.
+/// `DATABASE_URL` matches `compose.yaml`. The secrets are public, so release builds must not
+/// contain them.
 #[cfg(debug_assertions)]
 pub fn development_value(name: &str) -> Option<&'static str> {
     match name {
         "DATABASE_URL" => Some("postgres://postgres:postgres@localhost:5432/pi_mission_control"),
         "MISSION_CONTROL_ADDRESS" => Some("127.0.0.1:3000"),
+        "MISSION_CONTROL_SIGNING_KEY" => Some("local-development-signing-key-not-secret"),
         "MISSION_CONTROL_USERNAME" => Some("dev"),
         "MISSION_CONTROL_PASSWORD" => Some("local-development"),
         _ => None,

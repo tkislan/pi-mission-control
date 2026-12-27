@@ -25,6 +25,10 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   next one failed with `error sending request` when `thirtyfour` gave up after 2 minutes.
 - **It can't reach a server on `127.0.0.1`.** The tests listen on every address, and the browser uses
   `host.docker.internal`.
+- **Chromium treats `http://host.docker.internal:<port>` as insecure.** It drops a `Secure` cookie from there and sends
+  no `Sec-Fetch-Site`, so signing in fails ([0048](../adr/0048-sign-in-with-a-jwt.md)). With the argument
+  `--unsafely-treat-insecure-origin-as-secure=<origin>` it keeps the cookie and sends the header, as it does without the
+  argument at `http://localhost:<port>` (observed on 2026-12-27 with a server that recorded both).
 
 ## Dioxus
 

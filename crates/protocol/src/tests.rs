@@ -58,3 +58,15 @@ fn reads_a_response_with_a_result_and_an_error_as_a_failure() {
         "{response:?}"
     );
 }
+
+#[test]
+fn hides_the_password_in_the_debug_output_of_credentials() {
+    let credentials = Credentials {
+        username: "someone".to_owned(),
+        password: "a secret".to_owned(),
+    };
+
+    let output = format!("{credentials:?}");
+
+    assert!(!output.contains("a secret"), "got {output}");
+}

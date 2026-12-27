@@ -2,7 +2,9 @@ use std::assert_matches;
 use std::io::Read;
 use std::sync::Arc;
 
-use argon2::PasswordVerifier;
+use argon2::{Argon2, PasswordVerifier};
+use diesel::result::DatabaseErrorKind::CheckViolation;
+use diesel::result::Error::DatabaseError;
 use tracing::subscriber::NoSubscriber;
 use tracing::{Dispatch, Level};
 
@@ -38,7 +40,10 @@ async fn creates_the_first_account() {
     assert_eq!(users.len(), 1);
     let (username, password_hash) = &users[0];
     assert_eq!(username, "someone");
-    assert!(password_hash.starts_with("$argon2id$"));
+    assert!(
+        password_hash.starts_with("$argon2id$v=19$m=7168,t=5,p=1$"),
+        "got {password_hash}"
+    );
     Argon2::default()
         .verify_password(b"fifteen letters", password_hash.as_str())
         .unwrap();
@@ -177,6 +182,39 @@ async fn refuses_whitespace_around_the_username() {
         );
     }
     assert_eq!(users(&mut connection).await, []);
+}
+
+#[tokio::test]
+async fn limits_the_username_to_25_characters_not_bytes() {
+    let database = TestDatabase::create().await;
+    let mut connection = database.connect().await;
+    let longest = "é".repeat(25);
+    let too_long = "é".repeat(26);
+
+    let refused =
+        create_if_no_users(&mut connection, Some(&too_long), Some("fifteen letters")).await;
+    assert_matches!(refused, Err(Error::UsernameSettingTooLong));
+
+    create_if_no_users(&mut connection, Some(&longest), Some("fifteen letters"))
+        .await
+        .unwrap();
+    assert_eq!(users(&mut connection).await[0].0, longest);
+}
+
+#[tokio::test]
+async fn the_database_refuses_a_username_above_25_characters() {
+    let database = TestDatabase::create().await;
+    let mut connection = database.connect().await;
+
+    let result = diesel::insert_into(users::table)
+        .values((
+            users::username.eq("a".repeat(26)),
+            users::password_hash.eq(""),
+        ))
+        .execute(&mut connection)
+        .await;
+
+    assert_matches!(result, Err(DatabaseError(CheckViolation, _)));
 }
 
 #[tokio::test]
