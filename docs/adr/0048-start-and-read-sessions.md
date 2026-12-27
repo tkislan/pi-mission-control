@@ -1,6 +1,6 @@
 # 0048: Start a session with a prompt, and read it whole
 
-- Status: Accepted
+- Status: Accepted, the access with an API key superseded by [0049](0049-sign-in-with-a-jwt.md)
 - Date: 2026-12-26
 
 ## Context

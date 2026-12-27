@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use crate::error::Error;
 use crate::test_server::{
-    LONG_SILENCE, TestServer, assert_nothing_sent, id_of, receive_call, response, send_result,
+    KEY, LONG_SILENCE, TestServer, assert_nothing_sent, id_of, receive_call, response, send_result,
     start_request, status_and_text,
 };
 
@@ -156,7 +156,7 @@ async fn sends_a_prompt_of_1_mib_to_the_host_and_answers_413_to_a_larger_one() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn answers_401_to_a_session_request_without_a_key() {
+async fn answers_401_to_a_session_request_with_an_api_key() {
     let server = TestServer::start(LONG_SILENCE).await;
 
     for (method, endpoint) in [
@@ -166,8 +166,9 @@ async fn answers_401_to_a_session_request_without_a_key() {
     ] {
         let url = format!("http://{}/api/hosts/build-box/{endpoint}", server.address);
         let request = reqwest::Client::new().request(method.clone(), url);
+        let pending = start_request(request.bearer_auth(KEY));
 
-        let status = response(start_request(request)).await.status();
+        let status = response(pending).await.status();
 
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {endpoint}");
     }

@@ -85,9 +85,9 @@ Observed on axum 0.8.9 on 2026-12-22.
   connection can still happen:
   - Above 64 MiB, the server stops reading and answers anyway. Tried by hand with 1 GiB announced, the 413 arrived, and
     the connection broke after 68 to 69 MiB.
-  - Without a valid API key, the server answers 401 before it reads any of the body. A body of 5 MiB and 1 byte got
-    "broken pipe" in 30 of 30 tries. The test for that answer therefore announces a `Content-Length` over a raw socket
-    and sends no body.
+  - When nobody is signed in, the server answers 401 before it reads any of the body. A body of 5 MiB and 1 byte got
+    "broken pipe" in 30 of 30 tries, when an API key was still what the server checked. The test for that answer
+    therefore announces a `Content-Length` over a raw socket and sends no body.
   - The request that starts a session goes through axum's `Json`, which stops reading at 2 MiB. Up to 3 MiB, `reqwest`
     got 413 every time, and with 10 MiB "broken pipe" in 85 of 120 tries. Through Traefik 3.8.1, a client gets 502
     instead of the broken connection, Chromium in 7 of 20 tries with 3 MiB (observed on 2026-12-27). A prompt is limited

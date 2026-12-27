@@ -1,6 +1,6 @@
 # 0016: End a sign-in after 7 idle days, or 30 days at most
 
-- Status: Accepted
+- Status: Accepted, the setting for the 7 days superseded by [0049](0049-sign-in-with-a-jwt.md)
 - Date: 2026-12-13
 
 ## Context

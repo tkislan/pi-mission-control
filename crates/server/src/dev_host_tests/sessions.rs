@@ -4,15 +4,15 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use super::harness::DevHost;
-use crate::test_server::{
-    KEY, LONG_SILENCE, TestServer, WAIT_LIMIT, start_request, status_and_text,
-};
+use crate::test_server::{LONG_SILENCE, TestServer, WAIT_LIMIT, start_request, status_and_text};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn starts_reads_and_lists_sessions_of_a_real_dev_host() {
     let server = TestServer::start(LONG_SILENCE).await;
     let host = DevHost::start(&server);
-    server.wait_for(KEY, host.listed_as("online")).await;
+    server
+        .wait_for(&server.token, host.listed_as("online"))
+        .await;
 
     let (id, entries) = run_to_end(&server, "run pwd").await;
     let output = format!("{}\n", host.checkout().display());

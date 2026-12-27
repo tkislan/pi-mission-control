@@ -7,14 +7,12 @@ use thirtyfour::prelude::*;
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
 
-pub async fn serve_build(package_or_example: &str) -> String {
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../target/dx")
-        .join(package_or_example)
-        .join("debug/web/public");
+pub async fn serve_gallery() -> String {
+    let directory =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/dx/gallery/debug/web/public");
     assert!(
         directory.join("index.html").exists(),
-        "{package_or_example} isn't built, AGENTS.md has the command"
+        "the gallery isn't built, AGENTS.md has the command"
     );
 
     // The browser is in a container, so it can't reach a server on 127.0.0.1.

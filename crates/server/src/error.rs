@@ -3,7 +3,9 @@ use axum::http::StatusCode;
 use axum::http::header::WWW_AUTHENTICATE;
 use axum::response::{IntoResponse, Response};
 use diesel_async::pooled_connection::deadpool::PoolError;
-use protocol::{CallError, FailureReason};
+use protocol::{
+    CallError, FailureReason, MAXIMUM_PASSWORD_CHARACTERS, MAXIMUM_USERNAME_CHARACTERS,
+};
 
 const FAILED_OPERATION_CODE: i32 = 1;
 
@@ -13,12 +15,16 @@ pub enum Error {
     MissingSetting(&'static str),
     #[error("{0} isn't valid UTF-8")]
     NotUnicode(&'static str),
-    #[error("MISSION_CONTROL_PASSWORD must have at least {minimum} characters")]
-    PasswordTooShort { minimum: usize },
-    #[error("{0} contains a control character, such as a line break at its end")]
-    ControlCharacter(&'static str),
-    #[error("MISSION_CONTROL_USERNAME starts or ends with whitespace")]
-    WhitespaceAroundUsername,
+    #[error(
+        "MISSION_CONTROL_USERNAME must have 1 to {MAXIMUM_USERNAME_CHARACTERS} characters, only lowercase letters (a-z) and digits, without a line break at its end"
+    )]
+    InvalidUsernameSetting,
+    #[error(
+        "MISSION_CONTROL_PASSWORD must have {minimum} to {MAXIMUM_PASSWORD_CHARACTERS} characters, only printable ASCII, without a line break at its end"
+    )]
+    InvalidPasswordSetting { minimum: usize },
+    #[error("MISSION_CONTROL_SIGNING_KEY must have at least {minimum} bytes")]
+    SigningKeyTooShort { minimum: usize },
     #[error("MISSION_CONTROL_ADDRESS isn't an IP address and a port, such as 0.0.0.0:3000")]
     InvalidAddress(#[from] std::net::AddrParseError),
     #[error("MISSION_CONTROL_ADDRESS must have a port other than 0")]
@@ -31,10 +37,22 @@ pub enum Error {
     Query(#[from] diesel::result::Error),
     #[error("can't hash the password: {0}")]
     PasswordHashing(#[from] argon2::password_hash::Error),
-    #[error("can't generate an API key: {0}")]
-    KeyGeneration(#[from] getrandom::Error),
+    #[error("can't generate random bytes: {0}")]
+    RandomBytes(#[from] getrandom::Error),
     #[error("the API key is missing or unknown")]
     InvalidApiKey,
+    #[error("the username or the password is wrong")]
+    WrongCredentials,
+    #[error("too many sign-ins at once, try again later")]
+    TooManySignIns,
+    #[error("the request has no token, sign in first")]
+    MissingToken,
+    #[error("the token is invalid or has expired")]
+    InvalidToken,
+    #[error("the cookie and the Authorization header belong to different users")]
+    TokensOfTwoUsers,
+    #[error("the request comes from another site, or from a page without HTTPS")]
+    OtherSite,
     #[error("the file is larger than a call can transfer")]
     BodyTooLarge,
     #[error("can't read the request body: {0}")]
@@ -60,14 +78,21 @@ pub enum Error {
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
         let status = match &self {
-            Error::InvalidApiKey => {
+            Error::InvalidApiKey
+            | Error::WrongCredentials
+            | Error::MissingToken
+            | Error::InvalidToken
+            | Error::TokensOfTwoUsers => {
                 let headers = [(WWW_AUTHENTICATE, "Bearer")];
                 return (StatusCode::UNAUTHORIZED, headers, self.to_string()).into_response();
             }
+            Error::OtherSite => StatusCode::FORBIDDEN,
             Error::BodyTooLarge | Error::PromptTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
             Error::InvalidJson(rejection) => rejection.status(),
-            Error::HostNotConnected | Error::HostDisconnected => StatusCode::SERVICE_UNAVAILABLE,
+            Error::TooManySignIns | Error::HostNotConnected | Error::HostDisconnected => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             Error::CallTimedOut => StatusCode::GATEWAY_TIMEOUT,
             Error::Call(error) => call_status(error.code, error.data.as_ref()),
             Error::InvalidAnswer | Error::WrongResult => StatusCode::BAD_GATEWAY,

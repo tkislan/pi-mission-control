@@ -1,21 +1,21 @@
-use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use axum::{Extension, Json};
 use protocol::{
     JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
 use serde_json::value::RawValue;
 
-use crate::api_key::KeyOwner;
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+use crate::token::Claims;
 
 /// Half of axum's body limit, above which axum stops reading and the client can miss the 413.
 const MAX_PROMPT_BYTES: usize = 1024 * 1024;
 
 pub async fn start(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Json(body): Json<Box<RawValue>>,
@@ -40,7 +40,7 @@ pub async fn start(
 }
 
 pub async fn list(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
 ) -> Result<Json<SessionList>, Error> {
@@ -57,7 +57,7 @@ pub async fn list(
 }
 
 pub async fn read(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path((name, session_id)): Path<(String, String)>,
 ) -> Result<Json<SessionTranscript>, Error> {

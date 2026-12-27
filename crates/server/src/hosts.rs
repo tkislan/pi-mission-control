@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use axum::Json;
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade, close_code};
 use axum::response::Response;
+use axum::{Extension, Json};
 use diesel::prelude::*;
 use diesel::upsert::excluded;
 use diesel_async::pooled_connection::deadpool::Pool;
@@ -22,6 +22,7 @@ use crate::api_key::KeyOwner;
 use crate::calls::{Connection, NextCall, Outgoing, WaitingCalls};
 use crate::error::Error;
 use crate::schema::hosts;
+use crate::token::Claims;
 
 const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(10);
 const PINGS_BEFORE_GONE: u32 = 3;
@@ -88,7 +89,7 @@ impl Drop for ConnectedHostGuard {
 }
 
 pub async fn list(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(pool): State<Pool<AsyncPgConnection>>,
     State(connected_hosts): State<ConnectedHosts>,
 ) -> Result<Json<Vec<Host>>, Error> {

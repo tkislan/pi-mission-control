@@ -1,5 +1,7 @@
 mod api_key;
 mod app;
+#[cfg(test)]
+mod browser_tests;
 mod calls;
 #[cfg(test)]
 mod dev_host_tests;
@@ -7,13 +9,16 @@ mod error;
 mod files;
 mod first_account;
 mod hosts;
+mod password;
 mod schema;
 mod sessions;
 mod settings;
+mod sign_in;
 #[cfg(test)]
 mod test_database;
 #[cfg(test)]
 mod test_server;
+mod token;
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -40,7 +45,11 @@ async fn main() -> ExitCode {
 
 async fn start() -> Result<(), Error> {
     let settings = Settings::parse(std::env::var)?;
-    let app = App::new(&settings.database_url, HOST_SILENCE_LIMIT);
+    let app = App::new(
+        &settings.database_url,
+        settings.signing_key,
+        HOST_SILENCE_LIMIT,
+    );
     first_account::create_if_no_users(
         &mut *app.pool.get().await?,
         settings.username.as_deref(),
@@ -50,6 +59,6 @@ async fn start() -> Result<(), Error> {
 
     let listener = TcpListener::bind(settings.address).await?;
     tracing::info!("listening on {}", settings.address);
-    app::serve(listener, app).await?;
+    axum::serve(listener, app::router(app)).await?;
     Ok(())
 }

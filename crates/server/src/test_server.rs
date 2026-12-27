@@ -1,13 +1,19 @@
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use argon2::{Argon2, Params, PasswordHasher};
+use axum::Router;
 use axum::body::Bytes;
+use axum::extract::FromRef;
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 use futures_util::{SinkExt, StreamExt};
+use jsonwebtoken::get_current_timestamp;
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::client::ClientRequestBuilder;
@@ -15,11 +21,14 @@ use tokio_tungstenite::tungstenite::{self, Message};
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 use uuid::Uuid;
 
-use crate::app::{App, serve};
+use crate::app::{App, router};
 use crate::schema::{api_keys, users};
 use crate::test_database::TestDatabase;
+use crate::token::{Claims, SigningKey};
 
 pub const KEY: &str = "some-key";
+pub const USERNAME: &str = "someone";
+pub const PASSWORD: &str = "a test password";
 pub const LONG_SILENCE: Duration = Duration::from_secs(60);
 pub const WAIT_LIMIT: Duration = Duration::from_secs(10);
 
@@ -43,25 +52,55 @@ pub async fn send_result(socket: &mut HostSocket, id: u32, result: &Value) {
 
 pub struct TestServer {
     pub address: SocketAddr,
+    pub signing_key: SigningKey,
+    pub token: String,
+    pub password_checks: Arc<Semaphore>,
     database: TestDatabase,
 }
 
 impl TestServer {
     pub async fn start(silence_limit: Duration) -> TestServer {
-        let database = TestDatabase::create().await;
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        tokio::spawn(serve(listener, App::new(&database.url(), silence_limit)));
+        TestServer::start_with(Ipv4Addr::LOCALHOST, silence_limit, |router| router).await
+    }
 
-        let server = TestServer { address, database };
-        server.add_user("someone", KEY).await;
+    pub async fn start_with(
+        ip: Ipv4Addr,
+        silence_limit: Duration,
+        extend: impl FnOnce(Router) -> Router,
+    ) -> TestServer {
+        let database = TestDatabase::create().await;
+        let listener = TcpListener::bind((ip, 0)).await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let signing_key = SigningKey::new("the signing key of the tests' server").unwrap();
+        let app = App::new(&database.url(), signing_key.clone(), silence_limit);
+        let password_checks = FromRef::from_ref(&app);
+        let router = extend(router(app));
+        tokio::spawn(async { axum::serve(listener, router).await });
+
+        let mut server = TestServer {
+            address,
+            signing_key,
+            token: String::new(),
+            password_checks,
+            database,
+        };
+        server.token = server.add_user(USERNAME, KEY).await;
         server
     }
 
-    pub async fn add_user(&self, username: &str, key: &str) {
+    pub async fn add_user(&self, username: &str, key: &str) -> String {
+        // The server's own settings take 0.4 seconds for each hash in a debug build.
+        let lowest_cost = Params::new(Params::MIN_M_COST, 1, 1, None).unwrap();
+        let password_hash = Argon2::from(lowest_cost)
+            .hash_password(PASSWORD.as_bytes())
+            .unwrap()
+            .to_string();
         let mut connection = self.database.connect().await;
         let user_id: Uuid = diesel::insert_into(users::table)
-            .values((users::username.eq(username), users::password_hash.eq("")))
+            .values((
+                users::username.eq(username),
+                users::password_hash.eq(password_hash),
+            ))
             .returning(users::id)
             .get_result(&mut connection)
             .await
@@ -71,6 +110,10 @@ impl TestServer {
             .execute(&mut connection)
             .await
             .unwrap();
+
+        let now = get_current_timestamp();
+        let claims = Claims::new(user_id, username.to_owned(), now).unwrap();
+        self.signing_key.sign(&claims)
     }
 
     pub async fn open_socket(&self, key: Option<&str>) -> Result<HostSocket, tungstenite::Error> {
@@ -102,25 +145,24 @@ impl TestServer {
 
     pub fn request(&self, method: Method, path: &str) -> RequestBuilder {
         let url = format!("http://{}/api/hosts/{path}", self.address);
-        reqwest::Client::new().request(method, url).bearer_auth(KEY)
+        reqwest::Client::new()
+            .request(method, url)
+            .bearer_auth(&self.token)
     }
 
-    pub async fn get_hosts(&self, key: Option<&str>) -> reqwest::Response {
-        let mut request = reqwest::Client::new().get(format!("http://{}/api/hosts", self.address));
-        if let Some(key) = key {
-            request = request.bearer_auth(key);
-        }
-        request.send().await.unwrap()
+    pub async fn get_hosts(&self, token: &str) -> reqwest::Response {
+        let request = reqwest::Client::new().get(format!("http://{}/api/hosts", self.address));
+        request.bearer_auth(token).send().await.unwrap()
     }
 
-    pub async fn hosts(&self, key: &str) -> Value {
-        self.get_hosts(Some(key)).await.json().await.unwrap()
+    pub async fn hosts(&self, token: &str) -> Value {
+        self.get_hosts(token).await.json().await.unwrap()
     }
 
-    pub async fn wait_for(&self, key: &str, expected: Value) {
+    pub async fn wait_for(&self, token: &str, expected: Value) {
         let start = Instant::now();
         loop {
-            let hosts = self.hosts(key).await;
+            let hosts = self.hosts(token).await;
             if hosts == expected {
                 return;
             }

@@ -2,6 +2,8 @@
 
 mod object;
 
+use std::fmt;
+
 pub use object::Object;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de::Error;
@@ -340,6 +342,74 @@ pub enum FailureReason {
     PermissionDenied,
     TooLarge,
     Other,
+}
+
+pub const MAXIMUM_USERNAME_CHARACTERS: usize = 25;
+pub const MAXIMUM_PASSWORD_CHARACTERS: usize = 30;
+
+/// Whether `text` has 1 to 25 characters, all of them a-z or 0-9.
+///
+/// The database has the same rule.
+#[must_use]
+pub fn is_username(text: &str) -> bool {
+    (1..=MAXIMUM_USERNAME_CHARACTERS).contains(&text.len())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+}
+
+/// Whether `text` has at most 30 characters, all of them printable ASCII.
+///
+/// The server also requires a minimum when it creates an account.
+#[must_use]
+pub fn is_password(text: &str) -> bool {
+    text.len() <= MAXIMUM_PASSWORD_CHARACTERS
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_graphic() || byte == b' ')
+}
+
+/// What a user signs in with.
+#[derive(Deserialize, Serialize)]
+pub struct Credentials {
+    #[serde(deserialize_with = "username")]
+    pub username: String,
+    #[serde(deserialize_with = "password")]
+    pub password: String,
+}
+
+fn username<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    if !is_username(&text) {
+        return Err(D::Error::custom(format_args!(
+            "must have 1 to {MAXIMUM_USERNAME_CHARACTERS} characters, only lowercase letters (a-z) and digits"
+        )));
+    }
+    Ok(text)
+}
+
+fn password<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    if !is_password(&text) {
+        return Err(D::Error::custom(format_args!(
+            "must have at most {MAXIMUM_PASSWORD_CHARACTERS} characters, only printable ASCII"
+        )));
+    }
+    Ok(text)
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Credentials")
+            .field("username", &self.username)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The user who is signed in.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct SignedIn {
+    pub username: String,
 }
 
 /// A host that has registered at least once.

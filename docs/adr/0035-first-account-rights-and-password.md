@@ -1,6 +1,6 @@
 # 0035: Give the first account no special rights, and require 15 characters in its password
 
-- Status: Accepted
+- Status: Accepted, what a username and a password may contain superseded by [0049](0049-sign-in-with-a-jwt.md)
 - Date: 2026-12-22
 
 ## Context
