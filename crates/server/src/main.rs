@@ -1,6 +1,8 @@
 mod api_key;
 mod app;
 mod calls;
+#[cfg(test)]
+mod dev_host_tests;
 mod error;
 mod files;
 mod first_account;

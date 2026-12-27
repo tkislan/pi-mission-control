@@ -1,6 +1,6 @@
 # 0022: Refuse a prompt that can't be delivered now
 
-- Status: Accepted, the ID of the prompt that starts a session superseded by [0047](0047-start-and-read-sessions.md)
+- Status: Accepted, the ID of the prompt that starts a session superseded by [0048](0048-start-and-read-sessions.md)
 - Date: 2026-12-13
 
 ## Context

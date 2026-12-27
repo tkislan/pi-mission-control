@@ -1,4 +1,4 @@
-# 0047: Start a session with a prompt, and read it whole
+# 0048: Start a session with a prompt, and read it whole
 
 - Status: Accepted
 - Date: 2026-12-26
@@ -35,8 +35,8 @@ A transcript is read whole, and a client that wants the latest state reads it ag
 tool results of the session's current branch, without images. Everything else that Pi stores is left out, such as a `!`
 command typed in a terminal, a summary of compacted messages, or an attempt that someone left with `/tree`.
 
-The list is what Pi has stored for the folder the host was started in. Sessions started in a terminal in that folder are
-in it, and can be read.
+The list is what Pi has stored for the folder the host was started in, and the sessions whose prompt Pi has accepted
+there but not stored yet. Sessions started in a terminal in that folder are in it, and can be read.
 
 Until sign-in exists, an API key is enough to start, list, and read sessions on its user's hosts, as it is for the file
 operations (0046). This must stop before the first production deployment.

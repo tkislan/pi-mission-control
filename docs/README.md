@@ -26,7 +26,7 @@ to it.
 - [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md), partly superseded by 0043
-- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md), partly superseded by 0047
+- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md), partly superseded by 0048
 - [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md)
 - [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md), partly superseded by 0043
@@ -36,7 +36,7 @@ to it.
 - [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md), superseded by 0030
 - [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md), partly superseded by 0033
 - [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md), partly superseded by 0033
-- [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md), partly superseded by 0047
+- [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md), partly superseded by 0048
 - [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md), partly superseded by 0039
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
@@ -51,7 +51,8 @@ to it.
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
 - [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md)
-- [0047: Start a session with a prompt, and read it whole](adr/0047-start-and-read-sessions.md)
+- [0047: Test the server against the real dev-host](adr/0047-test-against-the-real-dev-host.md)
+- [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md)
 
 ## Before the first production deployment
 
@@ -59,7 +60,7 @@ to it.
 - Limit password guessing.
 - Store API keys as hashes, and stop accepting them for the host list, the file operations, and the sessions
   ([0038](adr/0038-api-keys-for-the-first-version.md), [0046](adr/0046-reach-every-file-of-the-hosts-user.md),
-  [0047](adr/0047-start-and-read-sessions.md)).
+  [0048](adr/0048-start-and-read-sessions.md)).
 
 ## After the first version
 
@@ -89,7 +90,7 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
   WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
   disconnected when it sent 17 MiB (observed 2026-12-24). For now, a host refuses to send a transcript above 4 MiB
-  ([0047](adr/0047-start-and-read-sessions.md)).
+  ([0048](adr/0048-start-and-read-sessions.md)).
 - When should file contents be streamed instead of sent in one message, for files above 2 MiB and for slow links
   ([0045](adr/0045-send-file-contents-as-base64-in-the-json.md))?
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
