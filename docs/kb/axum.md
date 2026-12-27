@@ -88,5 +88,14 @@ Observed on axum 0.8.9 on 2026-12-22.
   - Without a valid API key, the server answers 401 before it reads any of the body. A body of 5 MiB and 1 byte got
     "broken pipe" in 30 of 30 tries. The test for that answer therefore announces a `Content-Length` over a raw socket
     and sends no body.
+  - The request that starts a session goes through axum's `Json`, which stops reading at 2 MiB. Up to 3 MiB, `reqwest`
+    got 413 every time, and with 10 MiB "broken pipe" in 85 of 120 tries. Through Traefik 3.8.1, a client gets 502
+    instead of the broken connection, Chromium in 7 of 20 tries with 3 MiB (observed on 2026-12-27). A prompt is limited
+    to 1 MiB, so one somewhat above the limit gets a clear 413. The 2 MiB count the JSON, where an escaped character
+    takes up to 6 bytes, so a prompt full of those can be refused below 1 MiB.
+- **`Json` answers 422 to some broken JSON.** It reads the body straight into its type and reports the first problem, so
+  a wrong value before the broken part hides it: `{"prompt": 1` got 422 (observed on 2026-12-27). `start` in
+  `crates/server/src/sessions.rs` reads a `RawValue` first, which is only checked for its syntax. Reading a `Value` first
+  would accept a repeated key and keep the last one.
 - **`#[derive(FromRef)]` doesn't pass this workspace's Clippy settings.** The code it generates breaks
   `renamed_function_params`, so `crates/server/src/app.rs` implements the trait by hand.

@@ -20,7 +20,7 @@ diesel-async = { version = "0.10.1", features = ["deadpool", "postgres"] }
 getrandom = "0.4.4"
 protocol.workspace = true
 regex = "1.13.2"
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 thiserror = "2.0.21"
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1.45"

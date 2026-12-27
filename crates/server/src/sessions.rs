@@ -5,17 +5,27 @@ use protocol::{
     JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
+use serde_json::value::RawValue;
 
 use crate::api_key::KeyOwner;
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
 
+/// Half of axum's body limit, above which axum stops reading and the client can miss the 413.
+const MAX_PROMPT_BYTES: usize = 1024 * 1024;
+
 pub async fn start(
     KeyOwner(user_id): KeyOwner,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
-    Json(Object(params)): Json<Object<StartSessionParams>>,
+    Json(body): Json<Box<RawValue>>,
 ) -> Result<(StatusCode, Json<StartedSession>), Error> {
+    // In one step, a wrong value in front of broken JSON would get 422 instead of 400.
+    let Json(Object(params)) =
+        Json::<Object<StartSessionParams>>::from_bytes(body.get().as_bytes())?;
+    if params.prompt.len() > MAX_PROMPT_BYTES {
+        return Err(Error::PromptTooLarge);
+    }
     let call = connected_hosts.next_call(user_id, &name)?;
     let request = |id| ServerRequest::StartSession {
         jsonrpc: JsonRpcVersion::V2,
