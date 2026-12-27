@@ -4,14 +4,18 @@ use gloo_net::Error;
 use gloo_net::http::{Request, Response};
 use protocol::{Credentials, SignedIn};
 
-const SIGN_IN: &str = "/api/sign-in";
-
-pub async fn signed_in() -> Result<Option<SignedIn>, Error> {
-    read(&Request::get(SIGN_IN).send().await?).await
+pub async fn me() -> Result<Option<SignedIn>, Error> {
+    read(&Request::get("/api/me").send().await?).await
 }
 
 pub async fn sign_in(credentials: &Credentials) -> Result<Option<SignedIn>, Error> {
-    read(&Request::post(SIGN_IN).json(credentials)?.send().await?).await
+    read(
+        &Request::post("/api/sign-in")
+            .json(credentials)?
+            .send()
+            .await?,
+    )
+    .await
 }
 
 async fn read(response: &Response) -> Result<Option<SignedIn>, Error> {

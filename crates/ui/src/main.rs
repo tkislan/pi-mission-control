@@ -29,7 +29,7 @@ fn App() -> Element {
     let mut password = use_signal(String::new);
 
     use_future(move || async move {
-        screen.set(Some(match api::signed_in().await {
+        screen.set(Some(match api::me().await {
             Ok(Some(user)) => Screen::Home(user),
             Ok(None) => Screen::Login { error: None },
             Err(error) => Screen::after_failure(&error),

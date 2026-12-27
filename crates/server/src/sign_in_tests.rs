@@ -17,12 +17,8 @@ fn sign_in(server: &TestServer, username: &str, password: &str) -> RequestBuilde
         .json(&json!({"username": username, "password": password}))
 }
 
-fn signed_in(
-    server: &TestServer,
-    cookie: Option<&str>,
-    authorization: Option<String>,
-) -> RequestBuilder {
-    let mut request = reqwest::Client::new().get(format!("http://{}/api/sign-in", server.address));
+fn me(server: &TestServer, cookie: Option<&str>, authorization: Option<String>) -> RequestBuilder {
+    let mut request = reqwest::Client::new().get(format!("http://{}/api/me", server.address));
     if let Some(token) = cookie {
         request = request.header("Cookie", format!("other=1; sign_in={token}"));
     }
@@ -161,7 +157,7 @@ async fn accepts_a_token_in_the_cookie_in_the_header_and_in_both() {
         (Some(token), Some(bearer(&of_another_sign_in))),
     ] {
         let case = format!("cookie {cookie:?}, header {authorization:?}");
-        let request = signed_in(&server, cookie, authorization);
+        let request = me(&server, cookie, authorization);
 
         assert_eq!(
             status_and_text(start_request(request)).await,
@@ -195,7 +191,7 @@ async fn answers_401_without_a_valid_token() {
         ),
     ] {
         let case = format!("cookie {cookie:?}, header {authorization:?}");
-        let request = signed_in(&server, cookie, authorization);
+        let request = me(&server, cookie, authorization);
 
         assert_eq!(
             status_and_text(start_request(request)).await,
@@ -219,7 +215,7 @@ async fn replaces_a_token_that_is_more_than_a_day_old() {
     let old = token_issued_at(now - DAY - 1);
     let fresh = token_issued_at(now - DAY + 600);
 
-    let response = answer(signed_in(&server, Some(&old), None)).await;
+    let response = answer(me(&server, Some(&old), None)).await;
     let new = claims_in_cookie(&server, &response);
     let expected = Claims {
         issued_at: new.issued_at,
@@ -228,7 +224,7 @@ async fn replaces_a_token_that_is_more_than_a_day_old() {
     };
     assert_eq!(new, expected);
 
-    let response = answer(signed_in(&server, Some(&fresh), None)).await;
+    let response = answer(me(&server, Some(&fresh), None)).await;
     assert!(!response.headers().contains_key(SET_COOKIE));
 }
 
@@ -242,7 +238,7 @@ async fn renews_no_token_beyond_30_days_after_the_password() {
         claims.issued_at = now - 2 * DAY;
     });
 
-    let response = answer(signed_in(&server, None, Some(bearer(&old)))).await;
+    let response = answer(me(&server, None, Some(bearer(&old)))).await;
 
     let expires_at = claims_in_cookie(&server, &response).expires_at;
     assert_eq!(expires_at, password_entered_at + 30 * DAY);
@@ -271,7 +267,7 @@ async fn refuses_only_changes_from_other_sites() {
     let response = answer(write.header("Sec-Fetch-Site", "cross-site")).await;
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
 
-    let read = signed_in(&server, Some(&server.token), None).header("Sec-Fetch-Site", "cross-site");
+    let read = me(&server, Some(&server.token), None).header("Sec-Fetch-Site", "cross-site");
     let response = answer(read).await;
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["Cache-Control"], "no-store");

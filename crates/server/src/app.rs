@@ -87,7 +87,7 @@ pub fn router(app: App) -> Router {
         .put(files::write_file)
         .delete(files::delete_file);
     let user_routes = Router::new()
-        .route("/api/sign-in", get(sign_in::read))
+        .route("/api/me", get(sign_in::me))
         .route("/api/hosts", get(hosts::list))
         .route("/api/hosts/{name}/directory", directory)
         .route("/api/hosts/{name}/file", file)

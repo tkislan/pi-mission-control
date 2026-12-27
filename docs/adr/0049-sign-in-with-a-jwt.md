@@ -19,7 +19,7 @@ connect hosts, through `GET /api/hosts/connect`.
 | Request | Success | Failure |
 |---|---|---|
 | `POST /api/sign-in` with the JSON `{"username", "password"}` | 200, `{"username"}`, and the cookie | 401 for a wrong username or password, 422 for a body that isn't an object with a valid username and password as below, 413 above 16 KiB, 503 when no password check is free within a second |
-| `GET /api/sign-in` | 200, `{"username"}` | 401 when not signed in |
+| `GET /api/me` | 200, `{"username"}` | 401 when not signed in |
 | Every other route for users | The route's own answer | 401 when not signed in |
 
 - **Token.** A JWT signed with HS256. It holds the user's ID (`sub`), the username (`username`), a random ID of the

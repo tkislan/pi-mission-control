@@ -71,7 +71,7 @@ pub async fn create(
     ))
 }
 
-pub async fn read(Extension(Claims { username, .. }): Extension<Claims>) -> Json<SignedIn> {
+pub async fn me(Extension(Claims { username, .. }): Extension<Claims>) -> Json<SignedIn> {
     Json(SignedIn { username })
 }
 
