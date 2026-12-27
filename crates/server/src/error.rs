@@ -2,7 +2,9 @@ use axum::http::StatusCode;
 use axum::http::header::WWW_AUTHENTICATE;
 use axum::response::{IntoResponse, Response};
 use diesel_async::pooled_connection::deadpool::PoolError;
-use protocol::{CallError, FailureReason, MAXIMUM_USERNAME_CHARACTERS};
+use protocol::{
+    CallError, FailureReason, MAXIMUM_PASSWORD_CHARACTERS, MAXIMUM_USERNAME_CHARACTERS,
+};
 
 const FAILED_OPERATION_CODE: i32 = 1;
 
@@ -12,16 +14,16 @@ pub enum Error {
     MissingSetting(&'static str),
     #[error("{0} isn't valid UTF-8")]
     NotUnicode(&'static str),
-    #[error("MISSION_CONTROL_PASSWORD must have at least {minimum} characters")]
-    PasswordTooShort { minimum: usize },
-    #[error("MISSION_CONTROL_USERNAME must have at most {MAXIMUM_USERNAME_CHARACTERS} characters")]
-    UsernameSettingTooLong,
+    #[error(
+        "MISSION_CONTROL_USERNAME must have 1 to {MAXIMUM_USERNAME_CHARACTERS} characters, only lowercase letters (a-z) and digits, without a line break at its end"
+    )]
+    InvalidUsernameSetting,
+    #[error(
+        "MISSION_CONTROL_PASSWORD must have {minimum} to {MAXIMUM_PASSWORD_CHARACTERS} characters, only printable ASCII, without a line break at its end"
+    )]
+    InvalidPasswordSetting { minimum: usize },
     #[error("MISSION_CONTROL_SIGNING_KEY must have at least {minimum} bytes")]
     SigningKeyTooShort { minimum: usize },
-    #[error("{0} contains a control character, such as a line break at its end")]
-    ControlCharacter(&'static str),
-    #[error("MISSION_CONTROL_USERNAME starts or ends with whitespace")]
-    WhitespaceAroundUsername,
     #[error("MISSION_CONTROL_ADDRESS isn't an IP address and a port, such as 0.0.0.0:3000")]
     InvalidAddress(#[from] std::net::AddrParseError),
     #[error("MISSION_CONTROL_ADDRESS must have a port other than 0")]
@@ -40,8 +42,8 @@ pub enum Error {
     InvalidApiKey,
     #[error("the username or the password is wrong")]
     WrongCredentials,
-    #[error("a username has at most {MAXIMUM_USERNAME_CHARACTERS} characters")]
-    UsernameTooLong,
+    #[error("too many sign-ins at once, try again later")]
+    TooManySignIns,
     #[error("the request has no token, sign in first")]
     MissingToken,
     #[error("the token is invalid or has expired")]
@@ -81,8 +83,10 @@ impl IntoResponse for Error {
             }
             Error::OtherSite => StatusCode::FORBIDDEN,
             Error::BodyTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Error::UsernameTooLong | Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
-            Error::HostNotConnected | Error::HostDisconnected => StatusCode::SERVICE_UNAVAILABLE,
+            Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
+            Error::TooManySignIns | Error::HostNotConnected | Error::HostDisconnected => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             Error::CallTimedOut => StatusCode::GATEWAY_TIMEOUT,
             Error::Call(error) => call_status(error.code, error.data.as_ref()),
             Error::InvalidAnswer | Error::WrongResult => StatusCode::BAD_GATEWAY,

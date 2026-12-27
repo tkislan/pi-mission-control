@@ -39,7 +39,7 @@ to it.
 - [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md), partly superseded by 0048
 - [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md), partly superseded by 0039 and 0049
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
-- [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md)
+- [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md), partly superseded by 0049
 - [0036: Run migrations with the Diesel CLI, not when the server starts](adr/0036-run-migrations-with-the-diesel-cli.md)
 - [0037: Build development settings into debug builds, and require variables in release builds](adr/0037-development-settings-in-debug-builds.md)
 - [0038: Generate one API key with the first account, and store it as it is](adr/0038-api-keys-for-the-first-version.md), partly superseded by 0046 and 0049

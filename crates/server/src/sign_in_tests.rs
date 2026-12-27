@@ -1,7 +1,8 @@
+use std::time::Instant;
+
 use reqwest::header::SET_COOKIE;
 use reqwest::{RequestBuilder, Response, StatusCode};
 use serde_json::{Value, json};
-use tokio::time::timeout;
 
 use super::*;
 use crate::test_server::{
@@ -86,22 +87,37 @@ async fn signs_in_with_a_password_and_sets_a_cookie_with_a_token() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn refuses_a_wrong_username_or_password_and_a_username_above_25_characters() {
+async fn answers_401_to_a_wrong_username_or_password() {
     let server = TestServer::start(LONG_SILENCE).await;
-    let longest = "é".repeat(25);
-    let too_long = "a".repeat(26);
 
-    for (username, password, status, error) in [
-        (USERNAME, "wrong", 401, Error::WrongCredentials),
-        ("nobody", PASSWORD, 401, Error::WrongCredentials),
-        ("some\0one", PASSWORD, 401, Error::WrongCredentials),
-        (&longest, PASSWORD, 401, Error::WrongCredentials),
-        (&too_long, PASSWORD, 400, Error::UsernameTooLong),
+    for (username, password) in [(USERNAME, "wrong"), ("nobody", PASSWORD)] {
+        let request = start_request(sign_in(&server, username, password));
+
+        assert_eq!(
+            status_and_text(request).await,
+            (
+                StatusCode::UNAUTHORIZED,
+                Error::WrongCredentials.to_string()
+            ),
+            "{username}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_422_to_credentials_in_the_wrong_format() {
+    let server = TestServer::start(LONG_SILENCE).await;
+
+    for body in [
+        json!([USERNAME, PASSWORD]),
+        json!({"username": "Someone", "password": PASSWORD}),
+        json!({"username": USERNAME, "password": "a".repeat(31)}),
     ] {
-        let response = answer(sign_in(&server, username, password)).await;
+        let request = sign_in(&server, USERNAME, PASSWORD).json(&body);
 
-        assert_eq!(response.status(), status, "{username:?}");
-        assert_eq!(response.text().await.unwrap(), error.to_string());
+        let status = answer(request).await.status();
+
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     }
 }
 
@@ -115,16 +131,22 @@ async fn answers_413_to_a_sign_in_above_16_kib() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn checks_at_most_4_passwords_at_once() {
+async fn answers_503_after_waiting_a_second_for_4_other_password_checks() {
     let server = TestServer::start(LONG_SILENCE).await;
-    let other_checks = PASSWORD_CHECKS.acquire_many(4).await.unwrap();
+    let _other_checks = server.password_checks.try_acquire_many(4).unwrap();
+    let start = Instant::now();
 
-    let mut pending = start_request(sign_in(&server, USERNAME, PASSWORD));
+    let request = start_request(sign_in(&server, USERNAME, PASSWORD));
 
-    let early = timeout(Duration::from_secs(2), &mut pending).await;
-    assert!(early.is_err(), "a fifth check ran: {early:?}");
-    drop(other_checks);
-    assert_eq!(response(pending).await.status(), StatusCode::OK);
+    assert_eq!(
+        status_and_text(request).await,
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Error::TooManySignIns.to_string()
+        )
+    );
+    let waited = start.elapsed();
+    assert!((1..3).contains(&waited.as_secs()), "waited {waited:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -158,7 +180,7 @@ async fn answers_401_without_a_valid_token() {
     });
     let other_key = SigningKey::new("another signing key, not the server's").unwrap();
     let forged = &*other_key.sign(&server.signing_key.verify(valid).unwrap());
-    let other_user = &*server.add_user("someone else", "another-key").await;
+    let other_user = &*server.add_user("another", "another-key").await;
 
     for (cookie, authorization, error) in [
         (None, None, Error::MissingToken),

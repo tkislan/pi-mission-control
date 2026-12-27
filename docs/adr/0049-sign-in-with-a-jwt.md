@@ -18,7 +18,7 @@ connect hosts, through `GET /api/hosts/connect`.
 
 | Request | Success | Failure |
 |---|---|---|
-| `POST /api/sign-in` with the JSON `{"username", "password"}` | 200, `{"username"}`, and the cookie | 401 for a wrong username or password, 400 for a username above 25 characters |
+| `POST /api/sign-in` with the JSON `{"username", "password"}` | 200, `{"username"}`, and the cookie | 401 for a wrong username or password, 422 for a body that isn't an object with a valid username and password as below, 413 above 16 KiB, 503 when no password check is free within a second |
 | `GET /api/sign-in` | 200, `{"username"}` | 401 when not signed in |
 | Every other route for users | The route's own answer | 401 when not signed in |
 
@@ -39,12 +39,16 @@ connect hosts, through `GET /api/hosts/connect`.
 - **Other sites.** A request other than `GET`, `HEAD`, or `OPTIONS` gets 403, unless its `Sec-Fetch-Site` is
   `same-origin` or `none`, or it has neither `Sec-Fetch-Site` nor `Origin`.
 - **Caching.** Every response of the API has `Cache-Control: no-store`.
-- **Passwords.** New hashes use Argon2id with 7 MiB, 5 passes, and 1 lane (`m=7168,t=5,p=1`). Stored hashes keep
-  working, because each names its own settings. At most 4 passwords are checked at once, and a request to sign in has at
-  most 16 KiB, so that many of them at once don't use up the server's memory. For an unknown username the server hashes
-  the password anyway, so that the time doesn't show which usernames exist.
-- **Usernames.** They have at most 25 characters. The server refuses to create a first account with a longer one, in
-  addition to the checks in [0035](0035-first-account-rights-and-password.md), and the database refuses to store one.
+- **Usernames.** They have 1 to 25 characters, only lowercase letters from a to z and digits. The database refuses to
+  store any other.
+- **Passwords.** They have 15 to 30 characters, only printable ASCII: letters, digits, punctuation, and the space. The
+  server refuses to create a first account with any other password or username. A sign-in with a password that is only
+  too short gets 401, like any wrong one.
+- **Hashes.** New ones use Argon2id with 7 MiB, 5 passes, and 1 lane (`m=7168,t=5,p=1`). Stored ones keep working,
+  because each names its own settings. For an unknown username the server hashes the password anyway, so that the time
+  doesn't show which usernames exist.
+- **Many sign-ins at once.** At most 4 passwords are checked at once. A sign-in that waits longer than a second for its
+  turn is refused, so that waiting ones don't pile up. A request to sign in has at most 16 KiB.
 
 ## Alternatives
 
@@ -60,12 +64,19 @@ connect hosts, through `GET /api/hosts/connect`.
 - **Argon2's default settings**, which 0023 chose: 19 MiB and 2 passes.
   [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) lists both settings and
   rates them as equally strong. Four checks at once would take 76 MiB instead of 28.
+- **Longer passwords, and Unicode in passwords and usernames.**
+  [NIST](https://pages.nist.gov/800-63-4/sp800-63b.html) recommends allowing passwords of at least 64 characters, and
+  Unicode in them. But a browser's `maxlength` counts some characters, such as emoji, differently than the server and
+  the database, and two devices can send the same letter as different bytes. The user chose the simple rule. It refuses
+  long passphrases, and a password manager set to more than 30 characters has to be set lower.
 
 ## Consequences
 
 This ends the access that 0038, 0046, and 0048 gave API keys. It also replaces:
 
 - the list of what a token holds (0005),
+- what the first account's username and password may contain ([0035](0035-first-account-rights-and-password.md)), except
+  the minimum of 15 characters,
 - the setting for the 7 days (0016),
 - the check of `Origin` alone ([0012](0012-rest-and-sse-for-ui-clients.md)) and its comparison with `Host` (0019),
 - Argon2's default settings, and `tower-http` for refusing other sites (0023),

@@ -77,7 +77,8 @@ async fn a_wrong_password_shows_only_a_message() -> Result<(), BrowserTestError>
         let error = driver.query(By::Testid("login-error")).nowait();
         assert!(!error.exists().await?, "an error before the sign-in");
 
-        sign_in(&driver, "a wrong password").await?;
+        // The `ä` makes the server answer 422 instead of 401.
+        sign_in(&driver, "a wrong pässword").await?;
 
         let message = find(&driver, "login-error").await?;
         assert_eq!(message.text().await?, "Wrong username or password.");

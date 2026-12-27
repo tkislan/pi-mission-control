@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Request, State};
@@ -11,9 +12,10 @@ use diesel::prelude::*;
 use diesel_async::pooled_connection::deadpool::Pool;
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use jsonwebtoken::get_current_timestamp;
-use protocol::{Credentials, MAXIMUM_USERNAME_CHARACTERS, SignedIn};
+use protocol::{Credentials, Object, SignedIn};
 use tokio::sync::Semaphore;
 use tokio::task::spawn_blocking;
+use tokio::time::timeout;
 use uuid::Uuid;
 
 use crate::api_key::bearer_value;
@@ -25,20 +27,19 @@ use crate::token::{Claims, SigningKey};
 const COOKIE_NAME: &str = "sign_in";
 
 // Each check takes as much memory as the stored hash asks for.
-static PASSWORD_CHECKS: Semaphore = Semaphore::const_new(4);
+pub const PASSWORD_CHECKS_AT_ONCE: usize = 4;
+const CHECK_WAIT_LIMIT: Duration = Duration::from_secs(1);
 
 pub async fn create(
     State(pool): State<Pool<AsyncPgConnection>>,
     State(signing_key): State<SigningKey>,
-    Json(Credentials { username, password }): Json<Credentials>,
+    State(password_checks): State<Arc<Semaphore>>,
+    Json(Object(Credentials { username, password })): Json<Object<Credentials>>,
 ) -> Result<(CookieJar, Json<SignedIn>), Error> {
-    if username.chars().count() > MAXIMUM_USERNAME_CHARACTERS {
-        return Err(Error::UsernameTooLong);
-    }
-    // Postgres refuses this character in a query, instead of finding no user.
-    if username.contains('\0') {
-        return Err(Error::WrongCredentials);
-    }
+    let Ok(permit) = timeout(CHECK_WAIT_LIMIT, password_checks.acquire_owned()).await else {
+        return Err(Error::TooManySignIns);
+    };
+    let permit = permit.expect("nothing closes the semaphore");
 
     let user: Option<(Uuid, String)> = users::table
         .filter(users::username.eq(&username))
@@ -47,10 +48,6 @@ pub async fn create(
         .await
         .optional()?;
 
-    let permit = PASSWORD_CHECKS
-        .acquire()
-        .await
-        .expect("nothing closes the semaphore");
     let user_id = spawn_blocking(move || {
         let _permit = permit;
         let Some((user_id, password_hash)) = user else {

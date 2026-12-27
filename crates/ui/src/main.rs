@@ -35,7 +35,12 @@ fn App() -> Element {
     });
 
     let sign_in = move |credentials: Credentials| async move {
-        screen.set(Some(match api::sign_in(&credentials).await {
+        let answer = api::sign_in(&credentials).await;
+        // An earlier attempt can be answered after the one that signed the user in.
+        if matches!(*screen.peek(), Some(Screen::Home(_))) {
+            return;
+        }
+        screen.set(Some(match answer {
             Ok(Some(user)) => Screen::Home(user),
             Ok(None) => Screen::Login {
                 error: Some("Wrong username or password."),

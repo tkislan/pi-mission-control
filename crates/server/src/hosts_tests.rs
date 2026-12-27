@@ -187,7 +187,7 @@ async fn lists_a_host_as_offline_once_it_stops_answering_pings() {
 #[tokio::test(flavor = "multi_thread")]
 async fn keeps_the_hosts_of_two_users_apart() {
     let server = TestServer::start(LONG_SILENCE).await;
-    let other_token = server.add_user("someone else", "another-key").await;
+    let other_token = server.add_user("another", "another-key").await;
 
     let mut first = server.connect_host(KEY, "build-box", "box-1").await;
     let _second = server

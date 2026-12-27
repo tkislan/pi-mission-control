@@ -25,6 +25,7 @@ pub fn LoginPage(error: Option<&'static str>, on_sign_in: EventHandler<Credentia
                         class: "input w-full",
                         name: "username",
                         autocomplete: "username",
+                        autocapitalize: "none",
                         maxlength: MAXIMUM_USERNAME_CHARACTERS,
                     }
                 }

@@ -17,7 +17,8 @@ pub async fn sign_in(credentials: &Credentials) -> Result<Option<SignedIn>, Erro
 async fn read(response: &Response) -> Result<Option<SignedIn>, Error> {
     match response.status() {
         200 => response.json().await.map(Some),
-        401 => Ok(None),
+        // 422 is for a username or a password in the wrong format.
+        401 | 422 => Ok(None),
         status => Err(Error::GlooError(format!("the server answered {status}"))),
     }
 }

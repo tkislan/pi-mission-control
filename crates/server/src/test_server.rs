@@ -1,9 +1,11 @@
 use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use argon2::{Argon2, Params, PasswordHasher};
 use axum::Router;
 use axum::body::Bytes;
+use axum::extract::FromRef;
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 use futures_util::{SinkExt, StreamExt};
@@ -11,6 +13,7 @@ use jsonwebtoken::get_current_timestamp;
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::client::ClientRequestBuilder;
@@ -51,6 +54,7 @@ pub struct TestServer {
     pub address: SocketAddr,
     pub signing_key: SigningKey,
     pub token: String,
+    pub password_checks: Arc<Semaphore>,
     database: TestDatabase,
 }
 
@@ -69,6 +73,7 @@ impl TestServer {
         let address = listener.local_addr().unwrap();
         let signing_key = SigningKey::new("the signing key of the tests' server").unwrap();
         let app = App::new(&database.url(), signing_key.clone(), silence_limit);
+        let password_checks = FromRef::from_ref(&app);
         let router = extend(router(app));
         tokio::spawn(async { axum::serve(listener, router).await });
 
@@ -76,6 +81,7 @@ impl TestServer {
             address,
             signing_key,
             token: String::new(),
+            password_checks,
             database,
         };
         server.token = server.add_user(USERNAME, KEY).await;

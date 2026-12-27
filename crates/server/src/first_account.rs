@@ -3,7 +3,7 @@ use std::fmt::Write;
 use diesel::dsl::exists;
 use diesel::prelude::*;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
-use protocol::MAXIMUM_USERNAME_CHARACTERS;
+use protocol::{is_password, is_username};
 use uuid::Uuid;
 
 use crate::error::Error;
@@ -27,20 +27,11 @@ pub async fn create_if_no_users(
 
     let username = username.ok_or(Error::MissingSetting("MISSION_CONTROL_USERNAME"))?;
     let password = password.ok_or(Error::MissingSetting("MISSION_CONTROL_PASSWORD"))?;
-    if username.contains(char::is_control) {
-        return Err(Error::ControlCharacter("MISSION_CONTROL_USERNAME"));
+    if !is_username(username) {
+        return Err(Error::InvalidUsernameSetting);
     }
-    if username.trim() != username {
-        return Err(Error::WhitespaceAroundUsername);
-    }
-    if username.chars().count() > MAXIMUM_USERNAME_CHARACTERS {
-        return Err(Error::UsernameSettingTooLong);
-    }
-    if password.contains(char::is_control) {
-        return Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD"));
-    }
-    if password.chars().count() < MINIMUM_PASSWORD_CHARACTERS {
-        return Err(Error::PasswordTooShort {
+    if !is_password(password) || password.len() < MINIMUM_PASSWORD_CHARACTERS {
+        return Err(Error::InvalidPasswordSetting {
             minimum: MINIMUM_PASSWORD_CHARACTERS,
         });
     }

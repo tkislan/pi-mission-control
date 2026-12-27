@@ -92,13 +92,9 @@ async fn changes_nothing_once_a_user_exists() {
     let first = users(&mut connection).await;
     let first_keys = keys(&mut connection).await;
 
-    create_if_no_users(
-        &mut connection,
-        Some("someone else"),
-        Some("another password"),
-    )
-    .await
-    .unwrap();
+    create_if_no_users(&mut connection, Some("another"), Some("another password"))
+        .await
+        .unwrap();
     create_if_no_users(&mut connection, None, None)
         .await
         .unwrap();
@@ -129,37 +125,41 @@ async fn requires_a_username_and_a_password() {
 }
 
 #[tokio::test]
-async fn counts_characters_in_the_password_not_bytes() {
+async fn refuses_a_username_with_other_characters_or_of_the_wrong_length() {
     let database = TestDatabase::create().await;
     let mut connection = database.connect().await;
+    let too_long = "a".repeat(26);
 
-    let result = create_if_no_users(&mut connection, Some("someone"), Some(&"é".repeat(14))).await;
-
-    assert_matches!(result, Err(Error::PasswordTooShort { minimum: 15 }));
-    assert_eq!(users(&mut connection).await, []);
-}
-
-#[tokio::test]
-async fn refuses_control_characters() {
-    let database = TestDatabase::create().await;
-    let mut connection = database.connect().await;
-
-    for username in ["someone\n", "some\u{85}one"] {
+    for username in ["", &too_long, "Someone", "some one", "zoë", "someone\n"] {
         let result =
             create_if_no_users(&mut connection, Some(username), Some("fifteen letters")).await;
 
         assert_matches!(
             result,
-            Err(Error::ControlCharacter("MISSION_CONTROL_USERNAME")),
+            Err(Error::InvalidUsernameSetting),
             "username {username:?}"
         );
     }
-    for password in ["fifteen letters\n", "fifteen\u{85}letters"] {
+    assert_eq!(users(&mut connection).await, []);
+}
+
+#[tokio::test]
+async fn refuses_a_password_with_other_characters_or_of_the_wrong_length() {
+    let database = TestDatabase::create().await;
+    let mut connection = database.connect().await;
+    let too_long = "a".repeat(31);
+
+    for password in [
+        "fourteen chars",
+        &too_long,
+        "fifteen létters",
+        "fifteen letters\n",
+    ] {
         let result = create_if_no_users(&mut connection, Some("someone"), Some(password)).await;
 
         assert_matches!(
             result,
-            Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD")),
+            Err(Error::InvalidPasswordSetting { minimum: 15 }),
             "password {password:?}"
         );
     }
@@ -167,72 +167,41 @@ async fn refuses_control_characters() {
 }
 
 #[tokio::test]
-async fn refuses_whitespace_around_the_username() {
+async fn accepts_the_longest_username_and_password() {
     let database = TestDatabase::create().await;
     let mut connection = database.connect().await;
+    let username = "abcdefghijklmnopqrstuvwx9";
+    let password = " ~!Correct Horse 9 Battery {} ";
 
-    for username in [" someone", "someone ", "   "] {
-        let result =
-            create_if_no_users(&mut connection, Some(username), Some("fifteen letters")).await;
-
-        assert_matches!(
-            result,
-            Err(Error::WhitespaceAroundUsername),
-            "username {username:?}"
-        );
-    }
-    assert_eq!(users(&mut connection).await, []);
-}
-
-#[tokio::test]
-async fn limits_the_username_to_25_characters_not_bytes() {
-    let database = TestDatabase::create().await;
-    let mut connection = database.connect().await;
-    let longest = "é".repeat(25);
-    let too_long = "é".repeat(26);
-
-    let refused =
-        create_if_no_users(&mut connection, Some(&too_long), Some("fifteen letters")).await;
-    assert_matches!(refused, Err(Error::UsernameSettingTooLong));
-
-    create_if_no_users(&mut connection, Some(&longest), Some("fifteen letters"))
-        .await
-        .unwrap();
-    assert_eq!(users(&mut connection).await[0].0, longest);
-}
-
-#[tokio::test]
-async fn the_database_refuses_a_username_above_25_characters() {
-    let database = TestDatabase::create().await;
-    let mut connection = database.connect().await;
-
-    let result = diesel::insert_into(users::table)
-        .values((
-            users::username.eq("a".repeat(26)),
-            users::password_hash.eq(""),
-        ))
-        .execute(&mut connection)
-        .await;
-
-    assert_matches!(result, Err(DatabaseError(CheckViolation, _)));
-}
-
-#[tokio::test]
-async fn keeps_spaces_in_the_username_and_around_the_password() {
-    let database = TestDatabase::create().await;
-    let mut connection = database.connect().await;
-
-    create_if_no_users(&mut connection, Some("some one"), Some(" 13 characters "))
+    create_if_no_users(&mut connection, Some(username), Some(password))
         .await
         .unwrap();
 
     let users = users(&mut connection).await;
-    assert_eq!(users.len(), 1);
-    let (username, password_hash) = &users[0];
-    assert_eq!(username, "some one");
+    assert_eq!(users[0].0, username);
     Argon2::default()
-        .verify_password(b" 13 characters ", password_hash.as_str())
+        .verify_password(password.as_bytes(), users[0].1.as_str())
         .unwrap();
+}
+
+#[tokio::test]
+async fn the_database_refuses_a_username_with_other_characters_or_of_the_wrong_length() {
+    let database = TestDatabase::create().await;
+    let mut connection = database.connect().await;
+    let too_long = "a".repeat(26);
+
+    for username in ["", &too_long, "Someone", "some one", "zoë"] {
+        let result = diesel::insert_into(users::table)
+            .values((users::username.eq(username), users::password_hash.eq("")))
+            .execute(&mut connection)
+            .await;
+
+        assert_matches!(
+            result,
+            Err(DatabaseError(CheckViolation, _)),
+            "username {username:?}"
+        );
+    }
 }
 
 #[cfg(debug_assertions)]

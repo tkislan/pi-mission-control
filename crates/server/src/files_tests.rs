@@ -140,7 +140,7 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
 #[tokio::test(flavor = "multi_thread")]
 async fn reaches_only_the_hosts_of_the_tokens_user() {
     let server = TestServer::start(LONG_SILENCE).await;
-    server.add_user("someone else", "another-key").await;
+    server.add_user("another", "another-key").await;
     let mut host = server
         .connect_host("another-key", "build-box", "box-2")
         .await;

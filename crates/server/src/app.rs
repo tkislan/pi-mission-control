@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
@@ -9,12 +10,13 @@ use axum::routing::{get, post};
 use diesel_async::AsyncPgConnection;
 use diesel_async::pooled_connection::AsyncDieselConnectionManager;
 use diesel_async::pooled_connection::deadpool::Pool;
+use tokio::sync::Semaphore;
 
 use crate::hosts::{self, ConnectedHosts};
 use crate::token::SigningKey;
 use crate::{files, sessions, sign_in};
 
-// With axum's limit of 2 MB, many sign-ins that wait for a password check could fill the memory.
+// Anyone can send a sign-in, and axum would read up to 2 MB of each into memory.
 const SIGN_IN_BODY_BYTES: usize = 16 * 1024;
 
 #[expect(
@@ -25,6 +27,7 @@ const SIGN_IN_BODY_BYTES: usize = 16 * 1024;
 pub struct App {
     pub pool: Pool<AsyncPgConnection>,
     signing_key: SigningKey,
+    password_checks: Arc<Semaphore>,
     connected_hosts: ConnectedHosts,
     host_silence_limit: Duration,
 }
@@ -39,6 +42,7 @@ impl App {
         App {
             pool,
             signing_key,
+            password_checks: Arc::new(Semaphore::new(sign_in::PASSWORD_CHECKS_AT_ONCE)),
             connected_hosts: ConnectedHosts::default(),
             host_silence_limit,
         }
@@ -54,6 +58,12 @@ impl FromRef<App> for Pool<AsyncPgConnection> {
 impl FromRef<App> for SigningKey {
     fn from_ref(input: &App) -> Self {
         input.signing_key.clone()
+    }
+}
+
+impl FromRef<App> for Arc<Semaphore> {
+    fn from_ref(input: &App) -> Self {
+        Arc::clone(&input.password_checks)
     }
 }
 

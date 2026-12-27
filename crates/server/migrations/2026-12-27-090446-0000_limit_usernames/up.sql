@@ -1,1 +1,1 @@
-ALTER TABLE users ADD CHECK (char_length(username) <= 25);
+ALTER TABLE users ADD CHECK (username ~ '^[a-z0-9]{1,25}$');
