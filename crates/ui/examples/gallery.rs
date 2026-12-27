@@ -8,12 +8,21 @@ type Story = (&'static str, fn() -> Element);
 const STORIES: &[Story] = &[
     ("login-page", || {
         rsx! {
-            LoginPage { on_sign_in: |_| {} }
+            LoginPage {
+                username: use_signal(String::new),
+                password: use_signal(String::new),
+                on_sign_in: |_| {},
+            }
         }
     }),
     ("login-page-error", || {
         rsx! {
-            LoginPage { error: "Wrong username or password.", on_sign_in: |_| {} }
+            LoginPage {
+                username: use_signal(|| "someone".to_owned()),
+                password: use_signal(String::new),
+                error: "Wrong username or password.",
+                on_sign_in: |_| {},
+            }
         }
     }),
     ("home-page", || {

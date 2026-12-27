@@ -25,6 +25,8 @@ fn main() {
 #[component]
 fn App() -> Element {
     let mut screen = use_signal(|| None);
+    let username = use_signal(String::new);
+    let mut password = use_signal(String::new);
 
     use_future(move || async move {
         screen.set(Some(match api::signed_in().await {
@@ -39,6 +41,9 @@ fn App() -> Element {
         // An earlier attempt can be answered after the one that signed the user in.
         if matches!(*screen.peek(), Some(Screen::Home(_))) {
             return;
+        }
+        if answer.is_ok() {
+            password.set(String::new());
         }
         screen.set(Some(match answer {
             Ok(Some(user)) => Screen::Home(user),
@@ -55,7 +60,7 @@ fn App() -> Element {
         match &*screen.read() {
             None => rsx! {},
             Some(Screen::Login { error }) => rsx! {
-                LoginPage { error: *error, on_sign_in: sign_in }
+                LoginPage { username, password, error: *error, on_sign_in: sign_in }
             },
             Some(Screen::Home(user)) => rsx! {
                 HomePage { username: user.username.clone() }

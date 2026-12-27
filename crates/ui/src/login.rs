@@ -3,7 +3,12 @@ use protocol::{Credentials, MAXIMUM_USERNAME_CHARACTERS};
 
 /// Asks for a username and a password, and says why the last sign-in failed.
 #[component]
-pub fn LoginPage(error: Option<&'static str>, on_sign_in: EventHandler<Credentials>) -> Element {
+pub fn LoginPage(
+    mut username: Signal<String>,
+    mut password: Signal<String>,
+    error: Option<&'static str>,
+    on_sign_in: EventHandler<Credentials>,
+) -> Element {
     rsx! {
         main { class: "flex min-h-dvh items-center justify-center p-4",
             form {
@@ -11,11 +16,7 @@ pub fn LoginPage(error: Option<&'static str>, on_sign_in: EventHandler<Credentia
                 class: "flex w-full max-w-sm flex-col gap-4",
                 onsubmit: move |event| {
                     event.prevent_default();
-                    if let (Some(FormValue::Text(username)), Some(FormValue::Text(password))) =
-                        (event.get_first("username"), event.get_first("password"))
-                    {
-                        on_sign_in.call(Credentials { username, password });
-                    }
+                    on_sign_in.call(Credentials { username: username(), password: password() });
                 },
                 h1 { class: "text-center text-2xl font-bold", "Pi Mission Control" }
                 label { class: "flex flex-col gap-1",
@@ -27,6 +28,8 @@ pub fn LoginPage(error: Option<&'static str>, on_sign_in: EventHandler<Credentia
                         autocomplete: "username",
                         autocapitalize: "none",
                         maxlength: MAXIMUM_USERNAME_CHARACTERS,
+                        value: username,
+                        oninput: move |event| username.set(event.value()),
                     }
                 }
                 label { class: "flex flex-col gap-1",
@@ -37,6 +40,8 @@ pub fn LoginPage(error: Option<&'static str>, on_sign_in: EventHandler<Credentia
                         name: "password",
                         r#type: "password",
                         autocomplete: "current-password",
+                        value: password,
+                        oninput: move |event| password.set(event.value()),
                     }
                 }
                 if let Some(error) = error {

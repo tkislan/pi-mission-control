@@ -66,7 +66,8 @@ async fn a_user_signs_in_and_stays_signed_in_after_a_reload() -> Result<(), Brow
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_wrong_password_shows_only_a_message() -> Result<(), BrowserTestError> {
+async fn a_wrong_password_shows_a_message_and_clears_only_the_password()
+-> Result<(), BrowserTestError> {
     let (_server, origin) = &serve_web_ui().await;
 
     run_browser_test(open_browser(origin), |driver| async move {
@@ -82,6 +83,9 @@ async fn a_wrong_password_shows_only_a_message() -> Result<(), BrowserTestError>
 
         let message = find(&driver, "login-error").await?;
         assert_eq!(message.text().await?, "Wrong username or password.");
+        let username_field = find(&driver, "login-username").await?;
+        assert_eq!(username_field.value().await?.as_deref(), Some("someone"));
+        assert_eq!(password_field.value().await?.as_deref(), Some(""));
         assert_eq!(driver.current_url().await?.as_str(), format!("{origin}/"));
         Ok(())
     })
