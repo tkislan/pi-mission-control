@@ -1,7 +1,11 @@
 //! Messages exchanged between the server, its UI clients, and hosts.
 
+mod object;
+
+pub use object::Object;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::{Deserialize, Serialize};
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// A JSON-RPC 2.0 notification from a host to the server.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -69,6 +73,20 @@ pub enum ServerRequest {
         id: u32,
         params: RecursiveParams,
     },
+    /// Answered with a `StartedSession` once Pi has accepted the prompt.
+    StartSession {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: StartSessionParams,
+    },
+    /// Answered with a `SessionList`.
+    ListSessions { jsonrpc: JsonRpcVersion, id: u32 },
+    /// Answered with a `SessionTranscript`.
+    ReadSession {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: SessionParams,
+    },
 }
 
 /// A host's answer to the `ServerRequest` with the same `id`.
@@ -95,6 +113,9 @@ fn any_result(generator: &mut SchemaGenerator) -> Schema {
         "anyOf": [
             generator.subschema_for::<DirectoryListing>(),
             generator.subschema_for::<ReadFileResult>(),
+            generator.subschema_for::<StartedSession>(),
+            generator.subschema_for::<SessionList>(),
+            generator.subschema_for::<SessionTranscript>(),
             { "type": "null" },
         ]
     })
@@ -191,19 +212,124 @@ pub enum EntryKind {
     Other,
 }
 
+/// The prompt of a new session, in a call's `params` or a REST request's body.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct StartSessionParams {
+    #[serde(deserialize_with = "not_blank")]
+    pub prompt: String,
+}
+
+fn not_blank<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    if text.trim().is_empty() {
+        return Err(D::Error::custom("must not be blank"));
+    }
+    Ok(text)
+}
+
+/// The `result` of a `startSession` call.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct StartedSession {
+    /// Pi's own ID of the session.
+    pub id: String,
+}
+
+/// The `params` of a `readSession` call.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct SessionParams {
+    /// Pi's own ID of the session.
+    pub id: String,
+}
+
+/// The Pi sessions of the folder the host was started in, the latest activity first.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct SessionList {
+    pub sessions: Vec<SessionSummary>,
+}
+
+/// One session of a list.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionSummary {
+    /// Pi's own ID of the session.
+    pub id: String,
+    /// The start of the first prompt.
+    pub title: String,
+    /// The time of the latest activity, in ISO 8601.
+    pub modified_at: String,
+    /// Whether the host itself is running the session.
+    pub running: bool,
+}
+
+/// The prompts, answers and tool results of a session's current branch, as far as Pi has stored them.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct SessionTranscript {
+    /// Whether the host itself is running the session.
+    pub running: bool,
+    /// The oldest first.
+    pub entries: Vec<TranscriptEntry>,
+}
+
+/// One message without its images, with Pi's ID of the entry and its time in ISO 8601.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum TranscriptEntry {
+    User {
+        id: String,
+        timestamp: String,
+        text: String,
+    },
+    Assistant {
+        id: String,
+        timestamp: String,
+        content: Vec<AssistantContent>,
+        /// Why the answer failed or was aborted.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        error: Option<String>,
+    },
+    ToolResult {
+        id: String,
+        timestamp: String,
+        tool_call_id: String,
+        text: String,
+        is_error: bool,
+    },
+}
+
+/// One block of an assistant's answer.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum AssistantContent {
+    Text {
+        text: String,
+    },
+    Thinking {
+        text: String,
+    },
+    ToolCall {
+        id: String,
+        name: String,
+        arguments: serde_json::Value,
+    },
+}
+
 /// The JSON-RPC error object of a failed call.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct CallError {
-    /// 1 for a failed file operation, -32601 for a call that is unknown or doesn't match the schema.
+    /// 1 for a failed operation, -32601 for a call that is unknown or doesn't match the schema.
     pub code: i32,
     pub message: String,
-    /// Why a file operation failed.
+    /// Why the operation failed.
     // Keeps `data` out of the schema's `required`: a host sends other errors without it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub data: Option<FailureReason>,
 }
 
-/// The `data` of a failed file operation's error.
+/// The `data` of a failed operation's error.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum FailureReason {

@@ -10,6 +10,7 @@ use tokio::net::TcpListener;
 
 use crate::files;
 use crate::hosts::{self, ConnectedHosts};
+use crate::sessions;
 
 #[expect(
     missing_debug_implementations,
@@ -67,6 +68,11 @@ pub async fn serve(listener: TcpListener, app: App) -> std::io::Result<()> {
         .route("/api/hosts/connect", get(hosts::connect))
         .route("/api/hosts/{name}/directory", directory)
         .route("/api/hosts/{name}/file", file)
+        .route(
+            "/api/hosts/{name}/sessions",
+            get(sessions::list).post(sessions::start),
+        )
+        .route("/api/hosts/{name}/sessions/{id}", get(sessions::read))
         .with_state(app);
 
     axum::serve(listener, router).await
