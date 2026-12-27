@@ -90,7 +90,8 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - How does a host send more than 16 MiB, such as a long session's history? The server accepts at most 16 MiB in one
   WebSocket frame, and 64 MiB in a message split into several (axum's defaults). Node 26.15.1's client was
   disconnected when it sent 17 MiB (observed 2026-12-24). For now, a host refuses to send a transcript above 4 MiB
-  ([0048](adr/0048-start-and-read-sessions.md)).
+  ([0048](adr/0048-start-and-read-sessions.md)). Paging will work the same way in every endpoint that needs it, the list
+  of sessions included.
 - When should file contents be streamed instead of sent in one message, for files above 2 MiB and for slow links
   ([0045](adr/0045-send-file-contents-as-base64-in-the-json.md))?
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
