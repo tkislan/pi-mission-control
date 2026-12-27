@@ -1,12 +1,13 @@
 use std::fmt::Write;
 
-use argon2::{Argon2, PasswordHasher};
 use diesel::dsl::exists;
 use diesel::prelude::*;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
+use protocol::{is_password, is_username};
 use uuid::Uuid;
 
 use crate::error::Error;
+use crate::password;
 use crate::schema::{api_keys, users};
 
 const MINIMUM_PASSWORD_CHARACTERS: usize = 15;
@@ -26,24 +27,16 @@ pub async fn create_if_no_users(
 
     let username = username.ok_or(Error::MissingSetting("MISSION_CONTROL_USERNAME"))?;
     let password = password.ok_or(Error::MissingSetting("MISSION_CONTROL_PASSWORD"))?;
-    if username.contains(char::is_control) {
-        return Err(Error::ControlCharacter("MISSION_CONTROL_USERNAME"));
+    if !is_username(username) {
+        return Err(Error::InvalidUsernameSetting);
     }
-    if username.trim() != username {
-        return Err(Error::WhitespaceAroundUsername);
-    }
-    if password.contains(char::is_control) {
-        return Err(Error::ControlCharacter("MISSION_CONTROL_PASSWORD"));
-    }
-    if password.chars().count() < MINIMUM_PASSWORD_CHARACTERS {
-        return Err(Error::PasswordTooShort {
+    if !is_password(password) || password.len() < MINIMUM_PASSWORD_CHARACTERS {
+        return Err(Error::InvalidPasswordSetting {
             minimum: MINIMUM_PASSWORD_CHARACTERS,
         });
     }
 
-    let password_hash = Argon2::default()
-        .hash_password(password.as_bytes())?
-        .to_string();
+    let password_hash = password::hash(password)?;
     let key = generate_key()?;
     connection
         .transaction::<_, Error, _>(async |connection| {

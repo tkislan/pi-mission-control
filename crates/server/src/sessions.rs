@@ -1,17 +1,17 @@
-use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use axum::{Extension, Json};
 use protocol::{
     JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
 
-use crate::api_key::KeyOwner;
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+use crate::token::Claims;
 
 pub async fn start(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Json(Object(params)): Json<Object<StartSessionParams>>,
@@ -30,7 +30,7 @@ pub async fn start(
 }
 
 pub async fn list(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
 ) -> Result<Json<SessionList>, Error> {
@@ -47,7 +47,7 @@ pub async fn list(
 }
 
 pub async fn read(
-    KeyOwner(user_id): KeyOwner,
+    Extension(Claims { user_id, .. }): Extension<Claims>,
     State(connected_hosts): State<ConnectedHosts>,
     Path((name, session_id)): Path<(String, String)>,
 ) -> Result<Json<SessionTranscript>, Error> {

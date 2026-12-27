@@ -2,7 +2,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::test_server::{
-    LONG_SILENCE, TestServer, assert_nothing_sent, id_of, receive_call, response, send_result,
+    KEY, LONG_SILENCE, TestServer, assert_nothing_sent, id_of, receive_call, response, send_result,
     start_request,
 };
 
@@ -114,7 +114,7 @@ async fn answers_422_to_a_prompt_that_is_blank_or_not_in_an_object_without_calli
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn answers_401_to_a_session_request_without_a_key() {
+async fn answers_401_to_a_session_request_with_an_api_key() {
     let server = TestServer::start(LONG_SILENCE).await;
 
     for (method, endpoint) in [
@@ -124,8 +124,9 @@ async fn answers_401_to_a_session_request_without_a_key() {
     ] {
         let url = format!("http://{}/api/hosts/build-box/{endpoint}", server.address);
         let request = reqwest::Client::new().request(method.clone(), url);
+        let pending = start_request(request.bearer_auth(KEY));
 
-        let status = response(start_request(request)).await.status();
+        let status = response(pending).await.status();
 
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{method} {endpoint}");
     }

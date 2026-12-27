@@ -85,8 +85,8 @@ Observed on axum 0.8.9 on 2026-12-22.
   connection can still happen:
   - Above 64 MiB, the server stops reading and answers anyway. Tried by hand with 1 GiB announced, the 413 arrived, and
     the connection broke after 68 to 69 MiB.
-  - Without a valid API key, the server answers 401 before it reads any of the body. A body of 5 MiB and 1 byte got
-    "broken pipe" in 30 of 30 tries. The test for that answer therefore announces a `Content-Length` over a raw socket
-    and sends no body.
+  - When nobody is signed in, the server answers 401 before it reads any of the body. A body of 5 MiB and 1 byte got
+    "broken pipe" in 30 of 30 tries, when an API key was still what the server checked. The test for that answer
+    therefore announces a `Content-Length` over a raw socket and sends no body.
 - **`#[derive(FromRef)]` doesn't pass this workspace's Clippy settings.** The code it generates breaks
   `renamed_function_params`, so `crates/server/src/app.rs` implements the trait by hand.

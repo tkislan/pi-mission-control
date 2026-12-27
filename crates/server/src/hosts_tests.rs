@@ -53,11 +53,11 @@ async fn lists_a_host_as_offline_once_it_closes_its_connection() {
             {"name": "laptop", "hostname": "box-2", "state": "online", "gitStatus": null},
         ])
     };
-    server.wait_for(KEY, expected("online")).await;
+    server.wait_for(&server.token, expected("online")).await;
 
     build_box.close(None).await.unwrap();
 
-    server.wait_for(KEY, expected("offline")).await;
+    server.wait_for(&server.token, expected("offline")).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -68,7 +68,7 @@ async fn lists_the_last_git_status_that_a_host_sent() {
     wait_until_registered(&mut host).await;
     report(&mut host, &on_main()).await;
     let listed = build_box_with("box-1", "online", &on_main());
-    assert_eq!(server.hosts(KEY).await, listed);
+    assert_eq!(server.hosts(&server.token).await, listed);
 
     let register_again = json!({
         "jsonrpc": "2.0",
@@ -81,23 +81,26 @@ async fn lists_the_last_git_status_that_a_host_sent() {
         host.send(Message::text(ignored)).await.unwrap();
     }
     assert_nothing_sent(&mut host).await;
-    assert_eq!(server.hosts(KEY).await, listed);
+    assert_eq!(server.hosts(&server.token).await, listed);
 
     report(&mut host, &detached).await;
     let listed = build_box_with("box-1", "online", &detached);
-    assert_eq!(server.hosts(KEY).await, listed);
+    assert_eq!(server.hosts(&server.token).await, listed);
 
     host.close(None).await.unwrap();
     let listed = build_box_with("box-1", "offline", &detached);
-    server.wait_for(KEY, listed).await;
+    server.wait_for(&server.token, listed).await;
 
     let mut host = server.connect_host(KEY, "build-box", "box-1").await;
     wait_until_registered(&mut host).await;
     let listed = build_box_with("box-1", "online", &detached);
-    assert_eq!(server.hosts(KEY).await, listed);
+    assert_eq!(server.hosts(&server.token).await, listed);
 
     report(&mut host, &Value::Null).await;
-    assert_eq!(server.hosts(KEY).await, build_box("box-1", "online"));
+    assert_eq!(
+        server.hosts(&server.token).await,
+        build_box("box-1", "online")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -112,20 +115,17 @@ async fn does_not_confirm_a_registration_that_it_cannot_save() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn answers_401_without_a_valid_key() {
+async fn connects_a_host_only_with_an_api_key_and_lists_hosts_only_with_a_token() {
     let server = TestServer::start(LONG_SILENCE).await;
 
+    let list = server.get_hosts(KEY).await;
+    assert_eq!(list.status(), StatusCode::UNAUTHORIZED);
     for key in [None, Some("unknown-key")] {
-        let list = server.get_hosts(key).await;
-        assert_eq!(list.status(), StatusCode::UNAUTHORIZED, "key {key:?}");
-
         let Err(tungstenite::Error::Http(handshake)) = server.open_socket(key).await else {
             panic!("the handshake with key {key:?} wasn't refused");
         };
         assert_eq!(handshake.status().as_u16(), 401, "key {key:?}");
     }
-    assert_eq!(server.get_hosts(Some(KEY)).await.status(), StatusCode::OK);
-    server.open_socket(Some(KEY)).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -143,14 +143,14 @@ async fn refuses_a_second_host_with_a_connected_name() {
     assert_eq!(close.code, CloseCode::Policy);
     assert_eq!(close.reason, "a host with this name is already connected");
     let listed = build_box_with("box-1", "online", &on_main());
-    assert_eq!(server.hosts(KEY).await, listed);
+    assert_eq!(server.hosts(&server.token).await, listed);
 
     first.close(None).await.unwrap();
     let listed = build_box_with("box-1", "offline", &on_main());
-    server.wait_for(KEY, listed).await;
+    server.wait_for(&server.token, listed).await;
     let _second = server.connect_host(KEY, "build-box", "box-2").await;
     let listed = build_box_with("box-2", "online", &on_main());
-    server.wait_for(KEY, listed).await;
+    server.wait_for(&server.token, listed).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -158,7 +158,9 @@ async fn lists_a_host_as_offline_once_it_stops_answering_pings() {
     let silence_limit = Duration::from_secs(1);
     let server = TestServer::start(silence_limit).await;
     let mut host = server.connect_host(KEY, "build-box", "box-1").await;
-    server.wait_for(KEY, build_box("box-1", "online")).await;
+    server
+        .wait_for(&server.token, build_box("box-1", "online"))
+        .await;
 
     // The client answers pings only while it is being read.
     tokio::select! {
@@ -167,12 +169,14 @@ async fn lists_a_host_as_offline_once_it_stops_answering_pings() {
         }
         () = async {
             tokio::time::sleep(2 * silence_limit).await;
-            assert_eq!(server.hosts(KEY).await, build_box("box-1", "online"));
+            assert_eq!(server.hosts(&server.token).await, build_box("box-1", "online"));
         } => {}
     }
 
     let stopped = Instant::now();
-    server.wait_for(KEY, build_box("box-1", "offline")).await;
+    server
+        .wait_for(&server.token, build_box("box-1", "offline"))
+        .await;
     assert!(
         stopped.elapsed() < 2 * silence_limit,
         "took {:?}",
@@ -183,24 +187,26 @@ async fn lists_a_host_as_offline_once_it_stops_answering_pings() {
 #[tokio::test(flavor = "multi_thread")]
 async fn keeps_the_hosts_of_two_users_apart() {
     let server = TestServer::start(LONG_SILENCE).await;
-    server.add_user("someone else", "another-key").await;
+    let other_token = server.add_user("another", "another-key").await;
 
     let mut first = server.connect_host(KEY, "build-box", "box-1").await;
     let _second = server
         .connect_host("another-key", "build-box", "box-2")
         .await;
-    server.wait_for(KEY, build_box("box-1", "online")).await;
     server
-        .wait_for("another-key", build_box("box-2", "online"))
+        .wait_for(&server.token, build_box("box-1", "online"))
+        .await;
+    server
+        .wait_for(&other_token, build_box("box-2", "online"))
         .await;
     wait_until_registered(&mut first).await;
     report(&mut first, &on_main()).await;
 
     first.close(None).await.unwrap();
     let listed = build_box_with("box-1", "offline", &on_main());
-    server.wait_for(KEY, listed).await;
+    server.wait_for(&server.token, listed).await;
     assert_eq!(
-        server.hosts("another-key").await,
+        server.hosts(&other_token).await,
         build_box("box-2", "online")
     );
 }
@@ -212,7 +218,7 @@ async fn lists_a_silent_host_as_offline_while_calls_to_it_keep_coming() {
     let _host = server.registered_host().await;
 
     let start = Instant::now();
-    while server.hosts(KEY).await != build_box("box-1", "offline") {
+    while server.hosts(&server.token).await != build_box("box-1", "offline") {
         assert!(
             start.elapsed() < 2 * silence_limit,
             "the host is still online after {:?}",
@@ -237,7 +243,9 @@ async fn lists_a_host_as_offline_once_it_stops_reading_uploads() {
             start_request(write.body(vec![0; 2 * 1024 * 1024]))
         })
         .collect();
-    server.wait_for(KEY, build_box("box-1", "offline")).await;
+    server
+        .wait_for(&server.token, build_box("box-1", "offline"))
+        .await;
 
     let elapsed = start.elapsed();
     assert!(elapsed < 2 * silence_limit, "took {elapsed:?}");
