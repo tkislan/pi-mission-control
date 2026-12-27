@@ -14,7 +14,7 @@ const MINIMUM_KEY_BYTES: usize = 32;
 const DAY: u64 = 24 * 60 * 60;
 const IDLE_LIMIT: u64 = 7 * DAY;
 const RENEWAL_AGE: u64 = DAY;
-const SIGN_IN_LIMIT: u64 = 180 * DAY;
+const SIGN_IN_LIMIT: u64 = 30 * DAY;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Claims {

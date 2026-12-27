@@ -189,7 +189,7 @@ async fn replaces_a_token_that_is_more_than_a_day_old() {
     let now = get_current_timestamp();
     let token_issued_at = |issued_at| {
         token_with(&server, |claims| {
-            claims.password_entered_at = now - 30 * DAY;
+            claims.password_entered_at = now - 10 * DAY;
             claims.issued_at = issued_at;
             claims.expires_at = issued_at + 7 * DAY;
         })
@@ -211,10 +211,10 @@ async fn replaces_a_token_that_is_more_than_a_day_old() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn renews_no_token_beyond_180_days_after_the_password() {
+async fn renews_no_token_beyond_30_days_after_the_password() {
     let server = TestServer::start(LONG_SILENCE).await;
     let now = get_current_timestamp();
-    let password_entered_at = now - 179 * DAY;
+    let password_entered_at = now - 29 * DAY;
     let old = token_with(&server, |claims| {
         claims.password_entered_at = password_entered_at;
         claims.issued_at = now - 2 * DAY;
@@ -223,7 +223,7 @@ async fn renews_no_token_beyond_180_days_after_the_password() {
     let response = answer(signed_in(&server, None, Some(bearer(&old)))).await;
 
     let expires_at = claims_in_cookie(&server, &response).expires_at;
-    assert_eq!(expires_at, password_entered_at + 180 * DAY);
+    assert_eq!(expires_at, password_entered_at + 30 * DAY);
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -30,7 +30,8 @@ connect hosts, through `GET /api/hosts/connect`.
   `Set-Cookie`, because the body doesn't contain it. A request with both a cookie and a header needs both to be valid
   and to belong to the same user, or it gets 401.
 - **Lifetime.** A token is valid for 7 days, and the response to a request with one that is more than a day old carries
-  a new one, as in 0016. A sign-in ends 180 days after the password was entered, not 30. Neither limit is a setting.
+  a new one. A sign-in ends 30 days after the password was entered. This is as in 0016, except that neither limit is a
+  setting.
 - **Signing key.** `MISSION_CONTROL_SIGNING_KEY` is required and at least 32 bytes long
   ([0019](0019-ship-one-container.md)). `jsonwebtoken` signs with a small HS256 implementation of ours, made from `hmac`
   and `sha2`.
@@ -48,8 +49,8 @@ connect hosts, through `GET /api/hosts/connect`.
 
 - **A table of sign-ins in the database.** Signing out and rejecting a stolen token would work from the start, but need
   one lookup per request. The token alone needs none. The user turned the table down.
-- **30 days, as in 0016.** A stolen token would be cut off sooner, but someone who uses the app every day would enter
-  the password every month.
+- **180 days until the password is needed again.** Someone who uses the app every day would enter it twice a year
+  instead of every month, but a stolen token would work six times as long.
 - **`jsonwebtoken`'s own `rust_crypto` feature.** No signing code of ours, but it adds 30 packages to `Cargo.lock`
   instead of 3. It includes RSA and elliptic curves, which HS256 doesn't use.
 - **`tower-http`'s check of other sites**, which [0023](0023-server-libraries.md) chose. It came with version 0.7.0, and
@@ -64,15 +65,13 @@ connect hosts, through `GET /api/hosts/connect`.
 This ends the access that 0038 and 0046 gave API keys. It also replaces:
 
 - the list of what a token holds (0005),
-- the 30 days, and the setting for the 7 (0016),
+- the setting for the 7 days (0016),
 - the check of `Origin` alone ([0012](0012-rest-and-sse-for-ui-clients.md)) and its comparison with `Host` (0019),
 - Argon2's default settings, and `tower-http` for refusing other sites (0023),
 - the sign-ins that Postgres was to keep ([0033](0033-route-sessions-to-the-host.md)).
 
-A stolen token can be renewed until 180 days after the password was entered. Only a new signing key cuts it off, and
+A stolen token can be renewed until 30 days after the password was entered. Only a new signing key cuts it off, and
 that signs everyone out. Rejecting single sign-ins has to exist before the first production deployment.
-
-180 days is six times the most that NIST recommends (0016).
 
 A proxy that asks for a password of its own and passes the `Authorization` header on locks browsers out, because the
 header isn't a valid token. Traefik's `basicAuth` [does
