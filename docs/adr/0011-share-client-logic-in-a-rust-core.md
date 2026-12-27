@@ -1,6 +1,6 @@
 # 0011: Share client logic in a Rust core built with Crux, under native apps
 
-- Status: Accepted, postponed by [0049](0049-keep-ui-state-in-dioxus-for-now.md)
+- Status: Accepted, postponed by [0050](0050-keep-ui-state-in-dioxus-for-now.md)
 - Date: 2026-12-13
 
 ## Context

@@ -90,7 +90,7 @@ the next agent would need. If it did, it isn't done until that is written down.
 |---|---|
 | `crates/server` | The server: API, database, connections from hosts |
 | `crates/protocol` | Messages exchanged with UI clients and hosts |
-| `crates/client` | Nothing yet: later the state and logic shared by every UI ([0049](docs/adr/0049-keep-ui-state-in-dioxus-for-now.md)) |
+| `crates/client` | Nothing yet: later the state and logic shared by every UI ([0050](docs/adr/0050-keep-ui-state-in-dioxus-for-now.md)) |
 | `crates/ui` | The Dioxus app: screens, their state, requests to the server, and `examples/gallery.rs`, which shows each screen and component to people and tests |
 
 ## Commands

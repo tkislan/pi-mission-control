@@ -1,4 +1,4 @@
-# 0048: Sign in with a JWT, and let API keys only connect hosts
+# 0049: Sign in with a JWT, and let API keys only connect hosts
 
 - Status: Accepted
 - Date: 2026-12-27
@@ -7,8 +7,9 @@
 
 [0005](0005-web-ui-with-password-sign-in.md) and [0016](0016-sign-in-lifetime.md) decided that users sign in with a
 password and stay signed in through a JWT in a cookie. Until that existed, an API key gave access to its user's host
-list ([0038](0038-api-keys-for-the-first-version.md)) and files ([0046](0046-reach-every-file-of-the-hosts-user.md)),
-and every host stores such a key.
+list ([0038](0038-api-keys-for-the-first-version.md)), files
+([0046](0046-reach-every-file-of-the-hosts-user.md)), and sessions ([0048](0048-start-and-read-sessions.md)), and every
+host stores such a key.
 
 ## Decision
 
@@ -62,7 +63,7 @@ connect hosts, through `GET /api/hosts/connect`.
 
 ## Consequences
 
-This ends the access that 0038 and 0046 gave API keys. It also replaces:
+This ends the access that 0038, 0046, and 0048 gave API keys. It also replaces:
 
 - the list of what a token holds (0005),
 - the setting for the 7 days (0016),

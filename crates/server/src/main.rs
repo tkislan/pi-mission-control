@@ -11,6 +11,7 @@ mod first_account;
 mod hosts;
 mod password;
 mod schema;
+mod sessions;
 mod settings;
 mod sign_in;
 #[cfg(test)]

@@ -29,7 +29,7 @@ Measured on 2026-12-22 on Postgres 18.7, the version in `compose.yaml`, with Doc
 - **A test that makes many requests at once can use up Postgres's connections for other test runs.** The server's pool
   holds up to twice the number of logical cores (the default of deadpool 0.13.1, read in its source). When this was
   measured, each request took a connection from it to look up an API key. Now only a host's connection does that
-  ([0048](../adr/0048-sign-in-with-a-jwt.md)), and an upload takes none. Observed on 2026-12-25 on 16 cores, with
+  ([0049](../adr/0049-sign-in-with-a-jwt.md)), and an upload takes none. Observed on 2026-12-25 on 16 cores, with
   Postgres's limit at its default of 100: with a test that started 64 uploads at once, one run of the server's tests
   peaked at 50 to 54 connections instead of 21 to 23, and two runs at the same time failed in 9 of 12 tries with
   `sorry, too many clients already`, in tests picked at random, and left their databases behind. With 16 uploads in

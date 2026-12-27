@@ -1,6 +1,6 @@
 # 0005: Control sessions from a web UI with password sign-in
 
-- Status: Accepted, what a token holds superseded by [0048](0048-sign-in-with-a-jwt.md)
+- Status: Accepted, what a token holds superseded by [0049](0049-sign-in-with-a-jwt.md)
 - Date: 2026-12-13
 
 ## Context

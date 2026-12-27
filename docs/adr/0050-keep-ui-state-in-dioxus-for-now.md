@@ -1,4 +1,4 @@
-# 0049: Keep the web UI's state in Dioxus for now
+# 0050: Keep the web UI's state in Dioxus for now
 
 - Status: Accepted
 - Date: 2026-12-27

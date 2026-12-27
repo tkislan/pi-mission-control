@@ -1,6 +1,6 @@
 # 0012: Serve UI clients over REST and server-sent events
 
-- Status: Accepted, resuming by entry ID superseded by [0033](0033-route-sessions-to-the-host.md), and the check of `Origin` by [0048](0048-sign-in-with-a-jwt.md)
+- Status: Accepted, resuming by entry ID superseded by [0033](0033-route-sessions-to-the-host.md), and the check of `Origin` by [0049](0049-sign-in-with-a-jwt.md)
 - Date: 2026-12-13
 
 ## Context

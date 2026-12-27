@@ -12,7 +12,7 @@ use diesel_async::pooled_connection::deadpool::Pool;
 
 use crate::hosts::{self, ConnectedHosts};
 use crate::token::SigningKey;
-use crate::{files, sign_in};
+use crate::{files, sessions, sign_in};
 
 // With axum's limit of 2 MB, many sign-ins that wait for a password check could fill the memory.
 const SIGN_IN_BODY_BYTES: usize = 16 * 1024;
@@ -80,7 +80,12 @@ pub fn router(app: App) -> Router {
         .route("/api/sign-in", get(sign_in::read))
         .route("/api/hosts", get(hosts::list))
         .route("/api/hosts/{name}/directory", directory)
-        .route("/api/hosts/{name}/file", file);
+        .route("/api/hosts/{name}/file", file)
+        .route(
+            "/api/hosts/{name}/sessions",
+            get(sessions::list).post(sessions::start),
+        )
+        .route("/api/hosts/{name}/sessions/{id}", get(sessions::read));
     let require_sign_in = from_fn_with_state(app.clone(), sign_in::require);
 
     Router::new()

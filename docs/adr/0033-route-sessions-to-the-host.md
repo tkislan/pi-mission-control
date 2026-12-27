@@ -1,6 +1,6 @@
 # 0033: Route sessions to their host instead of storing them
 
-- Status: Accepted, what Postgres keeps partly superseded by [0039](0039-identify-hosts-by-name.md) and [0048](0048-sign-in-with-a-jwt.md)
+- Status: Accepted, what Postgres keeps partly superseded by [0039](0039-identify-hosts-by-name.md) and [0049](0049-sign-in-with-a-jwt.md)
 - Date: 2026-12-21
 
 ## Context
