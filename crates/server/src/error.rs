@@ -1,3 +1,4 @@
+use axum::extract::rejection::JsonRejection;
 use axum::http::StatusCode;
 use axum::http::header::WWW_AUTHENTICATE;
 use axum::response::{IntoResponse, Response};
@@ -56,6 +57,10 @@ pub enum Error {
     BodyTooLarge,
     #[error("can't read the request body: {0}")]
     UnreadableBody(axum::Error),
+    #[error(transparent)]
+    InvalidJson(#[from] JsonRejection),
+    #[error("the prompt is larger than 1 MiB")]
+    PromptTooLarge,
     #[error("the host isn't connected")]
     HostNotConnected,
     #[error("the host disconnected during the call, and the operation may still have happened")]
@@ -82,8 +87,9 @@ impl IntoResponse for Error {
                 return (StatusCode::UNAUTHORIZED, headers, self.to_string()).into_response();
             }
             Error::OtherSite => StatusCode::FORBIDDEN,
-            Error::BodyTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Error::BodyTooLarge | Error::PromptTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
+            Error::InvalidJson(rejection) => rejection.status(),
             Error::TooManySignIns | Error::HostNotConnected | Error::HostDisconnected => {
                 StatusCode::SERVICE_UNAVAILABLE
             }

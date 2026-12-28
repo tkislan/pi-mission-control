@@ -1,9 +1,10 @@
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
+use crate::error::Error;
 use crate::test_server::{
     KEY, LONG_SILENCE, TestServer, assert_nothing_sent, id_of, receive_call, response, send_result,
-    start_request,
+    start_request, status_and_text,
 };
 
 #[tokio::test(flavor = "multi_thread")]
@@ -99,17 +100,58 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn answers_422_to_a_prompt_that_is_blank_or_not_in_an_object_without_calling_the_host() {
+async fn answers_400_to_broken_json_and_422_to_a_wrong_value_without_calling_the_host() {
     let server = TestServer::start(LONG_SILENCE).await;
     let mut host = server.registered_host().await;
 
-    for body in [json!(["List the files"]), json!({"prompt": " \n"})] {
-        let request = server.request(Method::POST, "build-box/sessions");
+    for (body, expected) in [
+        ("[}", StatusCode::BAD_REQUEST),
+        (r#"{"prompt": " "} x"#, StatusCode::BAD_REQUEST),
+        (r#"["List the files"]"#, StatusCode::UNPROCESSABLE_ENTITY),
+        (r#"{"prompt": " \n"}"#, StatusCode::UNPROCESSABLE_ENTITY),
+        (
+            r#"{"prompt": "a", "prompt": "b"}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+    ] {
+        let request = server
+            .request(Method::POST, "build-box/sessions")
+            .header("Content-Type", "application/json")
+            .body(body);
 
-        let status = response(start_request(request.json(&body))).await.status();
+        let status = response(start_request(request)).await.status();
 
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(status, expected, "{body}");
     }
+    assert_nothing_sent(&mut host).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sends_a_prompt_of_1_mib_to_the_host_and_answers_413_to_a_larger_one() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let mut host = server.registered_host().await;
+    let start = |prompt: &str| {
+        let request = server.request(Method::POST, "build-box/sessions");
+        start_request(request.json(&json!({"prompt": prompt})))
+    };
+    let mut prompt = "a".repeat(1_048_576);
+
+    let accepted = start(&prompt);
+    let call = receive_call(&mut host).await;
+    assert!(
+        call["params"]["prompt"] == prompt,
+        "the host got another prompt"
+    );
+    send_result(&mut host, id_of(&call), &json!({"id": "0199-a"})).await;
+    assert_eq!(response(accepted).await.status(), StatusCode::CREATED);
+
+    prompt.push('a');
+    let refused = status_and_text(start(&prompt)).await;
+    let expected = (
+        StatusCode::PAYLOAD_TOO_LARGE,
+        Error::PromptTooLarge.to_string(),
+    );
+    assert_eq!(refused, expected);
     assert_nothing_sent(&mut host).await;
 }
 

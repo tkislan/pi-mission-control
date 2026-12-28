@@ -8,8 +8,8 @@ use crate::test_server::{KEY, TestServer};
 
 const NAME: &str = "build-box";
 
-/// A real dev-host, called `build-box`, in a git checkout of its own. Dropping this value stops the
-/// process and deletes the checkout.
+/// A real dev-host with a fake model, called `build-box`, in a git checkout of its own. Dropping
+/// this value stops the process and deletes its files.
 pub struct DevHost {
     process: Child,
     directory: TemporaryDirectory,
@@ -19,8 +19,8 @@ pub struct DevHost {
 impl DevHost {
     /// Returns before dev-host has connected, and panics if it isn't downloaded.
     pub fn start(server: &TestServer) -> DevHost {
-        let program =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/dev-host/src/main.ts");
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/dev-host/src");
+        let program = source.join("main.ts");
         assert!(
             program.exists(),
             "dev-host isn't downloaded, AGENTS.md has the command"
@@ -55,6 +55,9 @@ impl DevHost {
             .env("MISSION_CONTROL_API_KEY_FILE", key_file)
             .env("DEV_HOST_NAME", NAME)
             .env("DEV_HOST_LOG_LEVEL", "error")
+            .env("PI_CODING_AGENT_DIR", source.join("session/fake-pi"))
+            .env("PI_CODING_AGENT_SESSION_DIR", directory.0.join("sessions"))
+            .env("PI_OFFLINE", "1")
             .spawn()
             .unwrap();
 
