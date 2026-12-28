@@ -148,7 +148,7 @@ async fn read_content(mut body: Body) -> Result<Vec<u8>, Error> {
     Ok(content)
 }
 
-fn no_content(result: &Value) -> Result<StatusCode, Error> {
+pub fn no_content(result: &Value) -> Result<StatusCode, Error> {
     if result.is_null() {
         Ok(StatusCode::NO_CONTENT)
     } else {

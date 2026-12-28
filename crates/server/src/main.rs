@@ -8,6 +8,7 @@ mod dev_host_tests;
 mod error;
 mod files;
 mod first_account;
+mod git;
 mod hosts;
 mod password;
 mod schema;

@@ -95,7 +95,7 @@ Observed on axum 0.8.9 on 2026-12-22.
     takes up to 6 bytes, so a prompt full of those can be refused below 1 MiB.
 - **`Json` answers 422 to some broken JSON.** It reads the body straight into its type and reports the first problem, so
   a wrong value before the broken part hides it: `{"prompt": 1` got 422 (observed on 2026-12-27). `start` in
-  `crates/server/src/sessions.rs` reads a `RawValue` first, which is only checked for its syntax. Reading a `Value` first
-  would accept a repeated key and keep the last one.
+  `crates/server/src/sessions.rs` and the handlers in `git.rs` read a `RawValue` first, which is only checked for its
+  syntax. Reading a `Value` first would accept a repeated key and keep the last one.
 - **`#[derive(FromRef)]` doesn't pass this workspace's Clippy settings.** The code it generates breaks
   `renamed_function_params`, so `crates/server/src/app.rs` implements the trait by hand.

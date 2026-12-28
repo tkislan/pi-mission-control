@@ -5,6 +5,7 @@ use protocol::{
     JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
+use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
 
 use crate::error::Error;
@@ -20,9 +21,7 @@ pub async fn start(
     Path(name): Path<String>,
     Json(body): Json<Box<RawValue>>,
 ) -> Result<(StatusCode, Json<StartedSession>), Error> {
-    // In one step, a wrong value in front of broken JSON would get 422 instead of 400.
-    let Json(Object(params)) =
-        Json::<Object<StartSessionParams>>::from_bytes(body.get().as_bytes())?;
+    let params: StartSessionParams = parse_object(&body)?;
     if params.prompt.len() > MAX_PROMPT_BYTES {
         return Err(Error::PromptTooLarge);
     }
@@ -72,6 +71,14 @@ pub async fn read(
         return Err(Error::WrongResult);
     };
     Ok(Json(transcript))
+}
+
+/// Reads the object in a body that `Json` has already checked for its syntax.
+///
+/// In one step, a wrong value in front of broken JSON would get 422 instead of 400.
+pub fn parse_object<T: DeserializeOwned>(body: &RawValue) -> Result<T, Error> {
+    let Json(Object(value)) = Json::<Object<T>>::from_bytes(body.get().as_bytes())?;
+    Ok(value)
 }
 
 #[cfg(test)]
