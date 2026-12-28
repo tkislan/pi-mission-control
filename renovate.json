@@ -7,6 +7,10 @@
   "minimumReleaseAge": "5 days",
   "packageRules": [
     {
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor and patch dependencies"
+    },
+    {
       "description": "The Dioxus CLI must have the same version as the dioxus crate, which skips some of the CLI's releases",
       "matchPackageNames": ["DioxusLabs/dioxus"],
       "overrideDatasource": "crate",
