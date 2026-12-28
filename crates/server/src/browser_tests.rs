@@ -1,23 +1,35 @@
 use std::net::Ipv4Addr;
 use std::path::Path;
+use std::sync::Arc;
 
+use axum::Router;
+use axum::http::StatusCode;
+use axum::routing::get;
 use thirtyfour::prelude::*;
 use thirtyfour::testing::{BrowserTestError, run_browser_test};
-use tower_http::services::ServeDir;
+use tokio::sync::Barrier;
+use tokio::time::timeout;
+use tower_http::services::{ServeDir, ServeFile};
 
-use crate::test_server::{LONG_SILENCE, PASSWORD, TestServer, USERNAME};
+use crate::test_server::{LONG_SILENCE, PASSWORD, TestServer, USERNAME, WAIT_LIMIT};
 
-async fn serve_web_ui() -> (TestServer, String) {
+async fn serve_web_ui(extend: impl FnOnce(Router) -> Router) -> (TestServer, String) {
     let directory =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/dx/ui/debug/web/public");
+    let index = directory.join("index.html");
     assert!(
-        directory.join("index.html").exists(),
+        index.exists(),
         "the web UI isn't built, AGENTS.md has the command"
     );
+    let web_ui = ServeDir::new(directory).fallback(ServeFile::new(index));
+    // Without a fallback of its own, a nested router uses the outer one.
+    let unknown_api_paths = Router::new().fallback(async || StatusCode::NOT_FOUND);
 
     // The browser is in a container, so it can't reach a server on 127.0.0.1.
     let server = TestServer::start_with(Ipv4Addr::UNSPECIFIED, LONG_SILENCE, |router| {
-        router.fallback_service(ServeDir::new(directory))
+        extend(router)
+            .nest("/api", unknown_api_paths)
+            .fallback_service(web_ui)
     })
     .await;
     let origin = format!("http://host.docker.internal:{}", server.address.port());
@@ -38,6 +50,10 @@ async fn find(driver: &WebDriver, id: &str) -> WebDriverResult<WebElement> {
     driver.query(By::Testid(id)).single().await
 }
 
+async fn path(driver: &WebDriver) -> WebDriverResult<String> {
+    Ok(driver.current_url().await?.path().to_owned())
+}
+
 async fn sign_in(driver: &WebDriver, password: &str) -> WebDriverResult<()> {
     let username_field = find(driver, "login-username").await?;
     username_field.send_keys(USERNAME).await?;
@@ -48,18 +64,35 @@ async fn sign_in(driver: &WebDriver, password: &str) -> WebDriverResult<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_user_signs_in_and_stays_signed_in_after_a_reload() -> Result<(), BrowserTestError> {
-    let (_server, origin) = &serve_web_ui().await;
+    let (_server, origin) = &serve_web_ui(|router| router).await;
 
     run_browser_test(open_browser(origin), |driver| async move {
         driver.goto(origin).await?;
+        find(&driver, "login-form").await?;
+        assert_eq!(path(&driver).await?, "/login");
 
         sign_in(&driver, PASSWORD).await?;
         let username = find(&driver, "home-username").await?;
         assert_eq!(username.text().await?, "someone");
+        assert_eq!(path(&driver).await?, "/");
+        let history = driver.execute("return history.length;", vec![]).await?;
+        // The browser's start page and the web UI.
+        assert_eq!(
+            history.convert::<u32>()?,
+            2,
+            "a redirect added a history entry"
+        );
 
         driver.refresh().await?;
         let username = find(&driver, "home-username").await?;
         assert_eq!(username.text().await?, "someone");
+        assert_eq!(path(&driver).await?, "/");
+
+        for opened in ["/login", "/not/a/page"] {
+            driver.goto(format!("{origin}{opened}")).await?;
+            find(&driver, "home-page").await?;
+            assert_eq!(path(&driver).await?, "/", "after opening {opened}");
+        }
         Ok(())
     })
     .await
@@ -68,7 +101,7 @@ async fn a_user_signs_in_and_stays_signed_in_after_a_reload() -> Result<(), Brow
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wrong_password_shows_a_message_and_clears_only_the_password()
 -> Result<(), BrowserTestError> {
-    let (_server, origin) = &serve_web_ui().await;
+    let (_server, origin) = &serve_web_ui(|router| router).await;
 
     run_browser_test(open_browser(origin), |driver| async move {
         driver.goto(origin).await?;
@@ -86,7 +119,36 @@ async fn a_wrong_password_shows_a_message_and_clears_only_the_password()
         let username_field = find(&driver, "login-username").await?;
         assert_eq!(username_field.value().await?.as_deref(), Some("someone"));
         assert_eq!(password_field.value().await?.as_deref(), Some(""));
-        assert_eq!(driver.current_url().await?.as_str(), format!("{origin}/"));
+        let url = driver.current_url().await?;
+        assert_eq!(url.as_str(), format!("{origin}/login"));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_web_ui_waits_for_the_session_check_and_shows_that_it_failed()
+-> Result<(), BrowserTestError> {
+    let barrier = Arc::new(Barrier::new(2));
+    let in_handler = Arc::clone(&barrier);
+    let me = get(async move || {
+        in_handler.wait().await;
+        in_handler.wait().await;
+        StatusCode::SERVICE_UNAVAILABLE
+    });
+    let (_server, origin) = &serve_web_ui(|_| Router::new().route("/api/me", me)).await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(format!("{origin}/not/a/page")).await?;
+        let arrival = timeout(WAIT_LIMIT, barrier.wait()).await;
+        arrival.expect("the web UI didn't ask who is signed in");
+        assert_eq!(path(&driver).await?, "/not/a/page");
+
+        let answer = timeout(WAIT_LIMIT, barrier.wait()).await;
+        answer.expect("the web UI didn't wait for the answer");
+        let message = find(&driver, "login-error").await?;
+        assert_eq!(message.text().await?, "Something went wrong. Try again.");
+        assert_eq!(path(&driver).await?, "/login");
         Ok(())
     })
     .await

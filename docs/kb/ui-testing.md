@@ -38,6 +38,11 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   to other targets in `crates/ui/Cargo.toml`.
 - **`dx build` hides Tailwind's errors.** When its own Tailwind couldn't find daisyUI, it reported success and built an
   app without styles.
-- **The `router` feature needs `base16`, whose license, CC0-1.0, `deny.toml` doesn't allow.**
+- **The router's `Routable` derive ([0051](../adr/0051-give-each-page-a-url.md)) doesn't fit this workspace's Clippy
+  settings in two cases** (observed on 2026-12-28 with `dioxus-router-macro` 0.7.10 and Rust 1.100.1):
+  - For a route or redirect with a `String` in its path, including `Vec<String>`, it generates code that fails with
+    `unreachable_code`. An attribute on the enum doesn't reach that code, but one on the enum's module does.
+  - Its documentation asks for variants with braces, such as `Home {}`, which `empty_enum_variants_with_brackets`
+    refuses. Variants without braces work.
 - **[`dioxus-test`](https://github.com/DioxusLabs/dioxus-test), by the Dioxus team, tests components without a
   browser**, but needs Dioxus 0.8, isn't on crates.io yet, and takes no screenshots.
