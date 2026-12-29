@@ -56,6 +56,7 @@ to it.
 - [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md)
 - [0050: Keep the web UI's state in Dioxus for now](adr/0050-keep-ui-state-in-dioxus-for-now.md)
 - [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md)
+- [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 
 ## Before the first production deployment
 

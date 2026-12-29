@@ -132,7 +132,7 @@ pub enum JsonRpcVersion {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct Registration {
-    /// Identifies the host among its user's hosts. Must not be blank.
+    /// Identifies the host among its user's hosts. One or more of `a`-`z`, `0`-`9`, `-`, and `_`.
     pub name: String,
     pub hostname: String,
 }

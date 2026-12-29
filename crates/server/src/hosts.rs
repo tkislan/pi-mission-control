@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -14,6 +14,7 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use protocol::{
     GitStatus, Host, HostNotification, HostState, JsonRpcVersion, Registration, ServerNotification,
 };
+use regex::Regex;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until, timeout, timeout_at};
 use uuid::Uuid;
@@ -26,6 +27,9 @@ use crate::token::Claims;
 
 const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(10);
 const PINGS_BEFORE_GONE: u32 = 3;
+
+static HOST_NAME_REGEX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("^[a-z0-9_-]+$").expect("the pattern is a valid regex"));
 
 #[derive(Clone, Default)]
 pub struct ConnectedHosts(Arc<Mutex<HashMap<(Uuid, String), HostMemory>>>);
@@ -128,7 +132,8 @@ pub async fn connect(
     upgrade.on_upgrade(async move |mut socket| {
         let registration = timeout(REGISTRATION_TIMEOUT, receive_registration(&mut socket)).await;
         let Ok(Some(registration)) = registration else {
-            return refuse(socket, "expected a valid register message with a name").await;
+            let reason = "expected a valid register message with a name of only a-z, 0-9, - and _";
+            return refuse(socket, reason).await;
         };
         let (connection, outgoing) = Connection::new(silence_limit);
         let Some(connected) = connected_hosts.add(user_id, &registration.name, connection) else {
@@ -153,7 +158,8 @@ async fn receive_registration(socket: &mut WebSocket) -> Option<Registration> {
                 else {
                     return None;
                 };
-                return Some(params).filter(|registration| !registration.name.trim().is_empty());
+                return Some(params)
+                    .filter(|registration| HOST_NAME_REGEX.is_match(&registration.name));
             }
             Message::Ping(_) | Message::Pong(_) => {}
             Message::Binary(_) | Message::Close(_) => return None,
