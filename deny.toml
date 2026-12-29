@@ -10,7 +10,11 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
-exceptions = [{ crate = "base16", allow = ["CC0-1.0"] }]
+exceptions = [
+    { crate = "base16", allow = ["CC0-1.0"] },
+    { crate = "comrak", allow = ["BSD-2-Clause"] },
+    { crate = "finl_unicode", allow = ["Unicode-DFS-2016"] },
+]
 
 [sources]
 unknown-registry = "deny"

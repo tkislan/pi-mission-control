@@ -146,7 +146,7 @@ pub struct GitStatusReport {
 }
 
 /// What `HEAD` points to in a git checkout.
-#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(tag = "head", rename_all = "camelCase")]
 pub enum GitStatus {
     Branch {
@@ -244,13 +244,13 @@ pub struct SessionParams {
 }
 
 /// The Pi sessions of the folder the host was started in, the latest activity first.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 pub struct SessionList {
     pub sessions: Vec<SessionSummary>,
 }
 
 /// One session of a list.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionSummary {
     /// Pi's own ID of the session.
@@ -264,7 +264,7 @@ pub struct SessionSummary {
 }
 
 /// The prompts, answers and tool results of a session's current branch, as far as Pi has stored them.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 pub struct SessionTranscript {
     /// Whether the host itself is running the session.
     pub running: bool,
@@ -273,7 +273,7 @@ pub struct SessionTranscript {
 }
 
 /// One message without its images, with Pi's ID of the entry and its time in ISO 8601.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(
     tag = "type",
     rename_all = "camelCase",
@@ -303,7 +303,7 @@ pub enum TranscriptEntry {
 }
 
 /// One block of an assistant's answer.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum AssistantContent {
     Text {
@@ -413,7 +413,7 @@ pub struct SignedIn {
 }
 
 /// A host that has registered at least once.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Host {
     pub name: String,
@@ -423,7 +423,7 @@ pub struct Host {
     pub git_status: Option<GitStatus>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum HostState {
     Online,

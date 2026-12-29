@@ -2,8 +2,8 @@ mod api;
 mod route;
 
 use dioxus::prelude::*;
-use protocol::{Credentials, SignedIn};
-use ui::{HomePage, LoginPage, Styles};
+use protocol::{Credentials, HostState, SignedIn};
+use ui::{HomePage, HostCard, LoginPage, SessionPage, Styles};
 
 use crate::route::Route;
 
@@ -39,9 +39,10 @@ fn App() -> Element {
 
     rsx! {
         document::Title { "Pi Mission Control" }
-        Styles {}
-        if visitor.read().is_some() {
-            Router::<Route> {}
+        Styles {
+            if visitor.read().is_some() {
+                Router::<Route> {}
+            }
         }
     }
 }
@@ -100,13 +101,84 @@ fn Login() -> Element {
     }
 }
 
+async fn load_or_sign_out<T>(
+    mut visitor: Signal<Option<Visitor>>,
+    request: impl Future<Output = Result<T, api::Failure>>,
+) -> Result<T, &'static str> {
+    request.await.map_err(|failure| match failure {
+        api::Failure::SignedOut => {
+            visitor.set(Some(Visitor::SignedOut { error: None }));
+            "You are signed out."
+        }
+        api::Failure::Message(message) => message,
+    })
+}
+
 #[component]
 fn Home() -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
+    let hosts = use_resource(move || load_or_sign_out(visitor, api::hosts()));
+    let answer = hosts.read();
+    let hosts = match &*answer {
+        None => Err("Loading…"),
+        Some(Err(message)) => Err(*message),
+        Some(Ok(hosts)) if hosts.is_empty() => Err("No host has connected yet"),
+        Some(Ok(hosts)) => Ok(hosts),
+    };
 
     rsx! {
         if let Some(Visitor::SignedIn(user)) = &*visitor.read() {
-            HomePage { username: user.username.clone() }
+            HomePage { username: user.username.clone(),
+                match hosts {
+                    Err(message) => rsx! {
+                        p { class: "opacity-70", "{message}" }
+                    },
+                    Ok(hosts) => rsx! {
+                        for host in hosts {
+                            match host.state {
+                                HostState::Online => rsx! {
+                                    OnlineHost { key: "{host.name}", name: host.name.clone() }
+                                },
+                                HostState::Offline => rsx! {
+                                    HostCard {
+                                        key: "{host.name}",
+                                        name: host.name.clone(),
+                                        sessions: Err("Offline"),
+                                    }
+                                },
+                            }
+                        }
+                    },
+                }
+            }
         }
+    }
+}
+
+#[component]
+fn OnlineHost(name: ReadSignal<String>) -> Element {
+    let visitor = use_context::<Signal<Option<Visitor>>>();
+    let sessions = use_resource(move || async move {
+        let name = name();
+        load_or_sign_out(visitor, api::sessions(&name)).await
+    });
+
+    rsx! {
+        HostCard { name: name(), sessions: sessions() }
+    }
+}
+
+#[component]
+fn Session(host: ReadSignal<String>, id: ReadSignal<String>) -> Element {
+    let visitor = use_context::<Signal<Option<Visitor>>>();
+    let transcript = use_resource(move || async move {
+        let (host, id) = (host(), id());
+        load_or_sign_out(visitor, api::transcript(&host, &id)).await
+    });
+    // The browser's history can lead straight to another session, whose page reuses this component.
+    let is_current = *transcript.state().read() == UseResourceState::Ready;
+
+    rsx! {
+        SessionPage { host: host(), transcript: transcript().filter(|_| is_current) }
     }
 }

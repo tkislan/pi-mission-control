@@ -14,6 +14,8 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A page with an endless animation can't be compared yet.** `Animation.finish()` throws for daisyUI's `skeleton`. Its
   `loading` spinner is an animated picture that `finish()` doesn't reach, so the test gives up after 10 seconds.
 - **Only the visible part of a page is compared.** A paragraph added below it went unnoticed.
+- **Switching the emulated screen from desktop to phone scrolls the page back to its top.** Going from one phone size to
+  a larger one kept a page at its end (observed on 2026-12-29 in Chromium 156).
 - **Blitz 0.3.0-beta.8 can't draw daisyUI.** From the same HTML and CSS as Chromium it left out card borders, badges,
   chat bubbles, and button colors.
 
@@ -44,5 +46,18 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
     `unreachable_code`. An attribute on the enum doesn't reach that code, but one on the enum's module does.
   - Its documentation asks for variants with braces, such as `Home {}`, which `empty_enum_variants_with_brackets`
     refuses. Variants without braces work.
+- **`Link` panics in a debug build when no router is above it**, so the gallery needs a router too. In a release build,
+  it logs an error and shows nothing (the panic observed on 2026-12-29 with `dioxus-router` 0.7.10, the rest read in its
+  `components/link.rs`).
+- **A router removes a query that its route doesn't declare.** When it starts, it writes the URL again from the route it
+  matched: `/?home-page` became `/` with the route `/`, and `/stories?home-page` stayed with `/stories?:..story`
+  (observed on 2026-12-29 with `dioxus-router` 0.7.10).
+- **`onmounted` can run before the stylesheet has loaded.** `dioxus-web` 0.7.10 adds the stylesheet's link to the page
+  only after the first render, and nothing waits for it to load (read in its `document.rs` and `mutations.rs`). A page
+  that scrolled to its end in `onmounted` stopped 188 px above it, because it grew when the styles arrived (observed on
+  2026-12-29 in Chromium 156). `Styles` therefore shows its children only once the stylesheet has loaded or failed to.
+- **A route's component stays when only its parameters change, and `use_resource` keeps the old value until the new one
+  arrives.** Going back from one session to another therefore showed the old transcript under the new URL. The
+  resource's `state()` tells whether its value is current (observed on 2026-12-29 with Dioxus 0.7.10).
 - **[`dioxus-test`](https://github.com/DioxusLabs/dioxus-test), by the Dioxus team, tests components without a
   browser**, but needs Dioxus 0.8, isn't on crates.io yet, and takes no screenshots.

@@ -30,7 +30,11 @@ pub async fn open_browser() -> WebDriverResult<WebDriver> {
     WebDriver::new("http://127.0.0.1:4444", capabilities).await
 }
 
-pub async fn assert_screenshots(driver: &WebDriver, name: &str) -> WebDriverResult<()> {
+pub async fn assert_screenshots(
+    driver: &WebDriver,
+    name: &str,
+    min_height: u32,
+) -> WebDriverResult<()> {
     for (screen, width, height, mobile) in [
         ("iphone-16", 393, 852, true),
         ("ipad-11", 820, 1180, true),
@@ -39,7 +43,7 @@ pub async fn assert_screenshots(driver: &WebDriver, name: &str) -> WebDriverResu
         driver
             .cdp()
             .emulation()
-            .set_device_metrics_override(width, height, 1.0, mobile)
+            .set_device_metrics_override(width, min_height.max(height), 1.0, mobile)
             .await?;
         assert_screenshot(driver, &format!("{name}-{screen}")).await?;
     }
@@ -73,7 +77,7 @@ async fn assert_screenshot(driver: &WebDriver, name: &str) -> WebDriverResult<()
 
 async fn take_settled_screenshot(driver: &WebDriver) -> WebDriverResult<Vec<u8>> {
     let mut previous = Vec::new();
-    // Dioxus adds the stylesheet after the page has loaded, which starts daisyUI's transitions.
+    // Dioxus adds the stylesheet after the page has loaded, and opening a step starts a transition.
     loop {
         let has_styles: bool = driver
             .execute(

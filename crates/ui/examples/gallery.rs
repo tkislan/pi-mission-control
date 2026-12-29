@@ -1,7 +1,9 @@
 //! Shows components and screens one at a time, each with fixed data, to look at and to test.
 
 use dioxus::prelude::*;
-use ui::{HomePage, LoginPage, Styles};
+use protocol::{SessionSummary, SessionTranscript};
+use serde_json::{Value, json};
+use ui::{HomePage, HostCard, LoginPage, SessionPage, Styles};
 
 type Story = (&'static str, fn() -> Element);
 
@@ -27,23 +29,124 @@ const STORIES: &[Story] = &[
     }),
     ("home-page", || {
         rsx! {
-            HomePage { username: "someone" }
+            HomePage { username: "someone",
+                HostCard { name: "build-box", sessions: Ok(sessions()) }
+                HostCard { name: "laptop", sessions: Err("Offline") }
+            }
+        }
+    }),
+    ("session-page", || {
+        rsx! {
+            SessionPage { host: "build-box", transcript: Ok(transcript()) }
         }
     }),
 ];
 
+const PROMPT: &str =
+    "The login page keeps showing the old error while I type a new password. Can you fix that?";
+
+fn sessions() -> Vec<SessionSummary> {
+    let sessions = json!([
+        {"id": "a", "title": PROMPT, "modifiedAt": "", "running": true},
+        {"id": "b", "title": "Update the dependencies", "modifiedAt": "", "running": false},
+    ]);
+    serde_json::from_value(sessions).expect("the sessions have the protocol's format")
+}
+
+fn transcript() -> SessionTranscript {
+    let failed_search = "/bin/bash: line 1: rg: command not found\n\nCommand exited with code 127";
+    let failed_edit = "Validation failed for tool \"edit\":\n  - edits.0.oldText: missing";
+    let old_text = "password.set(event.value())";
+    let new_text = "password.set(event.value());\non_edit.call(());";
+    let last_text = "## Done\n\n\
+        The old error now disappears as soon as someone types.\n\n\
+        - `LoginPage` has a new `on_edit` handler\n\
+        - All **4 tests** pass\n\n\
+        ```rust\non_edit: EventHandler<()>,\n```\n\n\
+        | File | Change |\n\
+        |---|---|\n\
+        | `crates/server/src/dev_host_tests/files/mod.rs` | +3 −1 |";
+
+    let transcript = json!({"running": true, "entries": [
+        prompt(PROMPT),
+        answer(&json!([
+            {"type": "thinking", "text": "Only the next answer replaces it.\nWhere is it set?"},
+            call("1", "bash", &json!({"command": "rg login-error"})),
+            call("2", "read", &json!({"path": "src/login.rs"})),
+        ])),
+        result("1", true, failed_search),
+        result("2", false, "use dioxus::prelude::*;\nuse protocol::Credentials;"),
+        answer(&json!([
+            {"type": "text", "text": "I'll clear the message as soon as someone types."},
+            call("3", "edit", &json!({"path": "src/login.rs", "edits": [{"newText": new_text}]})),
+        ])),
+        result("3", true, failed_edit),
+        answer(&json!([
+            call("4", "edit", &json!({
+                "path": "src/login.rs",
+                "edits": [{"oldText": old_text, "newText": new_text}],
+            })),
+            call("5", "write", &json!({"path": "notes.md", "content": "- Clear it\n- Test it"})),
+            call("6", "grep", &json!({"pattern": "on_edit"})),
+        ])),
+        result("4", false, "Successfully replaced 1 block(s) in src/login.rs."),
+        result("5", false, "Successfully wrote to notes.md"),
+        result("6", false, "src/login.rs:49: on_edit.call(());"),
+        answer(&json!([{"type": "text", "text": last_text}])),
+        prompt("Now commit it.\nDon't push it yet."),
+        {
+            "type": "assistant",
+            "id": "",
+            "timestamp": "",
+            "content": [],
+            "error": "The model is overloaded",
+        },
+    ]});
+    serde_json::from_value(transcript).expect("the transcript has the protocol's format")
+}
+
+fn prompt(text: &str) -> Value {
+    json!({"type": "user", "id": "", "timestamp": "", "text": text})
+}
+
+fn answer(content: &Value) -> Value {
+    json!({"type": "assistant", "id": "", "timestamp": "", "content": content})
+}
+
+fn call(id: &str, name: &str, arguments: &Value) -> Value {
+    json!({"type": "toolCall", "id": id, "name": name, "arguments": arguments})
+}
+
+fn result(call_id: &str, is_error: bool, text: &str) -> Value {
+    json!({
+        "type": "toolResult",
+        "id": "",
+        "timestamp": "",
+        "toolCallId": call_id,
+        "text": text,
+        "isError": is_error,
+    })
+}
+
+#[derive(Clone, PartialEq, Routable)]
+enum Route {
+    #[route("/?:..story")]
+    Gallery { story: String },
+}
+
 fn main() {
-    dioxus::launch(Gallery);
+    dioxus::launch(|| {
+        rsx! {
+            Styles { Router::<Route> {} }
+        }
+    });
 }
 
 #[component]
-fn Gallery() -> Element {
-    let route = history().current_route();
-    let requested = route.trim_start_matches("/?");
-    let story = STORIES.iter().find(|(name, _)| *name == requested);
+fn Gallery(story: String) -> Element {
+    let story = STORIES.iter().find(|(name, _)| *name == story);
 
     rsx! {
-        Styles {}
         if let Some((_, story)) = story {
             {story()}
         } else {

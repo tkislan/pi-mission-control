@@ -1,6 +1,6 @@
 # 0024: Build the web UI's parts from daisyUI, comrak, and gloo-net
 
-- Status: Accepted, the place of the daisyUI file superseded by [0043](0043-update-dependencies-with-renovate.md)
+- Status: Accepted, the place of the daisyUI file superseded by [0043](0043-update-dependencies-with-renovate.md), and `comrak`'s default settings by [0054](0054-fold-the-agents-steps.md)
 - Date: 2026-12-13
 
 ## Context
