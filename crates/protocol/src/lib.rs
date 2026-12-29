@@ -6,7 +6,7 @@ use std::fmt;
 
 pub use object::Object;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::de::Error;
+use serde::de::{Error, IntoDeserializer};
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// A JSON-RPC 2.0 notification from a host to the server.
@@ -493,9 +493,22 @@ pub struct GitCheckoutParams {
     /// - `discard`: replaces them with the branch's versions. The changes are gone for good.
     ///
     /// When the call fails, the files can already be in the stash.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "optional_name",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[schemars(with = "GitFilesInTheWay")]
     pub files_in_the_way: Option<GitFilesInTheWay>,
+}
+
+// serde would otherwise also read `{"discard": null}` as `discard`.
+fn optional_name<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<GitFilesInTheWay>, D::Error> {
+    Option::<String>::deserialize(deserializer)?
+        .map(|name| GitFilesInTheWay::deserialize(name.into_deserializer()))
+        .transpose()
 }
 
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]

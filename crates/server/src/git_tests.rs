@@ -131,6 +131,20 @@ async fn answers_422_to_empty_paths_without_calling_the_host() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn answers_422_to_an_object_as_files_in_the_way_without_calling_the_host() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let mut host = server.registered_host().await;
+    let request = server
+        .request(Method::POST, "build-box/git/checkout")
+        .json(&json!({"directory": ".", "branch": "topic", "filesInTheWay": {"discard": null}}));
+
+    let status = response(start_request(request)).await.status();
+
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_nothing_sent(&mut host).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn answers_401_to_a_git_request_with_an_api_key() {
     let server = TestServer::start(LONG_SILENCE).await;
 
