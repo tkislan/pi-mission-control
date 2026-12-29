@@ -39,7 +39,8 @@ checkout that the host's user can reach, as with files (0046).
 
 A checkout that would overwrite uncommitted changes is a result, not a failure. It answers 200 with the outcome
 `blocked` and the names of the files in the way, and nothing has changed. The client can then send it again and say
-whether to stash, merge or discard those files.
+whether to stash, merge or discard the files that are in the way by then. Discard can therefore delete a change that an
+agent has made in the meantime.
 
 When git refuses an action, such as a commit with nothing staged, the app answers 502 with git's own message.
 
@@ -69,3 +70,5 @@ whether it did.
 A pull or checkout that is interrupted while git updates files can leave some of them updated.
 
 Restoring a stash entry with conflicts fails, but has changed files.
+
+A checkout can lose staged changes without an error, when the branch has a file in place of their folder.
