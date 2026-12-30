@@ -3,17 +3,20 @@
 mod home;
 mod login;
 mod markdown;
+mod panels;
 mod session;
 mod transcript;
 
 use dioxus::prelude::*;
 
 #[doc(inline)]
-pub use home::{HomePage, HostCard};
+pub use home::{HomePage, HostCard, SessionList};
 #[doc(inline)]
 pub use login::LoginPage;
 #[doc(inline)]
-pub use session::SessionPage;
+pub use panels::{Panels, Workspace};
+#[doc(inline)]
+pub use session::{SessionDetails, SessionPage};
 
 /// The path of a host's sessions in the server's API, without `/api`.
 #[must_use]

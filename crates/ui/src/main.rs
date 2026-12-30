@@ -3,7 +3,9 @@ mod route;
 
 use dioxus::prelude::*;
 use protocol::{Credentials, HostState, SignedIn};
-use ui::{HomePage, HostCard, LoginPage, SessionPage, Styles};
+use ui::{
+    HostCard, LoginPage, Panels, SessionDetails, SessionList, SessionPage, Styles, Workspace,
+};
 
 use crate::route::Route;
 
@@ -72,7 +74,9 @@ fn Login() -> Element {
 
     use_effect(move || {
         if matches!(*visitor.read(), Some(Visitor::SignedIn(_))) {
-            navigator().replace(Route::Home);
+            navigator().replace(Route::Home {
+                panels: Panels::default(),
+            });
         }
     });
 
@@ -115,48 +119,77 @@ async fn load_or_sign_out<T>(
 }
 
 #[component]
-fn Home() -> Element {
+fn WorkspaceLayout() -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let hosts = use_resource(move || load_or_sign_out(visitor, api::hosts()));
+    let (panels, open_host) = match use_route() {
+        Route::Login => return rsx! {},
+        Route::Home { panels } => {
+            // On a phone, the page would otherwise only ask to choose a session.
+            let left = panels.left.or(Some(true));
+            (Panels { left, ..panels }, None)
+        }
+        Route::Session { host, panels, .. } => (panels, Some(host)),
+    };
+
     let answer = hosts.read();
     let hosts = match &*answer {
         None => Err("Loading…"),
         Some(Err(message)) => Err(*message),
-        Some(Ok(hosts)) if hosts.is_empty() => Err("No host has connected yet"),
         Some(Ok(hosts)) => Ok(hosts),
     };
+    let git_status = open_host.map(|name| {
+        hosts.and_then(|hosts| {
+            let host = hosts.iter().find(|host| host.name == name);
+            host.map(|host| host.git_status.clone())
+                .ok_or("This host isn't connected.")
+        })
+    });
 
     rsx! {
         if let Some(Visitor::SignedIn(user)) = &*visitor.read() {
-            HomePage { username: user.username.clone(),
-                match hosts {
-                    Err(message) => rsx! {
-                        p { class: "opacity-70", "{message}" }
-                    },
-                    Ok(hosts) => rsx! {
-                        for host in hosts {
-                            match host.state {
-                                HostState::Online => rsx! {
-                                    OnlineHost { key: "{host.name}", name: host.name.clone() }
-                                },
-                                HostState::Offline => rsx! {
-                                    HostCard {
-                                        key: "{host.name}",
-                                        name: host.name.clone(),
-                                        sessions: Err("Offline"),
+            Workspace {
+                panels,
+                left: rsx! {
+                    SessionList { panels, username: user.username.clone(),
+                        match hosts {
+                            Err(message) => rsx! {
+                                p { class: "opacity-70", "{message}" }
+                            },
+                            Ok(hosts) if hosts.is_empty() => rsx! {
+                                p { class: "opacity-70", "No host has connected yet" }
+                            },
+                            Ok(hosts) => rsx! {
+                                for host in hosts {
+                                    match host.state {
+                                        HostState::Online => rsx! {
+                                            OnlineHost { key: "{host.name}", panels, name: host.name.clone() }
+                                        },
+                                        HostState::Offline => rsx! {
+                                            HostCard {
+                                                key: "{host.name}",
+                                                panels,
+                                                name: host.name.clone(),
+                                                sessions: Err("Offline"),
+                                            }
+                                        },
                                     }
-                                },
-                            }
+                                }
+                            },
                         }
-                    },
-                }
+                    }
+                },
+                right: rsx! {
+                    SessionDetails { panels, git_status }
+                },
+                Outlet::<Route> {}
             }
         }
     }
 }
 
 #[component]
-fn OnlineHost(name: ReadSignal<String>) -> Element {
+fn OnlineHost(panels: Panels, name: ReadSignal<String>) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let sessions = use_resource(move || async move {
         let name = name();
@@ -164,12 +197,12 @@ fn OnlineHost(name: ReadSignal<String>) -> Element {
     });
 
     rsx! {
-        HostCard { name: name(), sessions: sessions() }
+        HostCard { panels, name: name(), sessions: sessions() }
     }
 }
 
 #[component]
-fn Session(host: ReadSignal<String>, id: ReadSignal<String>) -> Element {
+fn Session(host: ReadSignal<String>, id: ReadSignal<String>, panels: Panels) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let transcript = use_resource(move || async move {
         let (host, id) = (host(), id());
@@ -179,6 +212,6 @@ fn Session(host: ReadSignal<String>, id: ReadSignal<String>) -> Element {
     let is_current = *transcript.state().read() == UseResourceState::Ready;
 
     rsx! {
-        SessionPage { host: host(), transcript: transcript().filter(|_| is_current) }
+        SessionPage { panels, host: host(), transcript: transcript().filter(|_| is_current) }
     }
 }

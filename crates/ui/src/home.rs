@@ -1,19 +1,31 @@
 use dioxus::prelude::*;
 use protocol::SessionSummary;
 
-use crate::session_path;
+use crate::panels::{MiddleHeader, Side, SideHeader};
+use crate::{Panels, session_path};
 
-/// What a user sees after signing in.
+/// What the middle of the workspace shows while no session is open.
 #[component]
-pub fn HomePage(username: String, children: Element) -> Element {
+pub fn HomePage(panels: Panels) -> Element {
     rsx! {
-        div { "data-testid": "home-page", class: "flex min-h-dvh flex-col",
-            header { class: "navbar justify-between gap-4 bg-base-200 px-4",
-                h1 { class: "shrink-0 text-lg font-bold", "Pi Mission Control" }
-                span { "data-testid": "home-username", class: "truncate", "{username}" }
-            }
-            main { class: "mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4", {children} }
+        div { "data-testid": "home-page", class: "flex min-h-0 flex-1 flex-col",
+            MiddleHeader { panels }
+            main { class: "flex flex-1 items-center justify-center p-4 opacity-70", "Choose a session" }
         }
+    }
+}
+
+/// The left side panel, with a [`HostCard`] for each host in `children`.
+#[component]
+pub fn SessionList(panels: Panels, username: String, children: Element) -> Element {
+    rsx! {
+        SideHeader { side: Side::Left, panels,
+            div { class: "min-w-0",
+                h1 { class: "truncate font-bold", "Pi Mission Control" }
+                p { "data-testid": "home-username", class: "truncate text-sm opacity-70", "{username}" }
+            }
+        }
+        nav { class: "flex flex-1 flex-col gap-6 overflow-y-auto p-4", {children} }
     }
 }
 
@@ -22,9 +34,15 @@ pub fn HomePage(username: String, children: Element) -> Element {
 /// `sessions` is `None` while they are loading, and a message if they can't be shown.
 #[component]
 pub fn HostCard(
+    panels: Panels,
     name: String,
     sessions: Option<Result<Vec<SessionSummary>, &'static str>>,
 ) -> Element {
+    // On a phone, the list covers the session that a link opens.
+    let panels = Panels {
+        left: None,
+        ..panels
+    };
     let sessions = match sessions {
         None => Err("Loading…"),
         Some(Ok(sessions)) if sessions.is_empty() => Err("No sessions yet"),
@@ -47,7 +65,7 @@ pub fn HostCard(
                                 Link {
                                     "data-testid": "home-session",
                                     class: "flex min-h-11 items-center gap-2 px-3 py-2 hover:bg-base-200",
-                                    to: session_path(&name, &session.id),
+                                    to: panels.url(&session_path(&name, &session.id)),
                                     span { class: "min-w-0 flex-1 truncate", "{session.title}" }
                                     if session.running {
                                         span { class: "badge badge-soft badge-info", "Running" }

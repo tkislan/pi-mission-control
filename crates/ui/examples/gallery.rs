@@ -1,9 +1,12 @@
 //! Shows components and screens one at a time, each with fixed data, to look at and to test.
 
 use dioxus::prelude::*;
-use protocol::{SessionSummary, SessionTranscript};
+use protocol::{GitStatus, SessionSummary, SessionTranscript};
 use serde_json::{Value, json};
-use ui::{HomePage, HostCard, LoginPage, SessionPage, Styles};
+use ui::{
+    HomePage, HostCard, LoginPage, Panels, SessionDetails, SessionList, SessionPage, Styles,
+    Workspace,
+};
 
 type Story = (&'static str, fn() -> Element);
 
@@ -28,22 +31,59 @@ const STORIES: &[Story] = &[
         }
     }),
     ("home-page", || {
+        let panels = Panels {
+            left: Some(true),
+            right: None,
+        };
         rsx! {
-            HomePage { username: "someone",
-                HostCard { name: "build-box", sessions: Ok(sessions()) }
-                HostCard { name: "laptop", sessions: Err("Offline") }
+            Workspace {
+                panels,
+                left: session_list(panels),
+                right: rsx! {
+                    SessionDetails { panels }
+                },
+                HomePage { panels }
             }
         }
     }),
-    ("session-page", || {
-        rsx! {
-            SessionPage { host: "build-box", transcript: Ok(transcript()) }
-        }
+    ("session-page", || session_page(Panels::default())),
+    ("session-page-details", || {
+        session_page(Panels {
+            left: None,
+            right: Some(true),
+        })
     }),
 ];
 
 const PROMPT: &str =
     "The login page keeps showing the old error while I type a new password. Can you fix that?";
+
+fn session_list(panels: Panels) -> Element {
+    rsx! {
+        SessionList { panels, username: "someone",
+            HostCard { panels, name: "build-box", sessions: Ok(sessions()) }
+            HostCard { panels, name: "laptop", sessions: Err("Offline") }
+        }
+    }
+}
+
+fn session_page(panels: Panels) -> Element {
+    let git_status = GitStatus::Branch {
+        branch: "clear-login-error".to_owned(),
+        commit: "3f9c2d17b0e84a65c1d2f7a9e6b3840512cd7fe8".to_owned(),
+    };
+
+    rsx! {
+        Workspace {
+            panels,
+            left: session_list(panels),
+            right: rsx! {
+                SessionDetails { panels, git_status: Ok(Some(git_status)) }
+            },
+            SessionPage { panels, host: "build-box", transcript: Ok(transcript()) }
+        }
+    }
+}
 
 fn sessions() -> Vec<SessionSummary> {
     let sessions = json!([
@@ -53,6 +93,7 @@ fn sessions() -> Vec<SessionSummary> {
     serde_json::from_value(sessions).expect("the sessions have the protocol's format")
 }
 
+// Longer than every screen, because a part that fits on one screen is back at its top on the next.
 fn transcript() -> SessionTranscript {
     let failed_search = "/bin/bash: line 1: rg: command not found\n\nCommand exited with code 127";
     let failed_edit = "Validation failed for tool \"edit\":\n  - edits.0.oldText: missing";
@@ -66,6 +107,13 @@ fn transcript() -> SessionTranscript {
         | File | Change |\n\
         |---|---|\n\
         | `crates/server/src/dev_host_tests/files/mod.rs` | +3 −1 |";
+    let explanation = "The page kept the server's last answer, and only the next answer replaced it.\n\n\
+        1. Someone signs in with a wrong password, and the server refuses it.\n\
+        2. The page shows the error above the form.\n\
+        3. They type a new password. Nothing asks the server again yet, so the error stays.\n\
+        4. They submit the form, and the new answer replaces the error.\n\n\
+        Now the third step clears the error. It is gone with the first key they press, and comes \
+        back only when the server refuses the new password too.";
 
     let transcript = json!({"running": true, "entries": [
         prompt(PROMPT),
@@ -95,6 +143,8 @@ fn transcript() -> SessionTranscript {
         result("6", false, "src/login.rs:49: on_edit.call(());"),
         result("7", false, "- Clear it\n- Test it"),
         answer(&json!([{"type": "text", "text": last_text}])),
+        prompt("Why did it stay?"),
+        answer(&json!([{"type": "text", "text": explanation}])),
         prompt("Now commit it.\nDon't push it yet."),
         {
             "type": "assistant",

@@ -14,8 +14,11 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A page with an endless animation can't be compared yet.** `Animation.finish()` throws for daisyUI's `skeleton`. Its
   `loading` spinner is an animated picture that `finish()` doesn't reach, so the test gives up after 10 seconds.
 - **Only the visible part of a page is compared.** A paragraph added below it went unnoticed.
-- **Switching the emulated screen from desktop to phone scrolls the page back to its top.** Going from one phone size to
-  a larger one kept a page at its end (observed on 2026-12-29 in Chromium 156).
+- **After an emulated screen on which all of a page fits, the page is back at its top.** The same goes for a part that
+  scrolls by itself. Otherwise, such a part stayed at its end at every switch between the tests' screens, also when the
+  emulated iPad turned. A whole page did so when going from one phone size to a larger one, but a switch from desktop to
+  phone left it 900 px above its end (observed on 2026-12-30 in Chromium 156, with the gallery's session and a page of
+  plain text).
 - **Blitz 0.3.0-beta.8 can't draw daisyUI.** From the same HTML and CSS as Chromium it left out card borders, badges,
   chat bubbles, and button colors.
 
@@ -52,6 +55,10 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A router removes a query that its route doesn't declare.** When it starts, it writes the URL again from the route it
   matched: `/?home-page` became `/` with the route `/`, and `/stories?home-page` stayed with `/stories?:..story`
   (observed on 2026-12-29 with `dioxus-router` 0.7.10).
+- **A route with `?:..panels` passes its whole query to one type, and has a `?` even if that type displays nothing.**
+  The type implements `From<&str>` and `Display`. The router writes the URL from the route when the page loads, so `/`
+  became `/?`. Links given as strings stay as they are (observed on 2026-12-30 with `dioxus-router` 0.7.10 in Chromium
+  156).
 - **`onmounted` can run before the stylesheet has loaded.** `dioxus-web` 0.7.10 adds the stylesheet's link to the page
   only after the first render, and nothing waits for it to load (read in its `document.rs` and `mutations.rs`). A page
   that scrolled to its end in `onmounted` stopped 188 px above it, because it grew when the styles arrived (observed on
@@ -59,5 +66,18 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A route's component stays when only its parameters change, and `use_resource` keeps the old value until the new one
   arrives.** Going back from one session to another therefore showed the old transcript under the new URL. The
   resource's `state()` tells whether its value is current (observed on 2026-12-29 with Dioxus 0.7.10).
+- **A layout component stays mounted when the route inside it changes.** Its requests aren't repeated, its scroll
+  positions stay, and CSS transitions run from one route to the next (observed on 2026-12-30 with `dioxus-router` 0.7.10
+  in Chromium 156).
+- **A drag handle gets every move of the mouse while a pseudo-element on it covers the page**, such as one with
+  `after:fixed after:inset-0` that is there only during the drag (observed on 2026-12-30 with `dioxus-html` 0.7.10 in
+  Chromium 156, for the panels of [0055](../adr/0055-split-the-web-ui-into-three-panels.md)):
+  - Touches need no such help. They always go to the element they started on.
+  - The handle doesn't notice a mouse button that is released outside the window, but the next move reports no held
+    button.
+  - The browser's own pointer capture is available through `dioxus::web::WebEventExt`. With it, a fast drag started to
+    drag a link in the list, unless `mousedown` was cancelled.
+- **`onresize` also runs for an element that isn't displayed**, with the size 0 (observed on 2026-12-30 with
+  `dioxus-html` 0.7.10 in Chromium 156, and there with a plain `ResizeObserver` too).
 - **[`dioxus-test`](https://github.com/DioxusLabs/dioxus-test), by the Dioxus team, tests components without a
   browser**, but needs Dioxus 0.8, isn't on crates.io yet, and takes no screenshots.

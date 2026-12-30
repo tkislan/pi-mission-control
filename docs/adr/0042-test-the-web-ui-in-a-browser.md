@@ -1,6 +1,6 @@
 # 0042: Test the web UI from Rust, in a browser from a container
 
-- Status: Accepted
+- Status: Accepted, the table of screens superseded by [0055](0055-split-the-web-ui-into-three-panels.md)
 - Date: 2026-12-23
 
 ## Context

@@ -35,17 +35,12 @@ async fn session_page_opens_at_its_end() -> Result<(), BrowserTestError> {
     let address = serve_gallery().await;
 
     run_browser_test(open_browser(), |driver| async move {
-        // Smaller than every screen, so that the page is still at its end in the pictures.
-        driver
-            .cdp()
-            .emulation()
-            .set_device_metrics_override(320, 480, 1.0, true)
-            .await?;
         driver.goto(format!("{address}?session-page")).await?;
 
-        let page = driver.query(By::Testid("session-page")).single().await?;
-        page.wait_until()
-            .error("the page isn't scrolled to its end")
+        let history = driver.query(By::Testid("session-history")).single().await?;
+        history
+            .wait_until()
+            .error("the session isn't scrolled to its end")
             .condition(is_scrolled_to_its_end)
             .await?;
         assert_screenshots(&driver, "session-page", 0).await
@@ -53,11 +48,16 @@ async fn session_page_opens_at_its_end() -> Result<(), BrowserTestError> {
     .await
 }
 
-async fn is_scrolled_to_its_end(page: WebElement) -> WebDriverResult<bool> {
-    let script = "const { top, bottom } = arguments[0].getBoundingClientRect();
-        return top < 0 && Math.abs(bottom - document.documentElement.clientHeight) < 1;";
-    let arguments = vec![page.to_json()?];
-    page.handle().execute(script, arguments).await?.convert()
+async fn is_scrolled_to_its_end(history: WebElement) -> WebDriverResult<bool> {
+    let script = "const { scrollTop, scrollHeight, clientHeight } = arguments[0];
+        return scrollTop > 0 && Math.abs(scrollHeight - clientHeight - scrollTop) <= 1;";
+    let arguments = vec![history.to_json()?];
+    history.handle().execute(script, arguments).await?.convert()
+}
+
+#[tokio::test]
+async fn session_page_with_details() -> Result<(), BrowserTestError> {
+    assert_story("session-page-details", "details-git-status").await
 }
 
 #[tokio::test]
@@ -70,13 +70,11 @@ async fn session_page_with_open_steps() -> Result<(), BrowserTestError> {
         for line in ["session-steps", "session-step"] {
             let lines = driver.query(By::Testid(line));
             for line in lines.all_from_selector_required().await? {
-                // The page's header can cover it.
-                line.scroll_into_view().await?;
                 line.click().await?;
             }
         }
         // Higher than the page, so that every step is in the pictures.
-        assert_screenshots(&driver, "session-page-open", 2400).await
+        assert_screenshots(&driver, "session-page-open", 3000).await
     })
     .await
 }
