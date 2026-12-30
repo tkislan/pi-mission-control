@@ -18,6 +18,10 @@ pub struct Panels {
 
 impl Panels {
     pub(crate) fn url(self, path: &str) -> String {
+        // With a bare `?`, the router doesn't see that a link leads to the page that is open.
+        if self == Self::default() {
+            return path.to_owned();
+        }
         format!("{path}?{self}")
     }
 }
@@ -199,6 +203,14 @@ fn ResizeHandle(
         Side::Left => "left-full",
         Side::Right => "left-0",
     };
+    let adopt_rendered_widths = move || async move {
+        size.adopt_rendered_width().await;
+        other_size.adopt_rendered_width().await;
+    };
+    let end_drag = move || async move {
+        drag_start.set(None);
+        adopt_rendered_widths().await;
+    };
 
     rsx! {
         div {
@@ -207,19 +219,20 @@ fn ResizeHandle(
             // Covers the page, so that the handle gets every move of the mouse.
             class: if drag_start().is_some() { "z-20 after:fixed after:inset-0" } else { "z-10" },
             onpointerdown: move |event| async move {
-                size.adopt_rendered_width().await;
-                other_size.adopt_rendered_width().await;
+                if !event.is_primary() {
+                    return;
+                }
+                adopt_rendered_widths().await;
                 last_dragged.set(Some(side));
                 drag_start.set(Some((width(), event.client_coordinates().x)));
             },
-            onpointermove: move |event| {
-                let Some((start_width, start_x)) = drag_start() else {
+            onpointermove: move |event| async move {
+                let Some((start_width, start_x)) = drag_start().filter(|_| event.is_primary()) else {
                     return;
                 };
                 // No `pointerup` arrives for a button released outside the window.
                 if event.held_buttons().is_empty() {
-                    drag_start.set(None);
-                    return;
+                    return end_drag().await;
                 }
                 let moved = event.client_coordinates().x - start_x;
                 let new_width = match side {
@@ -229,8 +242,8 @@ fn ResizeHandle(
                 // A negative width is invalid, and the panel would get as wide as its content.
                 width.set(new_width.max(0.0));
             },
-            onpointerup: move |_| drag_start.set(None),
-            onpointercancel: move |_| drag_start.set(None),
+            onpointerup: move |_| end_drag(),
+            onpointercancel: move |_| end_drag(),
         }
     }
 }

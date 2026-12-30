@@ -59,6 +59,10 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   The type implements `From<&str>` and `Display`. The router writes the URL from the route when the page loads, so `/`
   became `/?`. Links given as strings stay as they are (observed on 2026-12-30 with `dioxus-router` 0.7.10 in Chromium
   156).
+- **A link that ends in a bare `?` never counts as the page that is open.** Each click on it added a history entry, so
+  the Back button seemed dead, and the link got no `aria-current`. `Link` and `WebHistory::push` compare it with the
+  browser's URL, and the browser reports no query for a bare `?` (observed on 2026-12-30 with `dioxus-web` 0.7.10 in
+  Chromium 156).
 - **`onmounted` can run before the stylesheet has loaded.** `dioxus-web` 0.7.10 adds the stylesheet's link to the page
   only after the first render, and nothing waits for it to load (read in its `document.rs` and `mutations.rs`). A page
   that scrolled to its end in `onmounted` stopped 188 px above it, because it grew when the styles arrived (observed on

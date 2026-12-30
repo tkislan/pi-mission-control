@@ -275,6 +275,11 @@ async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestErro
         wait_for(|| width(&driver, "panel-left"), 224.0).await?;
         drag(&driver, "panel-left-resize", |_| 1469).await?;
         wait_for(|| width(&driver, "panel-right"), 224.0).await?;
+        find(&driver, "panel-right-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
+        wait_for(|| width(&driver, "panel-left"), 926.0).await?;
+        driver.back().await?;
+        wait_for(|| visible_panels(&driver), all).await?;
         drag(&driver, "panel-right-resize", |x| x - 100).await?;
         wait_for(|| width(&driver, "panel-right"), 324.0).await?;
         drag(&driver, "panel-right-resize", |x| x + 50).await?;
