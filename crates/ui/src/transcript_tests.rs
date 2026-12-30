@@ -5,6 +5,9 @@ use super::*;
 #[test]
 fn groups_the_steps_between_texts_and_finds_the_result_of_each_call() {
     let entries: Vec<TranscriptEntry> = serde_json::from_value(json!([
+        {"type": "assistant", "id": "0", "timestamp": "", "content": [
+            {"type": "toolCall", "id": "a", "name": "grep", "arguments": null},
+        ]},
         {"type": "assistant", "id": "1", "timestamp": "", "content": [
             {"type": "thinking", "text": ""},
             {"type": "thinking", "text": "Hm"},
@@ -30,7 +33,7 @@ fn groups_the_steps_between_texts_and_finds_the_result_of_each_call() {
         {"type": "assistant", "id": "4", "timestamp": "", "content": [
             {"type": "thinking", "text": "Oh"},
             {"type": "text", "text": "Done"},
-            {"type": "toolCall", "id": "c", "name": "bash", "arguments": null},
+            {"type": "toolCall", "id": "a", "name": "bash", "arguments": null},
         ]},
     ]))
     .unwrap();
@@ -47,6 +50,7 @@ fn groups_the_steps_between_texts_and_finds_the_result_of_each_call() {
         blocks(&entries),
         [
             Block::Steps(vec![
+                call("grep", None),
                 Step::Thought("Hm"),
                 call("read", result("A", true)),
                 call("ls", result("B", false)),

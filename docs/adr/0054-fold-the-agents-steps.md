@@ -26,7 +26,8 @@ A page reads its data once, when it opens. Reloading it reads the data again.
 
 `comrak` still leaves out raw HTML. Links and images are written by our own code:
 
-- An image becomes a link to its address, so the page loads nothing from other sites.
+- An image becomes a link to its address, so the page loads nothing from other sites. Inside a link, it is only that
+  link's text.
 - A link or image with an address that isn't `http` or `https`, such as a path in the repository, becomes plain text.
 
 Tailwind's own typography plugin styles the Markdown. The Tailwind program that `mise.toml` pins contains it, so there

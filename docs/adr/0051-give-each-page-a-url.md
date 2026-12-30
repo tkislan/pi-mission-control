@@ -1,6 +1,6 @@
 # 0051: Give each page of the web UI its own URL with the Dioxus router
 
-- Status: Accepted
+- Status: Accepted, the list of pages partly superseded by [0054](0054-fold-the-agents-steps.md)
 - Date: 2026-12-28
 
 ## Context

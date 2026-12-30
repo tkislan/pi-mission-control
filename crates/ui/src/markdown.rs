@@ -27,27 +27,38 @@ fn to_html(text: &str) -> String {
     let arena = Arena::new();
     let document = parse_document(&arena, text, &options);
     let mut html = String::new();
-    LinkFormatter::format_document(document, &options, &mut html)
+    LinkFormatter::format_document(document, &options, &mut html, 0)
         .expect("writing to a string can't fail");
     html
 }
 
-create_formatter!(LinkFormatter, {
-    NodeValue::Link(ref link) | NodeValue::Image(ref link) => |context, entering| {
+// HTML has no links inside links, so only the outermost one is written.
+create_formatter!(LinkFormatter<usize>, {
+    NodeValue::Link(ref link) | NodeValue::Image(ref link) => |context, node, entering| {
         if !is_web_address(&link.url) {
             return Ok(ChildRendering::HTML);
         }
         if entering {
-            context.write_str("<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"")?;
-            context.escape_href(&link.url)?;
-            context.write_str("\">")?;
+            if context.user == 0 {
+                context.write_str("<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"")?;
+                context.escape_href(&link.url)?;
+                context.write_str("\">")?;
+            }
+            if node.first_child().is_none() {
+                context.escape(&link.url)?;
+            }
+            context.user += 1;
         } else {
-            context.write_str("</a>")?;
+            context.user -= 1;
+            if context.user == 0 {
+                context.write_str("</a>")?;
+            }
         }
     },
 });
 
 fn is_web_address(url: &str) -> bool {
+    let url = url.to_ascii_lowercase();
     url.starts_with("https://") || url.starts_with("http://")
 }
 

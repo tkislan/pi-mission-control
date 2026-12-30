@@ -72,7 +72,7 @@ fn transcript() -> SessionTranscript {
         answer(&json!([
             {"type": "thinking", "text": "Only the next answer replaces it.\nWhere is it set?"},
             call("1", "bash", &json!({"command": "rg login-error"})),
-            call("2", "read", &json!({"path": "src/login.rs"})),
+            call("2", "read", &json!({"path": "src/login.rs", "limit": 2})),
         ])),
         result("1", true, failed_search),
         result("2", false, "use dioxus::prelude::*;\nuse protocol::Credentials;"),
@@ -88,10 +88,12 @@ fn transcript() -> SessionTranscript {
             })),
             call("5", "write", &json!({"path": "notes.md", "content": "- Clear it\n- Test it"})),
             call("6", "grep", &json!({"pattern": "on_edit"})),
+            call("7", "read", &json!({"path": "notes.md"})),
         ])),
         result("4", false, "Successfully replaced 1 block(s) in src/login.rs."),
         result("5", false, "Successfully wrote to notes.md"),
         result("6", false, "src/login.rs:49: on_edit.call(());"),
+        result("7", false, "- Clear it\n- Test it"),
         answer(&json!([{"type": "text", "text": last_text}])),
         prompt("Now commit it.\nDon't push it yet."),
         {

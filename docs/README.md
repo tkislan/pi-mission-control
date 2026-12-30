@@ -55,7 +55,7 @@ to it.
 - [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049
 - [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md)
 - [0050: Keep the web UI's state in Dioxus for now](adr/0050-keep-ui-state-in-dioxus-for-now.md)
-- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md)
+- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md)
 

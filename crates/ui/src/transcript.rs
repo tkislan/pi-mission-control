@@ -41,12 +41,12 @@ struct ToolResult<'a> {
 }
 
 fn blocks(entries: &[TranscriptEntry]) -> Vec<Block<'_>> {
-    let results = results_by_call_id(entries);
     let mut blocks = Vec::new();
-    for entry in entries {
+    for (index, entry) in entries.iter().enumerate() {
         match entry {
             TranscriptEntry::User { text, .. } => blocks.push(Block::Prompt(text)),
             TranscriptEntry::Assistant { content, error, .. } => {
+                let results = results_by_call_id(&entries[index + 1..]);
                 for part in content {
                     push_content(&mut blocks, part, &results);
                 }
@@ -58,8 +58,12 @@ fn blocks(entries: &[TranscriptEntry]) -> Vec<Block<'_>> {
     blocks
 }
 
+// Some model servers repeat a call's ID in a later turn.
 fn results_by_call_id(entries: &[TranscriptEntry]) -> HashMap<&str, ToolResult<'_>> {
-    let results = entries.iter().filter_map(|entry| match entry {
+    let turn = entries
+        .iter()
+        .take_while(|entry| !matches!(entry, TranscriptEntry::Assistant { .. }));
+    let results = turn.filter_map(|entry| match entry {
         TranscriptEntry::ToolResult {
             tool_call_id,
             text,
@@ -245,7 +249,9 @@ fn arguments_view(name: &str, arguments: &Value) -> Element {
         ("bash", _) if let Some(command) = text("command") => {
             code_box("bg-base-200", &format!("$ {command}"))
         }
-        ("read", Some(_)) => rsx! {},
+        ("read", Some(_)) if arguments["offset"].is_null() && arguments["limit"].is_null() => {
+            rsx! {}
+        }
         ("write", Some(_)) if let Some(content) = text("content") => {
             code_box("bg-success/15", content)
         }

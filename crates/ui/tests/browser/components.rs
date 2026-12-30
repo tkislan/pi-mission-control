@@ -76,7 +76,7 @@ async fn session_page_with_open_steps() -> Result<(), BrowserTestError> {
             }
         }
         // Higher than the page, so that every step is in the pictures.
-        assert_screenshots(&driver, "session-page-open", 2300).await
+        assert_screenshots(&driver, "session-page-open", 2400).await
     })
     .await
 }
