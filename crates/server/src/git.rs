@@ -9,9 +9,8 @@ use serde_json::Value;
 use serde_json::value::RawValue;
 
 use crate::error::Error;
-use crate::files::no_content;
 use crate::hosts::ConnectedHosts;
-use crate::sessions::parse_object;
+use crate::rest::{no_content, parse_object};
 use crate::token::Claims;
 
 type TargetHost = (Extension<Claims>, State<ConnectedHosts>, Path<String>);

@@ -2,14 +2,14 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::{Extension, Json};
 use protocol::{
-    JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
+    JsonRpcVersion, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
-use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
 
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+use crate::rest::parse_object;
 use crate::token::Claims;
 
 /// Half of axum's body limit, above which axum stops reading and the client can miss the 413.
@@ -71,14 +71,6 @@ pub async fn read(
         return Err(Error::WrongResult);
     };
     Ok(Json(transcript))
-}
-
-/// Reads the object in a body that `Json` has already checked for its syntax.
-///
-/// In one step, a wrong value in front of broken JSON would get 422 instead of 400.
-pub fn parse_object<T: DeserializeOwned>(body: &RawValue) -> Result<T, Error> {
-    let Json(Object(value)) = Json::<Object<T>>::from_bytes(body.get().as_bytes())?;
-    Ok(value)
 }
 
 #[cfg(test)]
