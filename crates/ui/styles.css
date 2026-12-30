@@ -4,6 +4,6 @@
 @plugin "@tailwindcss/typography";
 
 /* What the session page's header and its highest pinned prompt cover. */
-html {
-  scroll-padding-top: min(13rem, 50vh);
+html:has(header.sticky) {
+  scroll-padding-top: calc(5rem + min(8rem, 25vh));
 }

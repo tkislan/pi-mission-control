@@ -91,7 +91,7 @@ async fn session_page_keeps_the_prompt_of_the_visible_answer_under_its_header()
         driver
             .cdp()
             .emulation()
-            .set_device_metrics_override(320, 200, 1.0, true)
+            .set_device_metrics_override(320, 160, 1.0, true)
             .await?;
         driver.goto(format!("{address}?session-page")).await?;
 
@@ -150,7 +150,7 @@ async fn session_page_shows_a_focused_step_below_the_pinned_prompt() -> Result<(
         driver
             .cdp()
             .emulation()
-            .set_device_metrics_override(320, 480, 1.0, true)
+            .set_device_metrics_override(320, 256, 1.0, true)
             .await?;
         driver.goto(format!("{address}?session-page")).await?;
 
