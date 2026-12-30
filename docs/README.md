@@ -28,7 +28,7 @@ to it.
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md), partly superseded by 0043
 - [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md), partly superseded by 0048
 - [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md), partly superseded by 0049
-- [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043
+- [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043 and 0054
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md), partly superseded by 0043
 - [0026: Answer Pi's questions from the web UI](adr/0026-answer-pis-questions-from-the-web-ui.md), superseded by [dev-host's 0005](https://github.com/tkislan/dev-host/blob/main/docs/adr/0005-run-sessions-through-the-pi-sdk.md)
 - [0027: Sync sessions by last entry and entry count](adr/0027-sync-sessions-by-last-entry-and-count.md), superseded by 0033
@@ -55,8 +55,10 @@ to it.
 - [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049
 - [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md)
 - [0050: Keep the web UI's state in Dioxus for now](adr/0050-keep-ui-state-in-dioxus-for-now.md)
-- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md)
+- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
+- [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
+- [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md)
 
 ## Before the first production deployment
 

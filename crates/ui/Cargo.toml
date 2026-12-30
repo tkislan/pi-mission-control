@@ -9,9 +9,11 @@ default = ["web"]
 web = ["dioxus/web"]
 
 [dependencies]
+comrak = { version = "1.5.0", default-features = false }
 dioxus = { version = "0.7.10", features = ["router"] }
 gloo-net = { version = "0.8.0", default-features = false, features = ["http", "json"] }
 protocol.workspace = true
+serde_json.workspace = true
 
 # `dx build --example gallery` compiles development dependencies for the browser, where these can't run.
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]

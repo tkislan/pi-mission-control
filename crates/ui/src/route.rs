@@ -5,7 +5,7 @@
 
 use dioxus::prelude::*;
 
-use crate::{Home, Login, RequireSignIn};
+use crate::{Home, Login, RequireSignIn, Session};
 
 #[derive(Clone, PartialEq, Routable)]
 pub enum Route {
@@ -15,4 +15,6 @@ pub enum Route {
     #[redirect("/:.._segments", |_segments: Vec<String>| Route::Home)]
     #[route("/")]
     Home,
+    #[route("/hosts/:host/sessions/:id")]
+    Session { host: String, id: String },
 }

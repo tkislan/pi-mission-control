@@ -154,6 +154,35 @@ async fn refuses_a_second_host_with_a_connected_name() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn accepts_only_host_names_that_need_no_encoding_in_a_url() {
+    let server = TestServer::start(LONG_SILENCE).await;
+
+    let mut host = server.connect_host(KEY, "build_box-2", "box-1").await;
+    wait_until_registered(&mut host).await;
+
+    for name in [
+        "",
+        "Build-box",
+        "build box",
+        "build/box",
+        "build.box",
+        "böx",
+        "build-box\n",
+    ] {
+        let mut host = server.connect_host(KEY, name, "box-1").await;
+        let reply = receive(&mut host).await;
+        let Some(Ok(Message::Close(Some(close)))) = reply else {
+            panic!("the name {name:?} wasn't refused, got {reply:?}");
+        };
+        assert_eq!(close.code, CloseCode::Policy, "name {name:?}");
+        assert_eq!(
+            close.reason, "expected a valid register message with a name of only a-z, 0-9, - and _",
+            "name {name:?}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn lists_a_host_as_offline_once_it_stops_answering_pings() {
     let silence_limit = Duration::from_secs(1);
     let server = TestServer::start(silence_limit).await;
