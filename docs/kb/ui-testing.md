@@ -76,7 +76,8 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A drag handle gets every move of the mouse while a pseudo-element on it covers the page**, such as one with
   `after:fixed after:inset-0` that is there only during the drag (observed on 2026-12-30 with `dioxus-html` 0.7.10 in
   Chromium 156, for the panels of [0055](../adr/0055-split-the-web-ui-into-three-panels.md)):
-  - Touches need no such help. They always go to the element they started on.
+  - Touches need no such help. They always go to the element they started on. But a second finger that touches the page
+    during a drag starts on the handle too, because the pseudo-element is there. `is_primary()` is false for it.
   - The handle doesn't notice a mouse button that is released outside the window, but the next move reports no held
     button.
   - The browser's own pointer capture is available through `dioxus::web::WebEventExt`. With it, a fast drag started to
