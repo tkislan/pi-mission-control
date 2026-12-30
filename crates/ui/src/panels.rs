@@ -207,7 +207,10 @@ fn ResizeHandle(
         size.adopt_rendered_width().await;
         other_size.adopt_rendered_width().await;
     };
-    let end_drag = move || async move {
+    let end_drag = move |event: PointerEvent| async move {
+        if !event.is_primary() {
+            return;
+        }
         drag_start.set(None);
         adopt_rendered_widths().await;
     };
@@ -232,7 +235,7 @@ fn ResizeHandle(
                 };
                 // No `pointerup` arrives for a button released outside the window.
                 if event.held_buttons().is_empty() {
-                    return end_drag().await;
+                    return end_drag(event).await;
                 }
                 let moved = event.client_coordinates().x - start_x;
                 let new_width = match side {
@@ -242,8 +245,8 @@ fn ResizeHandle(
                 // A negative width is invalid, and the panel would get as wide as its content.
                 width.set(new_width.max(0.0));
             },
-            onpointerup: move |_| end_drag(),
-            onpointercancel: move |_| end_drag(),
+            onpointerup: end_drag,
+            onpointercancel: end_drag,
         }
     }
 }
@@ -330,7 +333,7 @@ fn PanelButton(side: Side, panels: Panels, opens: bool) -> Element {
 
 fn current_path() -> String {
     let mut url = router().full_route_string();
-    url.truncate(url.find('?').unwrap_or(url.len()));
+    url.truncate(url.find(['?', '#']).unwrap_or(url.len()));
     url
 }
 

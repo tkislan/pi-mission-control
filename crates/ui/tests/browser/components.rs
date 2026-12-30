@@ -1,3 +1,4 @@
+use serde_json::{Value, json};
 use thirtyfour::prelude::*;
 use thirtyfour::testing::{BrowserTestError, run_browser_test};
 
@@ -77,4 +78,45 @@ async fn session_page_with_open_steps() -> Result<(), BrowserTestError> {
         assert_screenshots(&driver, "session-page-open", 3000).await
     })
     .await
+}
+
+#[tokio::test]
+async fn a_second_touch_does_not_disturb_a_resize() -> Result<(), BrowserTestError> {
+    let address = serve_gallery().await;
+
+    run_browser_test(open_browser(), |driver| async move {
+        driver
+            .cdp()
+            .emulation()
+            .set_device_metrics_override(1180, 820, 1.0, true)
+            .await?;
+        driver.goto(format!("{address}?session-page")).await?;
+        let panel = driver.query(By::Testid("panel-left")).single().await?;
+        let handle = driver.query(By::Testid("panel-left-resize"));
+        let (x, y) = handle.single().await?.rect().await?.icenter();
+        let finger = |x| json!({"id": 1, "x": x, "y": y});
+        let palm = json!({"id": 2, "x": 900, "y": 600});
+
+        touch(&driver, "touchStart", json!([finger(x)])).await?;
+        touch(&driver, "touchMove", json!([finger(x + 50)])).await?;
+        touch(&driver, "touchStart", json!([finger(x + 50), palm])).await?;
+        touch(&driver, "touchEnd", json!([palm])).await?;
+        touch(&driver, "touchMove", json!([finger(x + 100)])).await?;
+
+        panel
+            .wait_until()
+            .error("the panel isn't 356 pixels wide")
+            .condition(|panel: WebElement| async move {
+                Ok((panel.rect().await?.width - 356.0).abs() < 1.0)
+            })
+            .await
+    })
+    .await
+}
+
+async fn touch(driver: &WebDriver, event: &str, points: Value) -> WebDriverResult<()> {
+    let parameters = json!({"type": event, "touchPoints": points});
+    let cdp = driver.cdp();
+    cdp.send_raw("Input.dispatchTouchEvent", parameters).await?;
+    Ok(())
 }

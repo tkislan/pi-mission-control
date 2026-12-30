@@ -286,6 +286,8 @@ async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestErro
         wait_for(|| width(&driver, "panel-right"), 274.0).await?;
         wait_for(|| width(&driver, "panel-left"), 826.0).await?;
 
+        let add_fragment = "location.hash = 'typed-by-hand';";
+        driver.execute(add_fragment, vec![]).await?;
         find(&driver, "panel-left-hide").await?.click().await?;
         wait_for(|| visible_panels(&driver), ["panel-middle", "panel-right"]).await
     })
