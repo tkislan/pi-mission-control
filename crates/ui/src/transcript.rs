@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::slice;
 
 use dioxus::prelude::*;
@@ -46,9 +45,9 @@ fn blocks(entries: &[TranscriptEntry]) -> Vec<Block<'_>> {
         match entry {
             TranscriptEntry::User { text, .. } => blocks.push(Block::Prompt(text)),
             TranscriptEntry::Assistant { content, error, .. } => {
-                let results = results_by_call_id(&entries[index + 1..]);
+                let mut results = results_of_turn(&entries[index + 1..]);
                 for part in content {
-                    push_content(&mut blocks, part, &results);
+                    push_content(&mut blocks, part, &mut results);
                 }
                 blocks.extend(error.as_deref().map(Block::Error));
             }
@@ -58,8 +57,7 @@ fn blocks(entries: &[TranscriptEntry]) -> Vec<Block<'_>> {
     blocks
 }
 
-// Some model servers repeat a call's ID in a later turn.
-fn results_by_call_id(entries: &[TranscriptEntry]) -> HashMap<&str, ToolResult<'_>> {
+fn results_of_turn(entries: &[TranscriptEntry]) -> Vec<(&str, ToolResult<'_>)> {
     let turn = entries
         .iter()
         .take_while(|entry| !matches!(entry, TranscriptEntry::Assistant { .. }));
@@ -81,7 +79,7 @@ fn results_by_call_id(entries: &[TranscriptEntry]) -> HashMap<&str, ToolResult<'
 fn push_content<'a>(
     blocks: &mut Vec<Block<'a>>,
     content: &'a AssistantContent,
-    results: &HashMap<&str, ToolResult<'a>>,
+    results: &mut Vec<(&str, ToolResult<'a>)>,
 ) {
     let step = match content {
         AssistantContent::Text { text } | AssistantContent::Thinking { text }
@@ -95,11 +93,16 @@ fn push_content<'a>(
             id,
             name,
             arguments,
-        } => Step::ToolCall(ToolCall {
-            name,
-            arguments,
-            result: results.get(id.as_str()).copied(),
-        }),
+        } => {
+            // IDs can be empty or repeated, but Pi stores the results in the order of the calls.
+            let position = results.iter().position(|(call_id, _)| call_id == id);
+            let result = position.map(|position| results.remove(position).1);
+            Step::ToolCall(ToolCall {
+                name,
+                arguments,
+                result,
+            })
+        }
     };
     if let Some(Block::Steps(steps)) = blocks.last_mut() {
         steps.push(step);

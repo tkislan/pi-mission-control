@@ -26,9 +26,10 @@ down what it saw.
   same when a session was continued.
 - **Tool call IDs can repeat within a session.** Pi stores the ID that the model's server sends. vLLM and SGLang number
   the calls of Kimi models by counting those in the request, so a number comes back after a compaction or an interrupted
-  answer. An OpenAI-compatible server that sends no IDs leaves them empty. A call's result is the one before the next
-  answer (observed on 2026-12-29 in Pi 1.12.0 with a server that numbered calls like SGLang and one that sent no IDs,
-  and read in the source of vLLM and SGLang).
+  answer. An OpenAI-compatible server that sends no IDs leaves them empty. The results of an answer come before the next
+  answer, in the order of its calls, even when a later call finishes first (observed in Pi 1.12.0 on 2026-12-29 with a
+  server that numbered calls like SGLang and one that sent no IDs, and on 2026-12-30 by running its agent loop with two
+  calls without IDs; also read in the source of vLLM and SGLang).
 - **A clone keeps entry IDs.** It gets a new session ID, and its header names the original file as `parentSession`.
 - **Every session stores its system prompt and tool list.** They are `message` entries with role `system`: the first
   request stores every prompt section and tool declaration, 5.6 KB with the fake model and no skills or context

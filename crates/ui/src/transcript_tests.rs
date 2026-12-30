@@ -13,6 +13,7 @@ fn groups_the_steps_between_texts_and_finds_the_result_of_each_call() {
             {"type": "thinking", "text": "Hm"},
             {"type": "toolCall", "id": "a", "name": "read", "arguments": null},
             {"type": "toolCall", "id": "b", "name": "ls", "arguments": null},
+            {"type": "toolCall", "id": "a", "name": "find", "arguments": null},
         ]},
         {
             "type": "toolResult",
@@ -30,7 +31,15 @@ fn groups_the_steps_between_texts_and_finds_the_result_of_each_call() {
             "text": "A",
             "isError": true,
         },
-        {"type": "assistant", "id": "4", "timestamp": "", "content": [
+        {
+            "type": "toolResult",
+            "id": "4",
+            "timestamp": "",
+            "toolCallId": "a",
+            "text": "C",
+            "isError": false,
+        },
+        {"type": "assistant", "id": "5", "timestamp": "", "content": [
             {"type": "thinking", "text": "Oh"},
             {"type": "text", "text": "Done"},
             {"type": "toolCall", "id": "a", "name": "bash", "arguments": null},
@@ -54,6 +63,7 @@ fn groups_the_steps_between_texts_and_finds_the_result_of_each_call() {
                 Step::Thought("Hm"),
                 call("read", result("A", true)),
                 call("ls", result("B", false)),
+                call("find", result("C", false)),
                 Step::Thought("Oh"),
             ]),
             Block::Text("Done"),
