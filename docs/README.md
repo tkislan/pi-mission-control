@@ -26,7 +26,7 @@ to it.
 - [0019: Ship one container, configured by environment variables](adr/0019-ship-one-container.md), partly superseded by 0037 and 0049
 - [0020: Test against a real Postgres, in GitHub Actions](adr/0020-test-against-a-real-postgres.md)
 - [0021: Style the web UI with Tailwind, for phones first](adr/0021-style-the-web-ui-with-tailwind.md), partly superseded by 0043
-- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md), partly superseded by 0048
+- [0022: Refuse a prompt that can't be delivered now](adr/0022-refuse-undeliverable-prompts.md), partly superseded by 0048 and 0055
 - [0023: Use widely adopted libraries for the server's basics](adr/0023-server-libraries.md), partly superseded by 0049
 - [0024: Build the web UI's parts from daisyUI, comrak, and gloo-net](adr/0024-web-ui-libraries.md), partly superseded by 0043 and 0054
 - [0025: Watch dependencies with Dependabot and cargo-deny](adr/0025-keep-dependencies-current.md), partly superseded by 0043
@@ -36,7 +36,7 @@ to it.
 - [0029: Link streamed answers to their entries with live IDs, and keep them in memory only](adr/0029-link-streamed-answers-by-live-id.md), superseded by 0030
 - [0030: Link streamed answers to their entries with live IDs, and continue them after a reconnect](adr/0030-continue-streamed-answers-after-a-reconnect.md), partly superseded by 0033
 - [0031: Sync subagent sessions from their files](adr/0031-sync-subagent-sessions-from-their-files.md), partly superseded by 0033
-- [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md), partly superseded by 0048
+- [0032: Run Pi sessions headless in a host program on each machine](adr/0032-run-sessions-in-a-host-program.md), partly superseded by 0048 and 0055
 - [0033: Route sessions to their host instead of storing them](adr/0033-route-sessions-to-the-host.md), partly superseded by 0039 and 0049
 - [0034: Stay with Pi as the agent, not goose or Rig](adr/0034-stay-with-pi.md)
 - [0035: Give the first account no special rights, and require 15 characters in its password](adr/0035-first-account-rights-and-password.md), partly superseded by 0049
@@ -52,13 +52,14 @@ to it.
 - [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md), partly superseded by 0049
 - [0047: Test the server against the real dev-host](adr/0047-test-against-the-real-dev-host.md)
-- [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049
+- [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049 and 0055
 - [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md)
 - [0050: Keep the web UI's state in Dioxus for now](adr/0050-keep-ui-state-in-dioxus-for-now.md)
 - [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md)
+- [0055: Send prompts to existing sessions, and queue them while the agent works](adr/0055-send-prompts-to-existing-sessions.md)
 
 ## Before the first production deployment
 

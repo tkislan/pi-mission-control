@@ -27,7 +27,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
             "running": false,
         },
     ]});
-    let transcript = json!({"running": false, "entries": [
+    let transcript = json!({"running": true, "queued": ["Now run the tests"], "entries": [
         {
             "type": "user",
             "id": "e1",
@@ -97,6 +97,19 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
         assert_eq!(response.status(), status, "{call}");
         assert_eq!(response.json::<Value>().await.unwrap(), result);
     }
+
+    let request = server.request(Method::POST, "build-box/sessions/0199-b/prompts");
+    let pending = start_request(request.json(&prompt));
+    let params = json!({"id": "0199-b", "prompt": "/explain this:\n\"a\" 🦀"});
+    assert_eq!(
+        receive_call(&mut host).await,
+        json!({"jsonrpc": "2.0", "id": 4, "method": "sendPrompt", "params": params})
+    );
+    send_result(&mut host, 4, &Value::Null).await;
+    assert_eq!(
+        status_and_text(pending).await,
+        (StatusCode::NO_CONTENT, String::new())
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -163,6 +176,7 @@ async fn answers_401_to_a_session_request_with_an_api_key() {
         (Method::POST, "sessions"),
         (Method::GET, "sessions"),
         (Method::GET, "sessions/0199-a"),
+        (Method::POST, "sessions/0199-a/prompts"),
     ] {
         let url = format!("http://{}/api/hosts/build-box/{endpoint}", server.address);
         let request = reqwest::Client::new().request(method.clone(), url);
