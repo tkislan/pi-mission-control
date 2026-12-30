@@ -19,7 +19,7 @@ pub fn SessionPage(
 
     rsx! {
         div { "data-testid": "session-page", class: "flex min-h-dvh flex-col",
-            header { class: "sticky top-0 z-10 navbar gap-2 bg-base-200 px-4",
+            header { "data-testid": "session-header", class: "sticky top-0 z-10 navbar gap-2 bg-base-200 px-4",
                 Link {
                     "data-testid": "session-back",
                     class: "btn btn-square btn-ghost",

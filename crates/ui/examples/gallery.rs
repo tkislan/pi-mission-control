@@ -68,7 +68,8 @@ fn transcript() -> SessionTranscript {
         | `crates/server/src/dev_host_tests/files/mod.rs` | +3 −1 |";
 
     let transcript = json!({"running": true, "entries": [
-        prompt(PROMPT),
+        answer(&json!([{"type": "text", "text": "The tests failed again after the last change."}])),
+        prompt(&format!("{PROMPT}\n\n1. Find the cause\n2. Fix it\n3. Add a test\n4. Run all tests")),
         answer(&json!([
             {"type": "thinking", "text": "Only the next answer replaces it.\nWhere is it set?"},
             call("1", "bash", &json!({"command": "rg login-error"})),
