@@ -1,5 +1,6 @@
 mod api_key;
 mod app;
+mod bearer;
 #[cfg(test)]
 mod browser_tests;
 mod calls;

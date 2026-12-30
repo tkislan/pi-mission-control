@@ -18,7 +18,7 @@ use tokio::task::spawn_blocking;
 use tokio::time::timeout;
 use uuid::Uuid;
 
-use crate::api_key::bearer_value;
+use crate::bearer::bearer_value;
 use crate::error::Error;
 use crate::password;
 use crate::schema::users;
