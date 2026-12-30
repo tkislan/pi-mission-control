@@ -1,3 +1,4 @@
+use std::fs;
 use std::time::{Duration, Instant};
 
 use reqwest::{Method, StatusCode};
@@ -47,14 +48,59 @@ async fn starts_reads_and_lists_sessions_of_a_real_dev_host() {
     assert_eq!(entries[1]["error"], "The model is broken");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn sends_prompts_to_a_working_and_to_an_ended_session_of_a_real_dev_host() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let host = DevHost::start(&server);
+    server
+        .wait_for(&server.token, host.listed_as("online"))
+        .await;
+    let first = "run until [ -e go ] || [ $SECONDS -ge 10 ]; do sleep 0.01; done";
+
+    let id = start(&server, first).await;
+    send(&server, &id, "second").await;
+    let transcript = get(&server, &format!("sessions/{id}")).await;
+    assert_eq!(transcript["queued"], json!(["second"]));
+
+    fs::write(host.checkout().join("go"), "").unwrap();
+    let mut expected = vec![
+        first,
+        "assistant",
+        "toolResult",
+        "assistant",
+        "second",
+        "assistant",
+    ];
+    assert_eq!(outline(&read_to_end(&server, &id).await), expected);
+
+    send(&server, &id, "third").await;
+    expected.extend(["third", "assistant"]);
+    assert_eq!(outline(&read_to_end(&server, &id).await), expected);
+}
+
 async fn run_to_end(server: &TestServer, prompt: &str) -> (String, Value) {
+    let id = start(server, prompt).await;
+    let entries = read_to_end(server, &id).await;
+    (id, entries)
+}
+
+async fn start(server: &TestServer, prompt: &str) -> String {
     let request = server.request(Method::POST, "build-box/sessions");
     let request = request.json(&json!({"prompt": prompt}));
     let (status, started) = status_and_text(start_request(request)).await;
     assert_eq!(status, StatusCode::CREATED, "{started}");
     let started: Value = serde_json::from_str(&started).unwrap();
-    let id = started["id"].as_str().unwrap();
+    started["id"].as_str().unwrap().to_owned()
+}
 
+async fn send(server: &TestServer, id: &str, prompt: &str) {
+    let request = server.request(Method::POST, &format!("build-box/sessions/{id}/prompt"));
+    let request = request.json(&json!({"prompt": prompt}));
+    let (status, body) = status_and_text(start_request(request)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+}
+
+async fn read_to_end(server: &TestServer, id: &str) -> Value {
     let endpoint = format!("sessions/{id}");
     let start = Instant::now();
     let mut transcript = get(server, &endpoint).await;
@@ -68,7 +114,17 @@ async fn run_to_end(server: &TestServer, prompt: &str) -> (String, Value) {
         entry.remove("id").unwrap();
         entry.remove("timestamp").unwrap();
     }
-    (id.to_owned(), transcript["entries"].take())
+    transcript["entries"].take()
+}
+
+fn outline(entries: &Value) -> Vec<&str> {
+    let entries = entries.as_array().unwrap().iter();
+    entries
+        .map(|entry| match entry["type"].as_str().unwrap() {
+            "user" => entry["text"].as_str().unwrap(),
+            other => other,
+        })
+        .collect()
 }
 
 async fn get(server: &TestServer, endpoint: &str) -> Value {
