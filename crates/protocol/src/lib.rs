@@ -6,7 +6,7 @@ use std::fmt;
 
 pub use object::Object;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::de::Error;
+use serde::de::{Error, IntoDeserializer};
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// A JSON-RPC 2.0 notification from a host to the server.
@@ -35,7 +35,8 @@ pub enum ServerNotification {
 
 /// A JSON-RPC 2.0 call from the server to a host.
 ///
-/// A relative path in `params` starts at the folder the host was started in.
+/// A relative path in `params` starts at the folder the host was started in. The `paths` of a git call
+/// start at the checkout's root instead.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(tag = "method", rename_all = "camelCase")]
 pub enum ServerRequest {
@@ -89,6 +90,84 @@ pub enum ServerRequest {
         id: u32,
         params: SessionParams,
     },
+    /// Answered with a `GitChanges`.
+    GitListChanges {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
+    /// Answered with a `GitBranchList`.
+    GitListBranches {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
+    /// Answered with `null`.
+    GitStage {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitPathsParams,
+    },
+    /// Answered with `null`.
+    GitUnstage {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitPathsParams,
+    },
+    /// Answered with `null`.
+    GitReject {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitPathsParams,
+    },
+    /// Answered with `null`.
+    GitCommit {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitCommitParams,
+    },
+    /// Answered with `null`.
+    GitPull {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
+    /// Answered with `null`.
+    GitPush {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
+    /// Answered with `null`.
+    GitSync {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
+    /// Answered with a `GitCheckoutResult`.
+    GitCheckout {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitCheckoutParams,
+    },
+    /// Answered with a `GitStashList`.
+    GitListStash {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
+    /// Answered with `null`.
+    GitDropStash {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitStashParams,
+    },
+    /// Answered with `null`.
+    GitRestoreStash {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitStashParams,
+    },
 }
 
 /// A host's answer to the `ServerRequest` with the same `id`.
@@ -118,6 +197,10 @@ fn any_result(generator: &mut SchemaGenerator) -> Schema {
             generator.subschema_for::<StartedSession>(),
             generator.subschema_for::<SessionList>(),
             generator.subschema_for::<SessionTranscript>(),
+            generator.subschema_for::<GitChanges>(),
+            generator.subschema_for::<GitBranchList>(),
+            generator.subschema_for::<GitCheckoutResult>(),
+            generator.subschema_for::<GitStashList>(),
             { "type": "null" },
         ]
     })
@@ -317,6 +400,166 @@ pub enum AssistantContent {
         name: String,
         arguments: serde_json::Value,
     },
+}
+
+/// Names a git checkout, in a call's `params` or a REST request's query or body.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitDirectoryParams {
+    /// The call applies to the checkout at or above this folder.
+    pub directory: String,
+}
+
+/// The uncommitted changes of a git checkout.
+///
+/// A file with staged and unstaged changes is in `staged` and `unstaged`. One in conflict is only in
+/// `conflicted`.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitChanges {
+    /// The checkout's folder, with a slash at its end. All paths are relative to it.
+    pub root: String,
+    pub staged: Vec<GitFileChange>,
+    pub unstaged: Vec<GitFileChange>,
+    pub conflicted: Vec<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitFileChange {
+    /// Relative to the checkout's root.
+    pub path: String,
+    pub change: GitChangeKind,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum GitChangeKind {
+    Added,
+    Modified,
+    Deleted,
+}
+
+/// The names of a repository's branches, the latest commit first.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitBranchList {
+    /// Missing when no branch is checked out, or it has no commit yet.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "String")]
+    pub current: Option<String>,
+    pub local: Vec<String>,
+    /// Those that git knows only from a remote, without the remote's name: `topic` for `origin/topic`.
+    pub remote: Vec<String>,
+}
+
+/// Names files of a git checkout, in a call's `params` or a REST request's body.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitPathsParams {
+    /// The call applies to the checkout at or above this folder.
+    pub directory: String,
+    /// Relative to the checkout's root. Never empty: without paths, some git commands apply to every file.
+    #[serde(deserialize_with = "not_empty")]
+    #[schemars(length(min = 1))]
+    pub paths: Vec<String>,
+}
+
+fn not_empty<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    let list = Vec::deserialize(deserializer)?;
+    if list.is_empty() {
+        return Err(D::Error::custom("must not be empty"));
+    }
+    Ok(list)
+}
+
+/// The message of a new commit, in a call's `params` or a REST request's body.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitCommitParams {
+    /// The call applies to the checkout at or above this folder.
+    pub directory: String,
+    pub message: String,
+}
+
+/// The branch to switch to, in a call's `params` or a REST request's body.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GitCheckoutParams {
+    /// The call applies to the checkout at or above this folder.
+    pub directory: String,
+    /// A local branch, or one that git knows from a remote, without the remote's name.
+    pub branch: String,
+    /// What to do with changed, new or ignored files that the branch would overwrite. Without it, they
+    /// stop the checkout.
+    /// - `stash`: puts them into the stash and leaves them there. It doesn't keep a `git rm --cached`, and
+    ///   makes no entry when they have no other change.
+    /// - `merge`: combines them with the branch's versions, and drops a staged version that differs from
+    ///   the one on disk. Fails before the switch when one is staged as deleted or renamed.
+    /// - `discard`: replaces them with the branch's versions. The changes are gone for good.
+    ///
+    /// When the call fails, the files can already be in the stash.
+    #[serde(
+        default,
+        deserialize_with = "optional_name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[schemars(with = "GitFilesInTheWay")]
+    pub files_in_the_way: Option<GitFilesInTheWay>,
+}
+
+// serde would otherwise also read `{"discard": null}` as `discard`.
+fn optional_name<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<GitFilesInTheWay>, D::Error> {
+    Option::<String>::deserialize(deserializer)?
+        .map(|name| GitFilesInTheWay::deserialize(name.into_deserializer()))
+        .transpose()
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum GitFilesInTheWay {
+    Stash,
+    Merge,
+    Discard,
+}
+
+/// The `result` of a `gitCheckout` call. A `blocked` checkout has changed nothing.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(
+    tag = "outcome",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum GitCheckoutResult {
+    Switched {
+        /// Why `merge` failed after the switch, such as a conflict or a file that git didn't track. The
+        /// stash keeps a copy.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schemars(with = "String")]
+        merge_error: Option<String>,
+    },
+    Blocked {
+        /// Relative to the checkout's root. A folder stands for everything in it.
+        in_the_way: Vec<String>,
+    },
+}
+
+/// The entries of git's stash, the newest first.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitStashList {
+    pub entries: Vec<GitStashEntry>,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitStashEntry {
+    pub id: String,
+    /// As `git stash list` shows it, such as `On main: In the way of topic`.
+    pub description: String,
+}
+
+/// Names an entry of git's stash, in a call's `params` or a REST request's query or body.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+pub struct GitStashParams {
+    /// The call applies to the checkout at or above this folder.
+    pub directory: String,
+    /// The `id` of a `GitStashEntry`.
+    pub id: String,
 }
 
 /// The JSON-RPC error object of a failed call.

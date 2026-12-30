@@ -31,12 +31,11 @@ impl DevHost {
         fs::write(&key_file, KEY).unwrap();
         let checkout = directory.checkout();
         fs::create_dir(&checkout).unwrap();
-        let git = |arguments: &[&str]| {
-            let user = ["-c", "user.name=test", "-c", "user.email=test@localhost"];
-            let mut git = isolated("git");
-            stdout_of(git.args(user).args(arguments).current_dir(&checkout))
-        };
+        let git =
+            |arguments: &[&str]| stdout_of(isolated("git").args(arguments).current_dir(&checkout));
         git(&["init", "--initial-branch=main"]);
+        git(&["config", "user.name", "test"]);
+        git(&["config", "user.email", "test@localhost"]);
         git(&["commit", "--allow-empty", "--message=Start"]);
         let commit = git(&["rev-parse", "HEAD"]);
 

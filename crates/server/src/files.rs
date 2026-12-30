@@ -10,10 +10,10 @@ use protocol::{
     DirectoryListing, JsonRpcVersion, PathParams, ReadFileResult, RecursiveParams, ServerRequest,
     WriteFileParams,
 };
-use serde_json::Value;
 
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+use crate::rest::no_content;
 use crate::token::Claims;
 
 /// The host has the same limit, so change both together.
@@ -146,14 +146,6 @@ async fn read_content(mut body: Body) -> Result<Vec<u8>, Error> {
         return Err(Error::BodyTooLarge);
     }
     Ok(content)
-}
-
-fn no_content(result: &Value) -> Result<StatusCode, Error> {
-    if result.is_null() {
-        Ok(StatusCode::NO_CONTENT)
-    } else {
-        Err(Error::WrongResult)
-    }
 }
 
 #[cfg(test)]

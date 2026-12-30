@@ -2,13 +2,14 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::{Extension, Json};
 use protocol::{
-    JsonRpcVersion, Object, ServerRequest, SessionList, SessionParams, SessionTranscript,
+    JsonRpcVersion, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
 use serde_json::value::RawValue;
 
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
+use crate::rest::parse_object;
 use crate::token::Claims;
 
 /// Half of axum's body limit, above which axum stops reading and the client can miss the 413.
@@ -20,9 +21,7 @@ pub async fn start(
     Path(name): Path<String>,
     Json(body): Json<Box<RawValue>>,
 ) -> Result<(StatusCode, Json<StartedSession>), Error> {
-    // In one step, a wrong value in front of broken JSON would get 422 instead of 400.
-    let Json(Object(params)) =
-        Json::<Object<StartSessionParams>>::from_bytes(body.get().as_bytes())?;
+    let params: StartSessionParams = parse_object(&body)?;
     if params.prompt.len() > MAX_PROMPT_BYTES {
         return Err(Error::PromptTooLarge);
     }

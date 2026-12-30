@@ -14,7 +14,7 @@ use tokio::sync::Semaphore;
 
 use crate::hosts::{self, ConnectedHosts};
 use crate::token::SigningKey;
-use crate::{files, sessions, sign_in};
+use crate::{files, git, sessions, sign_in};
 
 // Anyone can send a sign-in, and axum would read up to 2 MB of each into memory.
 const SIGN_IN_BODY_BYTES: usize = 16 * 1024;
@@ -86,11 +86,25 @@ pub fn router(app: App) -> Router {
     let file = get(files::read_file)
         .put(files::write_file)
         .delete(files::delete_file);
+    let git_routes = Router::new()
+        .route("/changes", get(git::list_changes))
+        .route("/branches", get(git::list_branches))
+        .route("/stage", post(git::stage))
+        .route("/unstage", post(git::unstage))
+        .route("/reject", post(git::reject))
+        .route("/commit", post(git::commit))
+        .route("/pull", post(git::pull))
+        .route("/push", post(git::push))
+        .route("/sync", post(git::sync))
+        .route("/checkout", post(git::checkout))
+        .route("/stash", get(git::list_stash).delete(git::drop_stash))
+        .route("/stash/restore", post(git::restore_stash));
     let user_routes = Router::new()
         .route("/api/me", get(sign_in::me))
         .route("/api/hosts", get(hosts::list))
         .route("/api/hosts/{name}/directory", directory)
         .route("/api/hosts/{name}/file", file)
+        .nest("/api/hosts/{name}/git", git_routes)
         .route(
             "/api/hosts/{name}/sessions",
             get(sessions::list).post(sessions::start),
