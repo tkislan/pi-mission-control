@@ -42,4 +42,6 @@ This supersedes what 0048 left of the IDs in 0022. Sending a prompt again after 
 
 It also supersedes the part of [0032](0032-run-sessions-in-a-host-program.md) and 0048 that keeps the app from
 controlling sessions started in a terminal. If such a session is still open in a terminal, both programs write to its
-file, and neither sees the other's messages ([how Pi's sessions behave](../kb/pi-sessions.md)).
+file ([how Pi's sessions behave](../kb/pi-sessions.md)). The host reads the file again for each run, but the terminal
+doesn't see the app's messages. When someone types there again, Pi continues from the last message that the terminal
+knows, and the transcript no longer has the app's prompt and its answer.

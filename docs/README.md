@@ -102,7 +102,8 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
 - Should notifications move into the first version? A question from Pi can now be answered only from the web UI.
 - Does the [Agent Client Protocol](https://agentclientprotocol.com) fit between the app and the host?
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might
-  be typing into, which the host doesn't.
+  be typing into. The host runs each session itself, but can continue one that is still open in a terminal
+  ([0055](adr/0055-send-prompts-to-existing-sessions.md)).
 - How does the web UI offer a terminal on a host's machine? Proposed, after the first version: the host runs the
   shell ([what was tried](https://github.com/tkislan/dev-host/blob/main/docs/kb/terminals.md)) and keeps it until the
   host restarts. Its output goes over the host's existing connection, and each open terminal gets a WebSocket from the
