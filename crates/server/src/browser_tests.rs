@@ -204,27 +204,37 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
         find(&driver, "home-page").await?;
         let both_open = format!("{origin}/?left=open&right=open");
         driver.goto(both_open).await?;
-        let session = find(&driver, "home-session").await?;
+        let details = find(&driver, "details-git-status").await?;
+        assert_eq!(details.text().await?, "Open a session to see its details");
+        let sessions = driver.query(By::Testid("home-session"));
+        let sessions = sessions.all_from_selector_required().await?;
         let mut hosts = Vec::new();
         for host in driver.find_all(By::Testid("home-host")).await? {
             hosts.push(host.text().await?);
         }
-        assert_eq!(hosts, ["a-silent-box\nLoading…", "box_2\nSay hello"]);
+        assert_eq!(
+            hosts,
+            ["a-silent-box\nLoading…", "box_2\nSay hello\nSay goodbye"]
+        );
 
-        session.click().await?;
-        assert_shows_the_session_at_its_end(&driver).await?;
+        sessions[0].click().await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
         assert_eq!(query(&driver).await?, "right=open");
         let git_status = find(&driver, "details-git-status").await?;
         assert_eq!(git_status.text().await?, "say-hello 0123456");
-        assert!(session.is_present().await?, "the list was built again");
+        assert!(sessions[0].is_present().await?, "the list was built again");
+        sessions[1].click().await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-b", "Say goodbye").await?;
+        driver.back().await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
         driver.refresh().await?;
-        assert_shows_the_session_at_its_end(&driver).await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
 
         driver.back().await?;
         find(&driver, "home-page").await?;
         assert_eq!(path(&driver).await?, "/");
         assert_eq!(query(&driver).await?, "left=open&right=open");
-        let session = find(&driver, "home-session").await?;
+        let session = driver.query(By::Testid("home-session")).first().await?;
 
         driver.delete_all_cookies().await?;
         session.click().await?;
@@ -252,6 +262,8 @@ async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestErro
         find(&driver, "panel-right-hide").await?.click().await?;
         wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
         wait_for(|| width(&driver, "panel-left"), 356.0).await?;
+        let show_button = find(&driver, "panel-right-show").await?;
+        assert!(show_button.is_displayed().await?, "no way to show it again");
 
         driver.refresh().await?;
         wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
@@ -264,7 +276,13 @@ async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestErro
         drag(&driver, "panel-left-resize", |_| 1469).await?;
         wait_for(|| width(&driver, "panel-right"), 224.0).await?;
         drag(&driver, "panel-right-resize", |x| x - 100).await?;
-        wait_for(|| width(&driver, "panel-right"), 324.0).await
+        wait_for(|| width(&driver, "panel-right"), 324.0).await?;
+        drag(&driver, "panel-right-resize", |x| x + 50).await?;
+        wait_for(|| width(&driver, "panel-right"), 274.0).await?;
+        wait_for(|| width(&driver, "panel-left"), 826.0).await?;
+
+        find(&driver, "panel-left-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-middle", "panel-right"]).await
     })
     .await
 }
@@ -283,14 +301,15 @@ async fn a_narrow_window_shows_one_panel_at_a_time() -> Result<(), BrowserTestEr
         wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
         wait_for(|| gaps_around(&driver, "panel-left"), [0.0; 4]).await?;
 
-        find(&driver, "home-session").await?.click().await?;
+        let session = driver.query(By::Testid("home-session")).first().await?;
+        session.click().await?;
         wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
         find(&driver, "panel-left-show").await?.click().await?;
         wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
         wait_for(|| gaps_around(&driver, "panel-left"), [0.0; 4]).await?;
         driver.back().await?;
         wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
-        assert_shows_the_session_at_its_end(&driver).await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
 
         let both_open = format!("{origin}/hosts/box_2/sessions/0199-a?left=open&right=open");
         driver.goto(both_open).await?;
@@ -336,27 +355,39 @@ async fn answer_session_calls(mut host: HostSocket) {
         };
         let call: Value = serde_json::from_str(&text).unwrap();
         let result = if call["method"] == "listSessions" {
-            json!({"sessions": [{
-                "id": "0199-a",
-                "title": "Say hello",
-                "modifiedAt": "2026-12-28T10:00:01.000Z",
-                "running": false,
-            }]})
+            json!({"sessions": [
+                {
+                    "id": "0199-a",
+                    "title": "Say hello",
+                    "modifiedAt": "2026-12-28T10:00:01.000Z",
+                    "running": false,
+                },
+                {
+                    "id": "0199-b",
+                    "title": "Say goodbye",
+                    "modifiedAt": "2026-12-28T09:00:01.000Z",
+                    "running": false,
+                },
+            ]})
         } else {
             assert_eq!(call["method"], "readSession");
-            assert_eq!(call["params"], json!({"id": "0199-a"}));
+            let (prompt, answer) = match call["params"]["id"].as_str() {
+                Some("0199-a") => ("Say hello", "Hello.\n\n".repeat(200)),
+                Some("0199-b") => ("Say goodbye", "Goodbye.\n\n".repeat(400)),
+                _ => panic!("an unknown session in {call}"),
+            };
             json!({"running": false, "entries": [
                 {
                     "type": "user",
                     "id": "e1",
                     "timestamp": "2026-12-28T10:00:00.000Z",
-                    "text": "Say hello",
+                    "text": prompt,
                 },
                 {
                     "type": "assistant",
                     "id": "e2",
                     "timestamp": "2026-12-28T10:00:01.000Z",
-                    "content": [{"type": "text", "text": "Hello.\n\n".repeat(200)}],
+                    "content": [{"type": "text", "text": answer}],
                 },
             ]})
         };
@@ -364,10 +395,14 @@ async fn answer_session_calls(mut host: HostSocket) {
     }
 }
 
-async fn assert_shows_the_session_at_its_end(driver: &WebDriver) -> WebDriverResult<()> {
-    let prompt = find(driver, "session-prompt").await?;
-    assert_eq!(prompt.text().await?, "Say hello");
-    assert_eq!(path(driver).await?, "/hosts/box_2/sessions/0199-a");
+async fn assert_shows_a_session_at_its_end(
+    driver: &WebDriver,
+    id: &str,
+    prompt: &'static str,
+) -> WebDriverResult<()> {
+    let prompts = driver.query(By::Testid("session-prompt"));
+    prompts.with_text(prompt).single().await?;
+    assert_eq!(path(driver).await?, format!("/hosts/box_2/sessions/{id}"));
 
     let answer = find(driver, "session-text").await?;
     let waiter = answer
