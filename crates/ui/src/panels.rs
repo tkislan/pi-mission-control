@@ -7,9 +7,9 @@ const DEFAULT_WIDTH_IN_PIXELS: f64 = 256.0;
 
 const SLIDE: &str = "max-md:transition-[translate,visibility] max-md:duration-300 max-md:motion-reduce:transition-none";
 
-/// Which side panels are open, as the query of a page's URL says it.
+/// Which side panels a page's URL opens or closes.
 ///
-/// `None` leaves it to the width of the screen.
+/// `None` leaves it to the width of the window.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Panels {
     pub left: Option<bool>,
@@ -23,7 +23,7 @@ impl Panels {
 }
 
 impl From<&str> for Panels {
-    /// Ignores every part of the query that isn't about a panel.
+    /// Ignores every part of the query that it doesn't know.
     fn from(query: &str) -> Self {
         let mut panels = Self::default();
         for part in query.split('&') {
@@ -78,12 +78,10 @@ struct Size {
 }
 
 impl Size {
-    /// Sets `width` to what the panel has on the screen, so that a drag doesn't start with a dead zone.
-    async fn measure(mut self) {
+    async fn adopt_rendered_width(mut self) {
         let Some(element) = self.element.cloned() else {
             return;
         };
-        // A hidden panel measures 0.
         if let Ok(rect) = element.get_client_rect().await
             && rect.width() > 0.0
         {
@@ -101,8 +99,9 @@ fn use_size() -> Size {
 
 /// Fills the window with two side panels and `children` between them.
 ///
-/// Each of the three parts brings its own header and scrolls by itself. On a phone, where only one
-/// side panel fits, `Workspace` removes the right one from the URL when both are open.
+/// Each of the three parts has to bring its own header and scroll by itself. In a window narrower
+/// than 768 pixels, where only one side panel fits, `Workspace` removes the right one from the URL
+/// when both are open.
 #[component]
 pub fn Workspace(panels: Panels, left: Element, right: Element, children: Element) -> Element {
     let left_size = use_size();
@@ -138,7 +137,7 @@ pub fn Workspace(panels: Panels, left: Element, right: Element, children: Elemen
                 div {
                     class: "absolute inset-0 md:hidden",
                     onresize: move |event| {
-                        // Browsers also report the size 0 of an element that isn't displayed.
+                        // It also runs, with the size 0, while the element isn't displayed.
                         if event.get_border_box_size().is_ok_and(|size| size.width > 0.0) {
                             let panels = Panels { right: None, ..panels };
                             navigator().replace(panels.url(&current_path()));
@@ -177,7 +176,6 @@ fn SidePanel(
         aside {
             "data-testid": "panel-{side.name()}",
             class: "flex flex-col border-base-300 bg-base-100 max-md:absolute max-md:inset-0 md:relative md:w-(--panel-width) md:min-w-56 {SLIDE} {place} {visibility}",
-            // The panel dragged last keeps its width while the other one can still give way.
             class: if last_dragged() == Some(side) { "shrink" } else { "shrink-9999" },
             style: "--panel-width: {width}px",
             onmounted: move |event| element.set(Some(event.data())),
@@ -197,7 +195,7 @@ fn ResizeHandle(
     let mut width = size.width;
     let mut drag_start = use_signal(|| None);
     let place = match side {
-        // Inside the panel, it would cover the list's scrollbar.
+        // At `right-0`, the handle would cover the list's scrollbar.
         Side::Left => "left-full",
         Side::Right => "left-0",
     };
@@ -205,12 +203,12 @@ fn ResizeHandle(
     rsx! {
         div {
             "data-testid": "panel-{side.name()}-resize",
-            class: "absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none select-none hover:bg-primary/40 max-md:hidden pointer-coarse:w-4 {place}",
+            class: "absolute inset-y-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/40 max-md:hidden pointer-coarse:w-4 {place}",
             // Covers the page, so that the handle gets every move of the mouse.
-            class: if drag_start().is_some() { "after:fixed after:inset-0" },
+            class: if drag_start().is_some() { "z-20 after:fixed after:inset-0" } else { "z-10" },
             onpointerdown: move |event| async move {
-                size.measure().await;
-                other_size.measure().await;
+                size.adopt_rendered_width().await;
+                other_size.adopt_rendered_width().await;
                 last_dragged.set(Some(side));
                 drag_start.set(Some((width(), event.client_coordinates().x)));
             },
@@ -218,7 +216,7 @@ fn ResizeHandle(
                 let Some((start_width, start_x)) = drag_start() else {
                     return;
                 };
-                // The button can be released outside the window, which the handle isn't told.
+                // No `pointerup` arrives for a button released outside the window.
                 if event.held_buttons().is_empty() {
                     drag_start.set(None);
                     return;
@@ -228,7 +226,7 @@ fn ResizeHandle(
                     Side::Left => start_width + moved,
                     Side::Right => start_width - moved,
                 };
-                // CSS ignores a negative width.
+                // A negative width is invalid, and the panel would get as wide as its content.
                 width.set(new_width.max(0.0));
             },
             onpointerup: move |_| drag_start.set(None),
@@ -237,7 +235,6 @@ fn ResizeHandle(
     }
 }
 
-/// The header of a side panel, with the button that hides the panel in the window's corner.
 #[component]
 pub(crate) fn SideHeader(side: Side, panels: Panels, children: Element) -> Element {
     let button = rsx! {
@@ -250,7 +247,6 @@ pub(crate) fn SideHeader(side: Side, panels: Panels, children: Element) -> Eleme
     }
 }
 
-/// The middle's header, with a button in each corner whose side panel is hidden.
 #[component]
 pub(crate) fn MiddleHeader(panels: Panels, children: Element) -> Element {
     header(

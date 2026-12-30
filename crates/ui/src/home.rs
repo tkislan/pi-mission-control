@@ -15,7 +15,8 @@ pub fn HomePage(panels: Panels) -> Element {
     }
 }
 
-/// The left side panel, with a [`HostCard`] for each host in `children`.
+/// What the left side panel shows: the user, and `children`, which are a [`HostCard`] for each host or
+/// a message.
 #[component]
 pub fn SessionList(panels: Panels, username: String, children: Element) -> Element {
     rsx! {
@@ -38,11 +39,6 @@ pub fn HostCard(
     name: String,
     sessions: Option<Result<Vec<SessionSummary>, &'static str>>,
 ) -> Element {
-    // On a phone, the list covers the session that a link opens.
-    let panels = Panels {
-        left: None,
-        ..panels
-    };
     let sessions = match sessions {
         None => Err("Loading…"),
         Some(Ok(sessions)) if sessions.is_empty() => Err("No sessions yet"),
@@ -65,7 +61,7 @@ pub fn HostCard(
                                 Link {
                                     "data-testid": "home-session",
                                     class: "flex min-h-11 items-center gap-2 px-3 py-2 hover:bg-base-200",
-                                    to: panels.url(&session_path(&name, &session.id)),
+                                    to: Panels { left: None, ..panels }.url(&session_path(&name, &session.id)),
                                     span { class: "min-w-0 flex-1 truncate", "{session.title}" }
                                     if session.running {
                                         span { class: "badge badge-soft badge-info", "Running" }

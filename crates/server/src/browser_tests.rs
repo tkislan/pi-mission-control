@@ -383,8 +383,6 @@ async fn is_only_the_end_visible(element: WebElement) -> WebDriverResult<bool> {
     element.handle().execute(script, arguments).await?.convert()
 }
 
-/// Reads until the value is the expected one, and panics with the caller's line if it never is.
-// `track_caller` has no effect on an `async fn`.
 #[track_caller]
 fn wait_for<T: Debug + PartialEq<E>, E: Debug>(
     read: impl AsyncFn() -> WebDriverResult<T>,
@@ -421,7 +419,6 @@ async fn width(driver: &WebDriver, id: &str) -> WebDriverResult<f64> {
     Ok(find(driver, id).await?.rect().await?.width)
 }
 
-/// How far each edge of an element is from the same edge of the window.
 async fn gaps_around(driver: &WebDriver, id: &str) -> WebDriverResult<[f64; 4]> {
     let script = "const { left, top, right, bottom } = arguments[0].getBoundingClientRect();
         return [left, top, innerWidth - right, innerHeight - bottom];";
@@ -429,15 +426,10 @@ async fn gaps_around(driver: &WebDriver, id: &str) -> WebDriverResult<[f64; 4]> 
     driver.execute(script, arguments).await?.convert()
 }
 
-/// Drags an element sideways to where `target` leads from its center.
-async fn drag(
-    driver: &WebDriver,
-    id: &str,
-    target: impl FnOnce(i64) -> i64,
-) -> WebDriverResult<()> {
+async fn drag(driver: &WebDriver, id: &str, end_x: impl FnOnce(i64) -> i64) -> WebDriverResult<()> {
     let handle = find(driver, id).await?;
     let (start_x, y) = handle.rect().await?.icenter();
-    let end_x = target(start_x);
+    let end_x = end_x(start_x);
     let drag = driver.action_chain().click_and_hold_element(&handle);
     let drag = drag.move_to(i64::midpoint(start_x, end_x), y);
     drag.move_to(end_x, y).release().perform().await

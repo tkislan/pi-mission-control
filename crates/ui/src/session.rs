@@ -57,39 +57,35 @@ pub fn SessionPage(
     }
 }
 
-/// The right side panel, with the git status of the open session's host.
+/// What the right side panel shows: the git status of the open session's host.
 ///
-/// `git_status` is `None` while no session is open, and a message if it can't be shown.
+/// `git_status` is `Ok(None)` without a git repository, and a message if there is no status to show.
 #[component]
 pub fn SessionDetails(
     panels: Panels,
-    git_status: Option<Result<Option<GitStatus>, &'static str>>,
+    git_status: Result<Option<GitStatus>, &'static str>,
 ) -> Element {
     rsx! {
         SideHeader { side: Side::Right, panels,
             h2 { class: "truncate font-bold", "Details" }
         }
         div { class: "flex-1 overflow-y-auto p-4 wrap-anywhere",
-            if let Some(git_status) = git_status {
-                p { "data-testid": "details-git-status",
-                    match git_status {
-                        Err(message) => rsx! {
-                            span { class: "opacity-70", "{message}" }
-                        },
-                        Ok(None) => rsx! { "No git repository" },
-                        Ok(Some(GitStatus::Unborn)) => rsx! { "No commit yet" },
-                        Ok(Some(GitStatus::Detached { commit })) => rsx! {
-                            "Detached at "
-                            {short_commit(&commit)}
-                        },
-                        Ok(Some(GitStatus::Branch { branch, commit })) => rsx! {
-                            "{branch} "
-                            {short_commit(&commit)}
-                        },
-                    }
+            p { "data-testid": "details-git-status",
+                match git_status {
+                    Err(message) => rsx! {
+                        span { class: "opacity-70", "{message}" }
+                    },
+                    Ok(None) => rsx! { "No git repository" },
+                    Ok(Some(GitStatus::Unborn)) => rsx! { "No commit yet" },
+                    Ok(Some(GitStatus::Detached { commit })) => rsx! {
+                        "Detached at "
+                        {short_commit(&commit)}
+                    },
+                    Ok(Some(GitStatus::Branch { branch, commit })) => rsx! {
+                        "{branch} "
+                        {short_commit(&commit)}
+                    },
                 }
-            } else {
-                p { class: "opacity-70", "Open a session to see its details" }
             }
         }
     }

@@ -40,7 +40,7 @@ const STORIES: &[Story] = &[
                 panels,
                 left: session_list(panels),
                 right: rsx! {
-                    SessionDetails { panels }
+                    SessionDetails { panels, git_status: Err("Open a session to see its details") }
                 },
                 HomePage { panels }
             }
@@ -93,7 +93,8 @@ fn sessions() -> Vec<SessionSummary> {
     serde_json::from_value(sessions).expect("the sessions have the protocol's format")
 }
 
-// Longer than every screen, because a part that fits on one screen is back at its top on the next.
+// Longer than every screen in the tests, because Chromium moves a transcript that fits on one back to
+// its top.
 fn transcript() -> SessionTranscript {
     let failed_search = "/bin/bash: line 1: rg: command not found\n\nCommand exited with code 127";
     let failed_edit = "Validation failed for tool \"edit\":\n  - edits.0.oldText: missing";

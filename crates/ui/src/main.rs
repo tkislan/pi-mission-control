@@ -125,7 +125,6 @@ fn WorkspaceLayout() -> Element {
     let (panels, open_host) = match use_route() {
         Route::Login => return rsx! {},
         Route::Home { panels } => {
-            // On a phone, the page would otherwise only ask to choose a session.
             let left = panels.left.or(Some(true));
             (Panels { left, ..panels }, None)
         }
@@ -138,13 +137,13 @@ fn WorkspaceLayout() -> Element {
         Some(Err(message)) => Err(*message),
         Some(Ok(hosts)) => Ok(hosts),
     };
-    let git_status = open_host.map(|name| {
-        hosts.and_then(|hosts| {
-            let host = hosts.iter().find(|host| host.name == name);
+    let git_status = open_host
+        .ok_or("Open a session to see its details")
+        .and_then(|name| {
+            let host = hosts?.iter().find(|host| host.name == name);
             host.map(|host| host.git_status.clone())
                 .ok_or("This host isn't connected.")
-        })
-    });
+        });
 
     rsx! {
         if let Some(Visitor::SignedIn(user)) = &*visitor.read() {
@@ -208,7 +207,8 @@ fn Session(host: ReadSignal<String>, id: ReadSignal<String>, panels: Panels) -> 
         let (host, id) = (host(), id());
         load_or_sign_out(visitor, api::transcript(&host, &id)).await
     });
-    // The browser's history can lead straight to another session, whose page reuses this component.
+    // Going from one session to another keeps this component, and `use_resource` keeps the old
+    // transcript until the new one arrives.
     let is_current = *transcript.state().read() == UseResourceState::Ready;
 
     rsx! {
