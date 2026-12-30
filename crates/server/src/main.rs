@@ -1,5 +1,6 @@
 mod api_key;
 mod app;
+mod bearer;
 #[cfg(test)]
 mod browser_tests;
 mod calls;
@@ -8,8 +9,10 @@ mod dev_host_tests;
 mod error;
 mod files;
 mod first_account;
+mod git;
 mod hosts;
 mod password;
+mod rest;
 mod schema;
 mod sessions;
 mod settings;
