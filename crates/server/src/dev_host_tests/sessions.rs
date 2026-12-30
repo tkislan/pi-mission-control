@@ -122,7 +122,7 @@ fn outline(entries: &Value) -> Vec<&str> {
     entries
         .map(|entry| match entry["type"].as_str().unwrap() {
             "user" => entry["text"].as_str().unwrap(),
-            other => other,
+            other => entry["error"].as_str().unwrap_or(other),
         })
         .collect()
 }
