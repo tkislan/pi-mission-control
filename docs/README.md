@@ -59,6 +59,7 @@ to it.
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md)
+- [0057: Read a branch's pull request when a client asks](adr/0057-read-a-branchs-pull-request.md)
 
 ## Before the first production deployment
 
