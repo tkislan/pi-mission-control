@@ -1,14 +1,16 @@
 mod api;
 mod route;
+mod session_list_container;
 
 use dioxus::prelude::*;
-use protocol::{Credentials, HostState, SignedIn};
+use protocol::{Credentials, SignedIn};
 use ui::{
-    HomePage, HostCard, LoginPage, OpenSession, Panels, SessionDetails, SessionList, SessionPage,
-    Styles, UrlState, Workspace,
+    HomePage, LoginPage, OpenSession, Panels, SessionDetails, SessionPage, Styles, UrlState,
+    Workspace,
 };
 
 use crate::route::Route;
+use crate::session_list_container::SessionListContainer;
 
 enum Visitor {
     SignedOut { error: Option<&'static str> },
@@ -129,72 +131,28 @@ fn WorkspaceLayout() -> Element {
         Route::Session { host, id, panels } => (Some(OpenSession { host, id }), panels),
     };
 
-    let answer = hosts.read();
-    let hosts = match &*answer {
-        None => Err("Loading…"),
-        Some(Err(message)) => Err(*message),
-        Some(Ok(hosts)) => Ok(hosts),
+    let git_status = match (&session, &*hosts.read()) {
+        (None, _) => Err("Open a session to see its details"),
+        (_, None) => Err("Loading…"),
+        (_, Some(Err(message))) => Err(*message),
+        (Some(session), Some(Ok(hosts))) => hosts
+            .iter()
+            .find(|host| host.name == session.host)
+            .map(|host| host.git_status.clone())
+            .ok_or("This host isn't connected."),
     };
-    let git_status = session
-        .as_ref()
-        .ok_or("Open a session to see its details")
-        .and_then(|session| {
-            let host = hosts?.iter().find(|host| host.name == session.host);
-            host.map(|host| host.git_status.clone())
-                .ok_or("This host isn't connected.")
-        });
 
     rsx! {
-        if let Some(Visitor::SignedIn(user)) = &*visitor.read() {
-            Workspace {
-                url_state: UrlState { session, panels },
-                left: rsx! {
-                    SessionList { username: user.username.clone(),
-                        match hosts {
-                            Err(message) => rsx! {
-                                p { class: "opacity-70", "{message}" }
-                            },
-                            Ok(hosts) if hosts.is_empty() => rsx! {
-                                p { class: "opacity-70", "No host has connected yet" }
-                            },
-                            Ok(hosts) => rsx! {
-                                for host in hosts {
-                                    match host.state {
-                                        HostState::Online => rsx! {
-                                            OnlineHost { key: "{host.name}", name: host.name.clone() }
-                                        },
-                                        HostState::Offline => rsx! {
-                                            HostCard {
-                                                key: "{host.name}",
-                                                name: host.name.clone(),
-                                                sessions: Err("Offline"),
-                                            }
-                                        },
-                                    }
-                                }
-                            },
-                        }
-                    }
-                },
-                right: rsx! {
-                    SessionDetails { git_status }
-                },
-                Outlet::<Route> {}
-            }
+        Workspace {
+            url_state: UrlState { session, panels },
+            left: rsx! {
+                SessionListContainer { hosts }
+            },
+            right: rsx! {
+                SessionDetails { git_status }
+            },
+            Outlet::<Route> {}
         }
-    }
-}
-
-#[component]
-fn OnlineHost(name: ReadSignal<String>) -> Element {
-    let visitor = use_context::<Signal<Option<Visitor>>>();
-    let sessions = use_resource(move || async move {
-        let name = name();
-        load_or_sign_out(visitor, api::sessions(&name)).await
-    });
-
-    rsx! {
-        HostCard { name: name(), sessions: sessions() }
     }
 }
 
