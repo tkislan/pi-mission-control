@@ -29,9 +29,10 @@ The buttons that show and hide a panel change this query. Each change is a step 
 button undoes it.
 
 The components read what the URL says, which is the open session and the panels, from a context that surrounds the
-three panels. They open and close a panel through it, and only its type, `UrlState`, writes a URL. They can't use the
-router for this, although it knows the URL too: its `Route` type belongs to the app, and the gallery of
-[0042](0042-test-the-web-ui-in-a-browser.md) has a router of its own.
+three panels. They open and close a panel through it, and its type, `UrlState`, writes the URLs of their buttons and
+links. The router knows the URL too, but its `Route` type belongs to the app, and the gallery of
+[0042](0042-test-the-web-ui-in-a-browser.md) has a router of its own. The components would have to take its URL apart
+as text.
 
 From 768 pixels, the panels are next to each other, and dragging the inner edge of a side panel with the mouse or a
 finger changes its width. A side panel starts with 256 pixels and never has less than 224. The middle never has less

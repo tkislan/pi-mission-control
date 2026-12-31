@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use crate::session_path;
 
-/// The part of the web UI's state that its URL keeps, which it is displayed as.
+/// What the web UI's URL says. `Display` writes that URL.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UrlState {
     /// `None` at `/`.
@@ -21,7 +21,7 @@ pub struct OpenSession {
 
 /// Which side panels a page's URL opens or closes.
 ///
-/// `None` leaves it to the width of the window.
+/// `None` leaves it to the width of the window, except that the left one is open at `/`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Panels {
     pub left: Option<bool>,

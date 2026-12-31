@@ -91,7 +91,10 @@ fn use_size() -> Size {
 ///
 /// Each of the three parts has to bring its own header and scroll by itself. In a window narrower
 /// than 768 pixels, where only one side panel fits, `Workspace` removes the right one from the URL
-/// when both are open. The components in the three parts read `url` from a context.
+/// when both are open.
+///
+/// This crate's components for the three parts read `url` from a context, and panic outside a
+/// `Workspace`.
 #[component]
 pub fn Workspace(
     url: ReadSignal<UrlState>,
