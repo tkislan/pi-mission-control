@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use protocol::{GitStatus, SessionSummary, SessionTranscript};
 use serde_json::{Value, json};
 use ui::{
-    HomePage, HostCard, LoginPage, Panels, SessionDetails, SessionList, SessionPage, Styles,
-    Workspace,
+    HomePage, HostCard, LoginPage, OpenSession, Panels, SessionDetails, SessionList, SessionPage,
+    Styles, UrlState, Workspace,
 };
 
 type Story = (&'static str, fn() -> Element);
@@ -31,18 +31,14 @@ const STORIES: &[Story] = &[
         }
     }),
     ("home-page", || {
-        let panels = Panels {
-            left: Some(true),
-            right: None,
-        };
         rsx! {
             Workspace {
-                panels,
-                left: session_list(panels),
+                url: UrlState::default(),
+                left: session_list(),
                 right: rsx! {
-                    SessionDetails { panels, git_status: Err("Open a session to see its details") }
+                    SessionDetails { git_status: Err("Open a session to see its details") }
                 },
-                HomePage { panels }
+                HomePage {}
             }
         }
     }),
@@ -58,11 +54,11 @@ const STORIES: &[Story] = &[
 const PROMPT: &str =
     "The login page keeps showing the old error while I type a new password. Can you fix that?";
 
-fn session_list(panels: Panels) -> Element {
+fn session_list() -> Element {
     rsx! {
-        SessionList { panels, username: "someone",
-            HostCard { panels, name: "build-box", sessions: Ok(sessions()) }
-            HostCard { panels, name: "laptop", sessions: Err("Offline") }
+        SessionList { username: "someone",
+            HostCard { name: "build-box", sessions: Ok(sessions()) }
+            HostCard { name: "laptop", sessions: Err("Offline") }
         }
     }
 }
@@ -72,15 +68,19 @@ fn session_page(panels: Panels) -> Element {
         branch: "clear-login-error".to_owned(),
         commit: "3f9c2d17b0e84a65c1d2f7a9e6b3840512cd7fe8".to_owned(),
     };
+    let session = OpenSession {
+        host: "build-box".to_owned(),
+        id: "a".to_owned(),
+    };
 
     rsx! {
         Workspace {
-            panels,
-            left: session_list(panels),
+            url: UrlState { session: Some(session), panels },
+            left: session_list(),
             right: rsx! {
-                SessionDetails { panels, git_status: Ok(Some(git_status)) }
+                SessionDetails { git_status: Ok(Some(git_status)) }
             },
-            SessionPage { panels, host: "build-box", transcript: Ok(transcript()) }
+            SessionPage { host: "build-box", transcript: Ok(transcript()) }
         }
     }
 }

@@ -14,5 +14,5 @@ fn a_query_keeps_a_closed_list_and_loses_what_is_not_about_a_panel() {
 
 #[test]
 fn a_link_has_no_question_mark_when_nothing_follows_it() {
-    assert_eq!(Panels::default().url("/a"), "/a");
+    assert_eq!(UrlState::default().to_string(), "/");
 }

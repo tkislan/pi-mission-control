@@ -6,6 +6,7 @@ mod markdown;
 mod panels;
 mod session;
 mod transcript;
+mod url_state;
 
 use dioxus::prelude::*;
 
@@ -14,9 +15,11 @@ pub use home::{HomePage, HostCard, SessionList};
 #[doc(inline)]
 pub use login::LoginPage;
 #[doc(inline)]
-pub use panels::{Panels, Workspace};
+pub use panels::Workspace;
 #[doc(inline)]
 pub use session::{SessionDetails, SessionPage};
+#[doc(inline)]
+pub use url_state::{OpenSession, Panels, UrlState};
 
 /// The path of a host's sessions in the server's API, without `/api`.
 #[must_use]

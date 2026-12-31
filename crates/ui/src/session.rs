@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use protocol::{GitStatus, SessionTranscript, TranscriptEntry};
 
-use crate::Panels;
 use crate::panels::{MiddleHeader, Side, SideHeader};
 use crate::transcript::transcript_view;
 
@@ -10,7 +9,6 @@ use crate::transcript::transcript_view;
 /// `transcript` is `None` while it is loading, and a message if it can't be shown.
 #[component]
 pub fn SessionPage(
-    panels: Panels,
     host: String,
     transcript: Option<Result<SessionTranscript, &'static str>>,
 ) -> Element {
@@ -22,7 +20,7 @@ pub fn SessionPage(
 
     rsx! {
         div { "data-testid": "session-page", class: "flex min-h-0 flex-1 flex-col",
-            MiddleHeader { panels,
+            MiddleHeader {
                 div { class: "min-w-0 flex-1",
                     h1 { class: "truncate font-bold", "{title}" }
                     p { class: "truncate text-sm opacity-70", "{host}" }
@@ -61,12 +59,9 @@ pub fn SessionPage(
 ///
 /// `git_status` is `Ok(None)` without a git repository, and a message if there is no status to show.
 #[component]
-pub fn SessionDetails(
-    panels: Panels,
-    git_status: Result<Option<GitStatus>, &'static str>,
-) -> Element {
+pub fn SessionDetails(git_status: Result<Option<GitStatus>, &'static str>) -> Element {
     rsx! {
-        SideHeader { side: Side::Right, panels,
+        SideHeader { side: Side::Right,
             h2 { class: "truncate font-bold", "Details" }
         }
         div { class: "flex-1 overflow-y-auto p-4 wrap-anywhere",

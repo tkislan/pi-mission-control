@@ -4,7 +4,8 @@ mod route;
 use dioxus::prelude::*;
 use protocol::{Credentials, HostState, SignedIn};
 use ui::{
-    HostCard, LoginPage, Panels, SessionDetails, SessionList, SessionPage, Styles, Workspace,
+    HomePage, HostCard, LoginPage, OpenSession, Panels, SessionDetails, SessionList, SessionPage,
+    Styles, UrlState, Workspace,
 };
 
 use crate::route::Route;
@@ -122,13 +123,10 @@ async fn load_or_sign_out<T>(
 fn WorkspaceLayout() -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let hosts = use_resource(move || load_or_sign_out(visitor, api::hosts()));
-    let (panels, open_host) = match use_route() {
+    let (session, panels) = match use_route() {
         Route::Login => return rsx! {},
-        Route::Home { panels } => {
-            let left = panels.left.or(Some(true));
-            (Panels { left, ..panels }, None)
-        }
-        Route::Session { host, panels, .. } => (panels, Some(host)),
+        Route::Home { panels } => (None, panels),
+        Route::Session { host, id, panels } => (Some(OpenSession { host, id }), panels),
     };
 
     let answer = hosts.read();
@@ -137,10 +135,11 @@ fn WorkspaceLayout() -> Element {
         Some(Err(message)) => Err(*message),
         Some(Ok(hosts)) => Ok(hosts),
     };
-    let git_status = open_host
+    let git_status = session
+        .as_ref()
         .ok_or("Open a session to see its details")
-        .and_then(|name| {
-            let host = hosts?.iter().find(|host| host.name == name);
+        .and_then(|session| {
+            let host = hosts?.iter().find(|host| host.name == session.host);
             host.map(|host| host.git_status.clone())
                 .ok_or("This host isn't connected.")
         });
@@ -148,9 +147,9 @@ fn WorkspaceLayout() -> Element {
     rsx! {
         if let Some(Visitor::SignedIn(user)) = &*visitor.read() {
             Workspace {
-                panels,
+                url: UrlState { session, panels },
                 left: rsx! {
-                    SessionList { panels, username: user.username.clone(),
+                    SessionList { username: user.username.clone(),
                         match hosts {
                             Err(message) => rsx! {
                                 p { class: "opacity-70", "{message}" }
@@ -162,12 +161,11 @@ fn WorkspaceLayout() -> Element {
                                 for host in hosts {
                                     match host.state {
                                         HostState::Online => rsx! {
-                                            OnlineHost { key: "{host.name}", panels, name: host.name.clone() }
+                                            OnlineHost { key: "{host.name}", name: host.name.clone() }
                                         },
                                         HostState::Offline => rsx! {
                                             HostCard {
                                                 key: "{host.name}",
-                                                panels,
                                                 name: host.name.clone(),
                                                 sessions: Err("Offline"),
                                             }
@@ -179,7 +177,7 @@ fn WorkspaceLayout() -> Element {
                     }
                 },
                 right: rsx! {
-                    SessionDetails { panels, git_status }
+                    SessionDetails { git_status }
                 },
                 Outlet::<Route> {}
             }
@@ -188,7 +186,7 @@ fn WorkspaceLayout() -> Element {
 }
 
 #[component]
-fn OnlineHost(panels: Panels, name: ReadSignal<String>) -> Element {
+fn OnlineHost(name: ReadSignal<String>) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let sessions = use_resource(move || async move {
         let name = name();
@@ -196,7 +194,14 @@ fn OnlineHost(panels: Panels, name: ReadSignal<String>) -> Element {
     });
 
     rsx! {
-        HostCard { panels, name: name(), sessions: sessions() }
+        HostCard { name: name(), sessions: sessions() }
+    }
+}
+
+#[component]
+fn Home(panels: Panels) -> Element {
+    rsx! {
+        HomePage {}
     }
 }
 
@@ -212,6 +217,6 @@ fn Session(host: ReadSignal<String>, id: ReadSignal<String>, panels: Panels) -> 
     let is_current = *transcript.state().read() == UseResourceState::Ready;
 
     rsx! {
-        SessionPage { panels, host: host(), transcript: transcript().filter(|_| is_current) }
+        SessionPage { host: host(), transcript: transcript().filter(|_| is_current) }
     }
 }

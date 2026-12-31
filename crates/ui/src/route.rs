@@ -4,9 +4,9 @@
 )]
 
 use dioxus::prelude::*;
-use ui::{HomePage, Panels};
+use ui::Panels;
 
-use crate::{Login, RequireSignIn, Session, WorkspaceLayout};
+use crate::{Home, Login, RequireSignIn, Session, WorkspaceLayout};
 
 #[derive(Clone, PartialEq, Routable)]
 pub enum Route {
@@ -15,7 +15,7 @@ pub enum Route {
     #[layout(RequireSignIn)]
     #[layout(WorkspaceLayout)]
     #[redirect("/:.._segments", |_segments: Vec<String>| Route::Home { panels: Panels::default() })]
-    #[route("/?:..panels", HomePage)]
+    #[route("/?:..panels")]
     Home { panels: Panels },
     #[route("/hosts/:host/sessions/:id?:..panels")]
     Session {

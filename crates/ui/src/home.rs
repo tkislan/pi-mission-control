@@ -2,14 +2,14 @@ use dioxus::prelude::*;
 use protocol::SessionSummary;
 
 use crate::panels::{MiddleHeader, Side, SideHeader};
-use crate::{Panels, session_path};
+use crate::url_state::use_url_state;
 
 /// What the middle of the workspace shows while no session is open.
 #[component]
-pub fn HomePage(panels: Panels) -> Element {
+pub fn HomePage() -> Element {
     rsx! {
         div { "data-testid": "home-page", class: "flex min-h-0 flex-1 flex-col",
-            MiddleHeader { panels }
+            MiddleHeader {}
             main { class: "flex flex-1 items-center justify-center p-4 opacity-70", "Choose a session" }
         }
     }
@@ -18,9 +18,9 @@ pub fn HomePage(panels: Panels) -> Element {
 /// What the left side panel shows: the user, and `children`, which are a [`HostCard`] for each host or
 /// a message.
 #[component]
-pub fn SessionList(panels: Panels, username: String, children: Element) -> Element {
+pub fn SessionList(username: String, children: Element) -> Element {
     rsx! {
-        SideHeader { side: Side::Left, panels,
+        SideHeader { side: Side::Left,
             div { class: "min-w-0",
                 h1 { class: "truncate font-bold", "Pi Mission Control" }
                 p { "data-testid": "home-username", class: "truncate text-sm opacity-70", "{username}" }
@@ -35,10 +35,10 @@ pub fn SessionList(panels: Panels, username: String, children: Element) -> Eleme
 /// `sessions` is `None` while they are loading, and a message if they can't be shown.
 #[component]
 pub fn HostCard(
-    panels: Panels,
     name: String,
     sessions: Option<Result<Vec<SessionSummary>, &'static str>>,
 ) -> Element {
+    let url = use_url_state();
     let sessions = match sessions {
         None => Err("Loading…"),
         Some(Ok(sessions)) if sessions.is_empty() => Err("No sessions yet"),
@@ -61,7 +61,7 @@ pub fn HostCard(
                                 Link {
                                     "data-testid": "home-session",
                                     class: "flex min-h-11 items-center gap-2 px-3 py-2 hover:bg-base-200",
-                                    to: Panels { left: None, ..panels }.url(&session_path(&name, &session.id)),
+                                    to: url.read().session_url(name.clone(), session.id.clone()),
                                     span { class: "min-w-0 flex-1 truncate", "{session.title}" }
                                     if session.running {
                                         span { class: "badge badge-soft badge-info", "Running" }

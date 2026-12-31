@@ -1,64 +1,13 @@
-use std::fmt::{self, Display, Formatter};
 use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use crate::UrlState;
+use crate::url_state::use_url_state;
+
 const DEFAULT_WIDTH_IN_PIXELS: f64 = 256.0;
 
 const SLIDE: &str = "max-md:transition-[translate,visibility] max-md:duration-300 max-md:motion-reduce:transition-none";
-
-/// Which side panels a page's URL opens or closes.
-///
-/// `None` leaves it to the width of the window.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Panels {
-    pub left: Option<bool>,
-    pub right: Option<bool>,
-}
-
-impl Panels {
-    pub(crate) fn url(self, path: &str) -> String {
-        // With a bare `?`, the router doesn't see that a link leads to the page that is open.
-        if self == Self::default() {
-            return path.to_owned();
-        }
-        format!("{path}?{self}")
-    }
-}
-
-impl From<&str> for Panels {
-    /// Ignores every part of the query that it doesn't know.
-    fn from(query: &str) -> Self {
-        let mut panels = Self::default();
-        for part in query.split('&') {
-            match part {
-                "left=open" => panels.left = Some(true),
-                "left=closed" => panels.left = Some(false),
-                "right=open" => panels.right = Some(true),
-                "right=closed" => panels.right = Some(false),
-                _ => {}
-            }
-        }
-        panels
-    }
-}
-
-impl Display for Panels {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        let left = self
-            .left
-            .map(|is_open| if is_open { "left=open" } else { "left=closed" });
-        let right = self.right.map(|is_open| {
-            if is_open {
-                "right=open"
-            } else {
-                "right=closed"
-            }
-        });
-        let parts: Vec<_> = left.into_iter().chain(right).collect();
-        f.write_str(&parts.join("&"))
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Side {
@@ -72,6 +21,43 @@ impl Side {
             Self::Left => "left",
             Self::Right => "right",
         }
+    }
+}
+
+/// Reads, opens, and closes the side panels, whose state is in the URL.
+#[derive(Clone, Copy)]
+pub(crate) struct PanelState(ReadSignal<UrlState>);
+
+pub(crate) fn use_panels() -> PanelState {
+    PanelState(use_url_state())
+}
+
+impl PanelState {
+    /// `None` leaves it to the width of the window. At `/`, the list is open unless the URL closes it.
+    pub fn is_open(self, side: Side) -> Option<bool> {
+        let url = self.0.read();
+        match side {
+            Side::Left if url.session.is_none() => url.panels.left.or(Some(true)),
+            Side::Left => url.panels.left,
+            Side::Right => url.panels.right,
+        }
+    }
+
+    pub fn open(self, side: Side) {
+        navigator().push(self.url_with(side, Some(true)));
+    }
+
+    pub fn close(self, side: Side) {
+        navigator().push(self.url_with(side, Some(false)));
+    }
+
+    fn url_with(self, side: Side, is_open: Option<bool>) -> String {
+        let mut url = self.0.cloned();
+        match side {
+            Side::Left => url.panels.left = is_open,
+            Side::Right => url.panels.right = is_open,
+        }
+        url.to_string()
     }
 }
 
@@ -105,19 +91,26 @@ fn use_size() -> Size {
 ///
 /// Each of the three parts has to bring its own header and scroll by itself. In a window narrower
 /// than 768 pixels, where only one side panel fits, `Workspace` removes the right one from the URL
-/// when both are open.
+/// when both are open. The components in the three parts read `url` from a context.
 #[component]
-pub fn Workspace(panels: Panels, left: Element, right: Element, children: Element) -> Element {
+pub fn Workspace(
+    url: ReadSignal<UrlState>,
+    left: Element,
+    right: Element,
+    children: Element,
+) -> Element {
+    use_context_provider(|| url);
+    let panels = PanelState(url);
+    let is_left_open = panels.is_open(Side::Left) == Some(true);
+    let is_right_open = panels.is_open(Side::Right) == Some(true);
     let left_size = use_size();
     let right_size = use_size();
     let last_dragged = use_signal(|| None);
-    let is_covered = panels.left == Some(true) || panels.right == Some(true);
 
     rsx! {
         div { class: "relative flex h-dvh overflow-clip",
             SidePanel {
                 side: Side::Left,
-                is_open: panels.left,
                 size: left_size,
                 other_size: right_size,
                 last_dragged,
@@ -126,25 +119,23 @@ pub fn Workspace(panels: Panels, left: Element, right: Element, children: Elemen
             div {
                 "data-testid": "panel-middle",
                 class: "flex min-w-0 flex-1 flex-col md:min-w-80 {SLIDE}",
-                class: if is_covered { "max-md:invisible" },
+                class: if is_left_open || is_right_open { "max-md:invisible" },
                 {children}
             }
             SidePanel {
                 side: Side::Right,
-                is_open: panels.right,
                 size: right_size,
                 other_size: left_size,
                 last_dragged,
                 {right}
             }
-            if panels.left == Some(true) && panels.right == Some(true) {
+            if is_left_open && is_right_open {
                 div {
                     class: "absolute inset-0 md:hidden",
                     onresize: move |event| {
                         // It also runs, with the size 0, while the element isn't displayed.
                         if event.get_border_box_size().is_ok_and(|size| size.width > 0.0) {
-                            let panels = Panels { right: None, ..panels };
-                            navigator().replace(panels.url(&current_path()));
+                            navigator().replace(panels.url_with(Side::Right, None));
                         }
                     },
                 }
@@ -156,7 +147,6 @@ pub fn Workspace(panels: Panels, left: Element, right: Element, children: Elemen
 #[component]
 fn SidePanel(
     side: Side,
-    is_open: Option<bool>,
     size: Size,
     other_size: Size,
     last_dragged: Signal<Option<Side>>,
@@ -168,7 +158,7 @@ fn SidePanel(
         Side::Left => "max-md:z-10 md:border-r",
         Side::Right => "md:border-l",
     };
-    let visibility = match (side, is_open) {
+    let visibility = match (side, use_panels().is_open(side)) {
         (_, Some(true)) => "",
         (Side::Left, Some(false)) => "max-md:invisible max-md:-translate-x-full md:hidden",
         (Side::Left, None) => "max-md:invisible max-md:-translate-x-full",
@@ -252,9 +242,9 @@ fn ResizeHandle(
 }
 
 #[component]
-pub(crate) fn SideHeader(side: Side, panels: Panels, children: Element) -> Element {
+pub(crate) fn SideHeader(side: Side, children: Element) -> Element {
     let button = rsx! {
-        PanelButton { side, panels, opens: false }
+        PanelButton { side, opens: false }
     };
 
     match side {
@@ -264,14 +254,14 @@ pub(crate) fn SideHeader(side: Side, panels: Panels, children: Element) -> Eleme
 }
 
 #[component]
-pub(crate) fn MiddleHeader(panels: Panels, children: Element) -> Element {
+pub(crate) fn MiddleHeader(children: Element) -> Element {
     header(
         rsx! {
-            PanelButton { side: Side::Left, panels, opens: true }
+            PanelButton { side: Side::Left, opens: true }
         },
         children,
         rsx! {
-            PanelButton { side: Side::Right, panels, opens: true }
+            PanelButton { side: Side::Right, opens: true }
         },
     )
 }
@@ -287,13 +277,8 @@ fn header(left_button: Element, content: Element, right_button: Element) -> Elem
 }
 
 #[component]
-fn PanelButton(side: Side, panels: Panels, opens: bool) -> Element {
-    let mut target = panels;
-    let panel = match side {
-        Side::Left => &mut target.left,
-        Side::Right => &mut target.right,
-    };
-    let is_open = panel.replace(opens);
+fn PanelButton(side: Side, opens: bool) -> Element {
+    let panels = use_panels();
     let (test_id, label) = match (side, opens) {
         (Side::Left, false) => ("panel-left-hide", "Hide sessions"),
         (Side::Left, true) => ("panel-left-show", "Show sessions"),
@@ -304,7 +289,7 @@ fn PanelButton(side: Side, panels: Panels, opens: bool) -> Element {
         Side::Left => "3",
         Side::Right => "15",
     };
-    let visibility = match (opens, is_open, side) {
+    let visibility = match (opens, panels.is_open(side), side) {
         (false, ..) | (true, Some(false), _) => "",
         (true, Some(true), _) => "hidden",
         (true, None, Side::Left) => "md:hidden",
@@ -312,11 +297,11 @@ fn PanelButton(side: Side, panels: Panels, opens: bool) -> Element {
     };
 
     rsx! {
-        Link {
+        button {
             "data-testid": test_id,
             class: "btn btn-square btn-ghost {visibility}",
             "aria-label": label,
-            to: target.url(&current_path()),
+            onclick: move |_| if opens { panels.open(side) } else { panels.close(side) },
             svg {
                 "aria-hidden": "true",
                 class: "size-5",
@@ -330,13 +315,3 @@ fn PanelButton(side: Side, panels: Panels, opens: bool) -> Element {
         }
     }
 }
-
-fn current_path() -> String {
-    let mut url = router().full_route_string();
-    url.truncate(url.find(['?', '#']).unwrap_or(url.len()));
-    url
-}
-
-#[cfg(test)]
-#[path = "panels_tests.rs"]
-mod tests;
