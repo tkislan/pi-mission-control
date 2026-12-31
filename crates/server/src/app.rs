@@ -106,7 +106,7 @@ pub fn router(app: App) -> Router {
         .route("/api/hosts/{name}/file", file)
         .nest("/api/hosts/{name}/git", git_routes)
         .route(
-            "/api/hosts/{name}/pull-request",
+            "/api/hosts/{name}/github/pull-request",
             get(github::read_pull_request),
         )
         .route(

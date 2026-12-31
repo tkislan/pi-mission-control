@@ -16,10 +16,10 @@ no call for it.
 
 ## Decision
 
-`GET /api/hosts/{name}/pull-request` makes the call `readPullRequest`. It answers 200 with the pull request of the
-checkout's current branch: its number, URL, state, size and review decision. It is found by the branch's name, so it can
-be from an earlier branch with that name. The `directory` in the query can name any checkout that the host's user can
-reach, as with git actions (0052).
+`GET /api/hosts/{name}/github/pull-request` makes the call `readPullRequest`. It answers 200 with the pull request of
+the checkout's current branch: its number, URL, state, size and review decision. It is found by the branch's name, so it
+can be from an earlier branch with that name. The `directory` in the query can name any checkout that the host's user
+can reach, as with git actions (0052).
 
 The host looks up a pull request only when a client asks. Neither the app nor the host stores the answer, or repeats the
 lookup by itself.

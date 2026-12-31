@@ -25,7 +25,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
     let mut host = server.registered_host().await;
 
     for (id, result) in [(1, pull_request()), (2, Value::Null)] {
-        let request = server.request(Method::GET, "build-box/pull-request?directory=a%20b");
+        let request = server.request(Method::GET, "build-box/github/pull-request?directory=a%20b");
         let pending = start_request(request);
         assert_eq!(
             receive_call(&mut host).await,
@@ -51,7 +51,7 @@ async fn answers_502_to_a_pull_request_without_a_review() {
     let mut result = pull_request();
     result.as_object_mut().unwrap().remove("review");
 
-    let request = server.request(Method::GET, "build-box/pull-request?directory=.");
+    let request = server.request(Method::GET, "build-box/github/pull-request?directory=.");
     let pending = start_request(request);
     let call = receive_call(&mut host).await;
     send_result(&mut host, id_of(&call), &result).await;
@@ -66,7 +66,7 @@ async fn answers_502_to_a_pull_request_without_a_review() {
 async fn answers_401_to_a_request_with_an_api_key() {
     let server = TestServer::start(LONG_SILENCE).await;
     let address = server.address;
-    let url = format!("http://{address}/api/hosts/build-box/pull-request?directory=.");
+    let url = format!("http://{address}/api/hosts/build-box/github/pull-request?directory=.");
     let request = reqwest::Client::new().get(url).bearer_auth(KEY);
 
     let status = response(start_request(request)).await.status();
