@@ -152,3 +152,13 @@ Development needs no environment variables: a debug build has a value for each s
   [extensions](https://pi.dev/docs/latest/extensions)) for the version in use instead of relying
   on memory. The npm package is `@earendil-works/pi-coding-agent`; older material uses its
   former name, `@mariozechner/pi-coding-agent`.
+
+## Cases to leave alone
+
+Don't write code or tests for these cases, and don't report them in a review of code or a plan:
+
+- **serde accepts more forms from a host than the schema does**: an array in place of an object, or
+  `{"open": null}` in place of `"open"`. The host is our own program, and its types come from the
+  schema. This is only about messages from a host: a REST body still goes through `parse_object`.
+- **An app and a host of different versions**, such as a host that doesn't know a call yet. This
+  holds until the first release.
