@@ -20,7 +20,9 @@ down what it saw.
 - **The current position isn't saved.** After going back to an earlier entry and closing Pi, the reopened session
   continued from its last entry.
 - **Two processes can have one session open.** Both append to the same file, and neither sees the other's entries
-  until it reopens the session.
+  until it reopens the session. A new entry follows the last one that its process knows. After both have written, the
+  reopened session therefore has only the branch of the last writer (tried with two `SessionManager`s of Pi 1.12.0 on
+  2026-12-30).
 - **A chosen session ID repeats.** `--session-id main` gave the same ID in two directories, after deleting the
   session, and on every run with `--no-session`. The start time in the header differed each time, and stayed the
   same when a session was continued.

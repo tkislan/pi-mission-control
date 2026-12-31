@@ -38,6 +38,7 @@ pub async fn assert_screenshots(
     for (screen, width, height, mobile) in [
         ("iphone-16", 393, 852, true),
         ("ipad-11", 820, 1180, true),
+        ("ipad-11-landscape", 1180, 820, true),
         ("macbook-air-13", 1470, 956, false),
     ] {
         driver

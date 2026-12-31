@@ -2,14 +2,14 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::{Extension, Json};
 use protocol::{
-    JsonRpcVersion, ServerRequest, SessionList, SessionParams, SessionTranscript,
+    JsonRpcVersion, SendPromptParams, ServerRequest, SessionList, SessionParams, SessionTranscript,
     StartSessionParams, StartedSession,
 };
 use serde_json::value::RawValue;
 
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
-use crate::rest::parse_object;
+use crate::rest::{no_content, parse_object};
 use crate::token::Claims;
 
 /// Half of axum's body limit, above which axum stops reading and the client can miss the 413.
@@ -21,10 +21,7 @@ pub async fn start(
     Path(name): Path<String>,
     Json(body): Json<Box<RawValue>>,
 ) -> Result<(StatusCode, Json<StartedSession>), Error> {
-    let params: StartSessionParams = parse_object(&body)?;
-    if params.prompt.len() > MAX_PROMPT_BYTES {
-        return Err(Error::PromptTooLarge);
-    }
+    let params = parse_prompt(&body)?;
     let call = connected_hosts.next_call(user_id, &name)?;
     let request = |id| ServerRequest::StartSession {
         jsonrpc: JsonRpcVersion::V2,
@@ -36,6 +33,25 @@ pub async fn start(
         return Err(Error::WrongResult);
     };
     Ok((StatusCode::CREATED, Json(session)))
+}
+
+pub async fn send_prompt(
+    Extension(Claims { user_id, .. }): Extension<Claims>,
+    State(connected_hosts): State<ConnectedHosts>,
+    Path((name, session_id)): Path<(String, String)>,
+    Json(body): Json<Box<RawValue>>,
+) -> Result<StatusCode, Error> {
+    let StartSessionParams { prompt } = parse_prompt(&body)?;
+    let call = connected_hosts.next_call(user_id, &name)?;
+    let request = |id| ServerRequest::SendPrompt {
+        jsonrpc: JsonRpcVersion::V2,
+        id,
+        params: SendPromptParams {
+            id: session_id,
+            prompt,
+        },
+    };
+    no_content(&call.make(request).await?)
 }
 
 pub async fn list(
@@ -71,6 +87,14 @@ pub async fn read(
         return Err(Error::WrongResult);
     };
     Ok(Json(transcript))
+}
+
+fn parse_prompt(body: &RawValue) -> Result<StartSessionParams, Error> {
+    let params: StartSessionParams = parse_object(body)?;
+    if params.prompt.len() > MAX_PROMPT_BYTES {
+        return Err(Error::PromptTooLarge);
+    }
+    Ok(params)
 }
 
 #[cfg(test)]

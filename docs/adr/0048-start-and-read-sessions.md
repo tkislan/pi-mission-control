@@ -1,6 +1,6 @@
 # 0048: Start a session with a prompt, and read it whole
 
-- Status: Accepted, the access with an API key superseded by [0049](0049-sign-in-with-a-jwt.md)
+- Status: Accepted, the access with an API key superseded by [0049](0049-sign-in-with-a-jwt.md), and only reading sessions started in a terminal by [0056](0056-send-prompts-to-existing-sessions.md)
 - Date: 2026-12-26
 
 ## Context

@@ -1,6 +1,9 @@
+use std::fmt::Debug;
 use std::net::Ipv4Addr;
+use std::panic::Location;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::http::StatusCode;
@@ -15,8 +18,8 @@ use tokio_tungstenite::tungstenite::Message;
 use tower_http::services::{ServeDir, ServeFile};
 
 use crate::test_server::{
-    HostSocket, KEY, LONG_SILENCE, PASSWORD, TestServer, USERNAME, WAIT_LIMIT, id_of, send_result,
-    wait_until_registered,
+    HostSocket, KEY, LONG_SILENCE, PASSWORD, TestServer, USERNAME, WAIT_LIMIT, assert_nothing_sent,
+    id_of, send_json, send_result, wait_until_registered,
 };
 
 async fn serve_web_ui(extend: impl FnOnce(Router) -> Router) -> (TestServer, String) {
@@ -52,12 +55,26 @@ async fn open_browser(origin: &str) -> WebDriverResult<WebDriver> {
     WebDriver::new("http://127.0.0.1:4444", capabilities).await
 }
 
+async fn set_window_width(driver: &WebDriver, width: u32) -> WebDriverResult<()> {
+    driver.set_window_rect(0, 0, width, 900).await?;
+    let page_width = async || {
+        let result = driver.execute("return innerWidth;", vec![]).await?;
+        result.convert::<u32>()
+    };
+    wait_for(page_width, width).await
+}
+
 async fn find(driver: &WebDriver, id: &str) -> WebDriverResult<WebElement> {
     driver.query(By::Testid(id)).single().await
 }
 
 async fn path(driver: &WebDriver) -> WebDriverResult<String> {
     Ok(driver.current_url().await?.path().to_owned())
+}
+
+async fn query(driver: &WebDriver) -> WebDriverResult<String> {
+    let url = driver.current_url().await?;
+    Ok(url.query().unwrap_or_default().to_owned())
 }
 
 async fn sign_in(driver: &WebDriver, password: &str) -> WebDriverResult<()> {
@@ -167,32 +184,151 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
     wait_until_registered(&mut silent_host).await;
     let mut host = server.connect_host(KEY, "box_2", "box-2").await;
     wait_until_registered(&mut host).await;
+    let git_status = json!({
+        "jsonrpc": "2.0",
+        "method": "gitStatus",
+        "params": {"status": {
+            "head": "branch",
+            "branch": "say-hello",
+            "commit": "0123456789abcdef0123456789abcdef01234567",
+        }},
+    });
+    send_json(&mut host, &git_status).await;
+    assert_nothing_sent(&mut host).await;
     let answers = tokio::spawn(answer_session_calls(host));
 
     let result = run_browser_test(open_browser(origin), |driver| async move {
+        set_window_width(&driver, 1470).await?;
         driver.goto(origin).await?;
         sign_in(&driver, PASSWORD).await?;
-        let session = find(&driver, "home-session").await?;
+        find(&driver, "home-page").await?;
+        let both_open = format!("{origin}/?left=open&right=open");
+        driver.goto(both_open).await?;
+        let details = find(&driver, "details-git-status").await?;
+        assert_eq!(details.text().await?, "Open a session to see its details");
+        let session_links = driver
+            .query(By::Testid("home-session"))
+            .all_from_selector_required()
+            .await?;
         let mut hosts = Vec::new();
         for host in driver.find_all(By::Testid("home-host")).await? {
             hosts.push(host.text().await?);
         }
-        assert_eq!(hosts, ["a-silent-box\nLoading…", "box_2\nSay hello"]);
+        assert_eq!(
+            hosts,
+            ["a-silent-box\nLoading…", "box_2\nSay hello\nSay goodbye"]
+        );
 
-        session.click().await?;
-        assert_shows_the_session_at_its_end(&driver).await?;
+        session_links[0].click().await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
+        assert_eq!(query(&driver).await?, "right=open");
+        let git_status = find(&driver, "details-git-status").await?;
+        assert_eq!(git_status.text().await?, "say-hello 0123456");
+        assert!(
+            session_links[0].is_present().await?,
+            "the list was built again"
+        );
+        session_links[1].click().await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-b", "Say goodbye").await?;
+        driver.back().await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
         driver.refresh().await?;
-        assert_shows_the_session_at_its_end(&driver).await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
 
-        find(&driver, "session-back").await?.click().await?;
-        let session = find(&driver, "home-session").await?;
+        driver.back().await?;
+        find(&driver, "home-page").await?;
         assert_eq!(path(&driver).await?, "/");
+        assert_eq!(query(&driver).await?, "left=open&right=open");
+        let session = driver.query(By::Testid("home-session")).first().await?;
 
         driver.delete_all_cookies().await?;
         session.click().await?;
         find(&driver, "login-form").await?;
         assert_eq!(path(&driver).await?, "/login");
         Ok(())
+    })
+    .await;
+    answers.abort();
+    result
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestError> {
+    let (_server, origin) = &serve_web_ui(|router| router).await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        set_window_width(&driver, 1470).await?;
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        wait_for(|| width(&driver, "panel-left"), 256.0).await?;
+
+        drag(&driver, "panel-left-resize", |x| x + 100).await?;
+        wait_for(|| width(&driver, "panel-left"), 356.0).await?;
+        find(&driver, "panel-right-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
+        wait_for(|| width(&driver, "panel-left"), 356.0).await?;
+        let show_button = find(&driver, "panel-right-show").await?;
+        assert!(show_button.is_displayed().await?, "no way to show it again");
+
+        driver.refresh().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
+        driver.back().await?;
+        let all = ["panel-left", "panel-middle", "panel-right"];
+        wait_for(|| visible_panels(&driver), all).await?;
+
+        drag(&driver, "panel-left-resize", |_| 0).await?;
+        wait_for(|| width(&driver, "panel-left"), 224.0).await?;
+        drag(&driver, "panel-left-resize", |_| 1469).await?;
+        wait_for(|| width(&driver, "panel-right"), 224.0).await?;
+        find(&driver, "panel-right-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
+        wait_for(|| width(&driver, "panel-left"), 926.0).await?;
+        driver.back().await?;
+        wait_for(|| visible_panels(&driver), all).await?;
+        drag(&driver, "panel-right-resize", |x| x - 100).await?;
+        wait_for(|| width(&driver, "panel-right"), 324.0).await?;
+        drag(&driver, "panel-right-resize", |x| x + 50).await?;
+        wait_for(|| width(&driver, "panel-right"), 274.0).await?;
+        wait_for(|| width(&driver, "panel-left"), 826.0).await?;
+
+        let add_fragment = "location.hash = 'typed-by-hand';";
+        driver.execute(add_fragment, vec![]).await?;
+        find(&driver, "panel-left-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-middle", "panel-right"]).await
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_narrow_window_shows_one_panel_at_a_time() -> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.connect_host(KEY, "box_2", "box-2").await;
+    wait_until_registered(&mut host).await;
+    let answers = tokio::spawn(answer_session_calls(host));
+
+    let result = run_browser_test(open_browser(origin), |driver| async move {
+        set_window_width(&driver, 500).await?;
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
+        wait_for(|| gaps_around(&driver, "panel-left"), [0.0; 4]).await?;
+
+        let session = driver.query(By::Testid("home-session")).first().await?;
+        session.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
+        find(&driver, "panel-left-show").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
+        wait_for(|| gaps_around(&driver, "panel-left"), [0.0; 4]).await?;
+        driver.back().await?;
+        wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
+
+        let both_open = format!("{origin}/hosts/box_2/sessions/0199-a?left=open&right=open");
+        driver.goto(both_open).await?;
+        wait_for(|| query(&driver), "left=open").await?;
+        wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
+        driver.back().await?;
+        wait_for(|| visible_panels(&driver), ["panel-middle"]).await
     })
     .await;
     answers.abort();
@@ -231,27 +367,39 @@ async fn answer_session_calls(mut host: HostSocket) {
         };
         let call: Value = serde_json::from_str(&text).unwrap();
         let result = if call["method"] == "listSessions" {
-            json!({"sessions": [{
-                "id": "0199-a",
-                "title": "Say hello",
-                "modifiedAt": "2026-12-28T10:00:01.000Z",
-                "running": false,
-            }]})
+            json!({"sessions": [
+                {
+                    "id": "0199-a",
+                    "title": "Say hello",
+                    "modifiedAt": "2026-12-28T10:00:01.000Z",
+                    "running": false,
+                },
+                {
+                    "id": "0199-b",
+                    "title": "Say goodbye",
+                    "modifiedAt": "2026-12-28T09:00:01.000Z",
+                    "running": false,
+                },
+            ]})
         } else {
             assert_eq!(call["method"], "readSession");
-            assert_eq!(call["params"], json!({"id": "0199-a"}));
+            let (prompt, answer) = match call["params"]["id"].as_str() {
+                Some("0199-a") => ("Say hello", "Hello.\n\n".repeat(200)),
+                Some("0199-b") => ("Say goodbye", "Goodbye.\n\n".repeat(400)),
+                _ => panic!("an unknown session in {call}"),
+            };
             json!({"running": false, "entries": [
                 {
                     "type": "user",
                     "id": "e1",
                     "timestamp": "2026-12-28T10:00:00.000Z",
-                    "text": "Say hello",
+                    "text": prompt,
                 },
                 {
                     "type": "assistant",
                     "id": "e2",
                     "timestamp": "2026-12-28T10:00:01.000Z",
-                    "content": [{"type": "text", "text": "Hello.\n\n".repeat(200)}],
+                    "content": [{"type": "text", "text": answer}],
                 },
             ]})
         };
@@ -259,10 +407,14 @@ async fn answer_session_calls(mut host: HostSocket) {
     }
 }
 
-async fn assert_shows_the_session_at_its_end(driver: &WebDriver) -> WebDriverResult<()> {
-    let prompt = find(driver, "session-prompt").await?;
-    assert_eq!(prompt.text().await?, "Say hello");
-    assert_eq!(path(driver).await?, "/hosts/box_2/sessions/0199-a");
+async fn assert_shows_a_session_at_its_end(
+    driver: &WebDriver,
+    id: &str,
+    prompt: &'static str,
+) -> WebDriverResult<()> {
+    let prompts = driver.query(By::Testid("session-prompt"));
+    prompts.with_text(prompt).single().await?;
+    assert_eq!(path(driver).await?, format!("/hosts/box_2/sessions/{id}"));
 
     let answer = find(driver, "session-text").await?;
     let waiter = answer
@@ -276,4 +428,60 @@ async fn is_only_the_end_visible(element: WebElement) -> WebDriverResult<bool> {
         return top < 0 && bottom > 0 && bottom <= innerHeight;";
     let arguments = vec![element.to_json()?];
     element.handle().execute(script, arguments).await?.convert()
+}
+
+#[track_caller]
+fn wait_for<T: Debug + PartialEq<E>, E: Debug>(
+    read: impl AsyncFn() -> WebDriverResult<T>,
+    expected: E,
+) -> impl Future<Output = WebDriverResult<()>> {
+    let caller = Location::caller();
+    async move {
+        let start = Instant::now();
+        loop {
+            let value = read().await?;
+            if value == expected {
+                return Ok(());
+            }
+            assert!(
+                start.elapsed() < WAIT_LIMIT,
+                "{caller}: expected {expected:?}, got {value:?}"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+}
+
+async fn visible_panels(driver: &WebDriver) -> WebDriverResult<Vec<&'static str>> {
+    let mut visible = Vec::new();
+    for id in ["panel-left", "panel-middle", "panel-right"] {
+        if find(driver, id).await?.is_displayed().await? {
+            visible.push(id);
+        }
+    }
+    Ok(visible)
+}
+
+async fn width(driver: &WebDriver, id: &str) -> WebDriverResult<f64> {
+    Ok(find(driver, id).await?.rect().await?.width)
+}
+
+async fn gaps_around(driver: &WebDriver, id: &str) -> WebDriverResult<[f64; 4]> {
+    let script = "const { left, top, right, bottom } = arguments[0].getBoundingClientRect();
+        return [left, top, innerWidth - right, innerHeight - bottom];";
+    let arguments = vec![find(driver, id).await?.to_json()?];
+    driver.execute(script, arguments).await?.convert()
+}
+
+async fn drag(
+    driver: &WebDriver,
+    id: &str,
+    to_end_x: impl FnOnce(i64) -> i64,
+) -> WebDriverResult<()> {
+    let handle = find(driver, id).await?;
+    let (start_x, y) = handle.rect().await?.icenter();
+    let end_x = to_end_x(start_x);
+    let drag = driver.action_chain().click_and_hold_element(&handle);
+    let drag = drag.move_to(i64::midpoint(start_x, end_x), y);
+    drag.move_to(end_x, y).release().perform().await
 }
