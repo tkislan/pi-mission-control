@@ -93,6 +93,11 @@ the next agent would need. If it did, it isn't done until that is written down.
 | `crates/client` | Nothing yet: later the state and logic shared by every UI ([0050](docs/adr/0050-keep-ui-state-in-dioxus-for-now.md)) |
 | `crates/ui` | The Dioxus app: screens, their state, requests to the server, and `examples/gallery.rs`, which shows each screen and component to people and tests |
 
+In `crates/ui/src`, each component is in a file named after it, in the directory of its group. Only `App`, in `main.rs`,
+and `Styles` are in no group. `app/` is part of the app that `main.rs` starts, and its components know the routes and
+make the requests. The components in the other directories belong to the library: they only get data, so the gallery can
+show them too.
+
 ## Commands
 
 ```sh

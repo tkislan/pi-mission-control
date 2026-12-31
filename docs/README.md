@@ -46,7 +46,7 @@ to it.
 - [0039: Identify a host by its name, and refuse a second connection with it](adr/0039-identify-hosts-by-name.md)
 - [0040: Test the server with reqwest and tokio-tungstenite](adr/0040-test-clients.md)
 - [0041: Read the API key from its header with a regular expression](adr/0041-read-the-api-key-header-with-regex.md)
-- [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md)
+- [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md), partly superseded by 0055
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
 - [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
@@ -55,10 +55,11 @@ to it.
 - [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049
 - [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md)
 - [0050: Keep the web UI's state in Dioxus for now](adr/0050-keep-ui-state-in-dioxus-for-now.md)
-- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054
+- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054 and 0055
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
-- [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md)
+- [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md), partly superseded by 0055
+- [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md)
 
 ## Before the first production deployment
 

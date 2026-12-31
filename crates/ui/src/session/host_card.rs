@@ -1,21 +1,7 @@
 use dioxus::prelude::*;
 use protocol::SessionSummary;
 
-use crate::session_path;
-
-/// What a user sees after signing in.
-#[component]
-pub fn HomePage(username: String, children: Element) -> Element {
-    rsx! {
-        div { "data-testid": "home-page", class: "flex min-h-dvh flex-col",
-            header { class: "navbar justify-between gap-4 bg-base-200 px-4",
-                h1 { class: "shrink-0 text-lg font-bold", "Pi Mission Control" }
-                span { "data-testid": "home-username", class: "truncate", "{username}" }
-            }
-            main { class: "mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4", {children} }
-        }
-    }
-}
+use crate::url_state::use_url_state;
 
 /// A host's name and links to its sessions.
 ///
@@ -25,6 +11,7 @@ pub fn HostCard(
     name: String,
     sessions: Option<Result<Vec<SessionSummary>, &'static str>>,
 ) -> Element {
+    let url_state = use_url_state();
     let sessions = match sessions {
         None => Err("Loading…"),
         Some(Ok(sessions)) if sessions.is_empty() => Err("No sessions yet"),
@@ -47,7 +34,7 @@ pub fn HostCard(
                                 Link {
                                     "data-testid": "home-session",
                                     class: "flex min-h-11 items-center gap-2 px-3 py-2 hover:bg-base-200",
-                                    to: session_path(&name, &session.id),
+                                    to: url_state.read().session_url(&name, &session.id),
                                     span { class: "min-w-0 flex-1 truncate", "{session.title}" }
                                     if session.running {
                                         span { class: "badge badge-soft badge-info", "Running" }
