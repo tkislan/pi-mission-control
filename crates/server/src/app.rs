@@ -111,7 +111,7 @@ pub fn router(app: App) -> Router {
         )
         .route("/api/hosts/{name}/sessions/{id}", get(sessions::read))
         .route(
-            "/api/hosts/{name}/sessions/{id}/prompts",
+            "/api/hosts/{name}/sessions/{id}/prompt",
             post(sessions::send_prompt),
         );
     let require_sign_in = from_fn_with_state(app.clone(), sign_in::require);

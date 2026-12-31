@@ -98,7 +98,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
         assert_eq!(response.json::<Value>().await.unwrap(), result);
     }
 
-    let request = server.request(Method::POST, "build-box/sessions/0199-b/prompts");
+    let request = server.request(Method::POST, "build-box/sessions/0199-b/prompt");
     let pending = start_request(request.json(&prompt));
     let params = json!({"id": "0199-b", "prompt": "/explain this:\n\"a\" 🦀"});
     assert_eq!(
@@ -176,7 +176,7 @@ async fn answers_401_to_a_session_request_with_an_api_key() {
         (Method::POST, "sessions"),
         (Method::GET, "sessions"),
         (Method::GET, "sessions/0199-a"),
-        (Method::POST, "sessions/0199-a/prompts"),
+        (Method::POST, "sessions/0199-a/prompt"),
     ] {
         let url = format!("http://{}/api/hosts/build-box/{endpoint}", server.address);
         let request = reqwest::Client::new().request(method.clone(), url);

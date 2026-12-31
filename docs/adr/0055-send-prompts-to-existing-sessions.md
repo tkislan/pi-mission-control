@@ -10,7 +10,7 @@ send the session another prompt. When someone wants to, the agent may still be w
 
 ## Decision
 
-`POST /api/hosts/{name}/sessions/{id}/prompts` makes the call `sendPrompt`, with the same body as the request that
+`POST /api/hosts/{name}/sessions/{id}/prompt` makes the call `sendPrompt`, with the same body as the request that
 starts a session. The app answers 204 once Pi has queued the prompt or started a run with it.
 
 A prompt for a working agent waits until the agent has finished, and then runs as its next task. Until then, it is in
