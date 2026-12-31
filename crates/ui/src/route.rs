@@ -6,7 +6,7 @@
 use dioxus::prelude::*;
 use ui::Panels;
 
-use crate::{Home, Login, RequireSignIn, Session, WorkspaceLayout};
+use crate::app::{Home, Login, RequireSignIn, Session, WorkspaceLayout};
 
 #[derive(Clone, PartialEq, Routable)]
 pub enum Route {

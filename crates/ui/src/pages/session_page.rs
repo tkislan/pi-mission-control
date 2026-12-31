@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
-use protocol::{GitStatus, SessionTranscript, TranscriptEntry};
+use protocol::{SessionTranscript, TranscriptEntry};
 
-use crate::panels::{MiddleHeader, Side, SideHeader};
-use crate::transcript::transcript_view;
+use crate::panels::MiddleHeader;
+use crate::session::transcript_view;
 
 /// One session of a host, opened at its end.
 ///
@@ -55,43 +55,6 @@ pub fn SessionPage(
                 }
             }
         }
-    }
-}
-
-/// What the right side panel shows: the git status of the open session's host.
-///
-/// `git_status` is `Ok(None)` without a git repository, and a message if there is no status to show.
-#[component]
-pub fn SessionDetails(git_status: Result<Option<GitStatus>, &'static str>) -> Element {
-    rsx! {
-        SideHeader { side: Side::Right,
-            h2 { class: "truncate font-bold", "Details" }
-        }
-        div { class: "flex-1 overflow-y-auto p-4 wrap-anywhere",
-            p { "data-testid": "details-git-status",
-                match git_status {
-                    Err(message) => rsx! {
-                        span { class: "opacity-70", "{message}" }
-                    },
-                    Ok(None) => rsx! { "No git repository" },
-                    Ok(Some(GitStatus::Unborn)) => rsx! { "No commit yet" },
-                    Ok(Some(GitStatus::Detached { commit })) => rsx! {
-                        "Detached at "
-                        {short_commit(&commit)}
-                    },
-                    Ok(Some(GitStatus::Branch { branch, commit })) => rsx! {
-                        "{branch} "
-                        {short_commit(&commit)}
-                    },
-                }
-            }
-        }
-    }
-}
-
-fn short_commit(commit: &str) -> Element {
-    rsx! {
-        span { class: "font-mono text-sm opacity-70", "{commit:.7}" }
     }
 }
 

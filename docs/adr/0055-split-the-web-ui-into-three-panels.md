@@ -34,6 +34,10 @@ links. The router knows the URL too, but its `Route` type belongs to the app, an
 [0042](0042-test-the-web-ui-in-a-browser.md) has a router of its own. The components would have to take its URL apart
 as text.
 
+The left and the right panel are separate components, although much of their code is the same today, because they will
+differ more and more. The only components they share are the handle that resizes a panel and the button that shows or
+hides one.
+
 From 768 pixels, the panels are next to each other, and dragging the inner edge of a side panel with the mouse or a
 finger changes its width. A side panel starts with 256 pixels and never has less than 224. The middle never has less
 than 320. The widths aren't in the URL.

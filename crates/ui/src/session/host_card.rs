@@ -1,34 +1,7 @@
 use dioxus::prelude::*;
 use protocol::SessionSummary;
 
-use crate::panels::{MiddleHeader, Side, SideHeader};
 use crate::url_state::use_url_state;
-
-/// What the middle of the workspace shows while no session is open.
-#[component]
-pub fn HomePage() -> Element {
-    rsx! {
-        div { "data-testid": "home-page", class: "flex min-h-0 flex-1 flex-col",
-            MiddleHeader {}
-            main { class: "flex flex-1 items-center justify-center p-4 opacity-70", "Choose a session" }
-        }
-    }
-}
-
-/// What the left side panel shows: the user, and `children`, which are a [`HostCard`] for each host or
-/// a message.
-#[component]
-pub fn SessionList(username: String, children: Element) -> Element {
-    rsx! {
-        SideHeader { side: Side::Left,
-            div { class: "min-w-0",
-                h1 { class: "truncate font-bold", "Pi Mission Control" }
-                p { "data-testid": "home-username", class: "truncate text-sm opacity-70", "{username}" }
-            }
-        }
-        nav { class: "flex flex-1 flex-col gap-6 overflow-y-auto p-4", {children} }
-    }
-}
 
 /// A host's name and links to its sessions.
 ///

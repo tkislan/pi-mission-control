@@ -2,7 +2,8 @@ use dioxus::prelude::*;
 use protocol::{Host, HostState};
 use ui::{HostCard, SessionList};
 
-use crate::{Visitor, api, load_or_sign_out};
+use super::online_host::OnlineHost;
+use crate::visitor::Visitor;
 
 /// Fills the [`SessionList`] with the signed-in user, the hosts, and their sessions.
 #[component]
@@ -43,18 +44,5 @@ pub fn SessionListContainer(hosts: Resource<Result<Vec<Host>, &'static str>>) ->
                 },
             }
         }
-    }
-}
-
-#[component]
-fn OnlineHost(name: ReadSignal<String>) -> Element {
-    let visitor = use_context::<Signal<Option<Visitor>>>();
-    let sessions = use_resource(move || async move {
-        let name = name();
-        load_or_sign_out(visitor, api::sessions(&name)).await
-    });
-
-    rsx! {
-        HostCard { name: name(), sessions: sessions() }
     }
 }
