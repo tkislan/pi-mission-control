@@ -21,7 +21,9 @@ The queue is Pi's own, and only in memory. A host that stops drops it, in line w
 
 A prompt carries no ID from the client and is never sent again automatically, as 0048 decided for the prompt that starts
 a session. After a 504, or a 503 because the host disconnected during the call, the client reads the session. A prompt
-in its entries or in `queued` has arrived. One that is in neither can still arrive later.
+in its entries or in `queued` has arrived. One that is in neither can still arrive later, unless the host itself gave up
+on it. The host does so when it has waited 50 seconds for a session that is starting or ending, and the 504 then has its
+message, which says that the prompt wasn't sent.
 
 Every session in the list can be continued, also one that was started in a terminal, because the host can't tell them
 apart.
