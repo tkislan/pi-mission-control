@@ -40,7 +40,7 @@ ended. After any other end, the browser connects again. It can't see why a conne
 
 - **Pages.** `/hosts/:host/terminals/new` picks a random ID and leads to `/hosts/:host/terminals/:id`. That page fills
   the window with the terminal, without the panels of [0055](0055-split-the-web-ui-into-three-panels.md). Going back
-  opens the panels anew, so their list has the new terminal.
+  opens the panels anew: their list has the new terminal, and their widths are reset.
 - **xterm.js** (`@xterm/xterm` with `@xterm/addon-fit`) draws it. Like Tailwind
   ([0043](0043-update-dependencies-with-renovate.md)), both are pinned in `mise.toml`, and mise downloads them.
 - **Opening and attaching.** The browser sends `open` until it has had output, and `attach` on every connection after

@@ -1,6 +1,6 @@
 # 0055: Split the web UI into three panels
 
-- Status: Accepted
+- Status: Accepted, reading the hosts only once superseded by [0058](0058-open-terminals-from-the-web-ui.md) for the way back from a terminal
 - Date: 2026-12-30
 
 ## Context

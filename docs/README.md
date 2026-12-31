@@ -59,7 +59,7 @@ to it.
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md), partly superseded by 0055
-- [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md)
+- [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md), partly superseded by 0058
 - [0056: Send prompts to existing sessions, and queue them while the agent works](adr/0056-send-prompts-to-existing-sessions.md)
 - [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md)
 
