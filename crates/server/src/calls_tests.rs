@@ -77,6 +77,10 @@ async fn answers_a_failed_operation_with_the_status_of_its_reason() {
             json!({"code": 1, "data": "hostStopping"}),
             StatusCode::SERVICE_UNAVAILABLE,
         ),
+        (
+            json!({"code": 1, "data": "timedOut"}),
+            StatusCode::GATEWAY_TIMEOUT,
+        ),
         (json!({"code": 1, "data": "other"}), StatusCode::BAD_GATEWAY),
         (json!({"code": 1, "data": null}), StatusCode::BAD_GATEWAY),
         (

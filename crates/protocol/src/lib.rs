@@ -603,6 +603,7 @@ pub enum FailureReason {
     PermissionDenied,
     TooLarge,
     HostStopping,
+    TimedOut,
     Other,
 }
 
