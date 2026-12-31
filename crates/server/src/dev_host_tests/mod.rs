@@ -5,3 +5,4 @@ mod git;
 mod harness;
 mod hosts;
 mod sessions;
+mod terminals;

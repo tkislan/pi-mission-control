@@ -34,6 +34,26 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   no `Sec-Fetch-Site`, so signing in fails ([0049](../adr/0049-sign-in-with-a-jwt.md)). With the argument
   `--unsafely-treat-insecure-origin-as-secure=<origin>` it keeps the cookie and sends the header, as it does without the
   argument at `http://localhost:<port>` (observed on 2026-12-27 with a server that recorded both).
+- **For a WebSocket, that argument also needs the origin with `ws://`**, after a comma. Without it, Chromium left
+  the cookie out. It never sent a `Sec-Fetch-Site` with a WebSocket (observed on 2026-12-31 in the same way).
+
+## The terminal page
+
+- **xterm.js can change its number of columns right after it has opened.** It rounds the width of a cell depending on
+  the number of columns it had before, so a second `fit()` gave other columns than the first for 18 of 600 widths, and
+  further ones changed nothing. A test that compares the sizes of two openings therefore fails now and then (observed
+  on 2026-12-31 with `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0).
+- **A page can't tell why the server refused its WebSocket.** Chromium reports the close code 1006 for a 401 as for a
+  lost connection, so `terminal.js` asks `GET /api/me` whether the user is still signed in (observed on 2026-12-31).
+- **An error in xterm.js freezes the page until a reload.** xterm.js throws it from a timer and draws nothing after it.
+  One case is ordinary use: the window gets smaller, `vim` starts, and the window gets larger again. `Buffer.resize`
+  doesn't lower the maximum length of the buffer for full-screen programs while it is empty, so scrolling in it fails
+  later (`start argument out of range`, in 10 of 10 tries). `terminal.js` therefore resizes the terminal when such a
+  program starts (observed on 2026-12-31 with `@xterm/xterm` 6.0.0, the cause read in its source).
+- **Much output alone doesn't make the page fall behind in a test.** It draws plain text faster than a debug build of
+  the server sends it: 4 MB in messages of 20 kB never left 1 MB waiting in 30 runs. One long message doesn't help,
+  because the page is blocked until it is drawn. Messages that also erase the screen 1,000 times each worked in all of
+  48 runs (observed on 2026-12-31).
 
 ## Dioxus
 
@@ -72,6 +92,11 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A route's component stays when only its parameters change, and `use_resource` keeps the old value until the new one
   arrives.** Going back from one session to another therefore showed the old transcript under the new URL. The
   resource's `state()` tells whether its value is current (observed on 2026-12-29 with Dioxus 0.7.10).
+- **A `key` works only in a list.** On the only component that a component returns, it is ignored (read in
+  `dioxus-core` 0.7.10's `diff/node.rs`). Going through the browser's history from one terminal straight to another
+  kept the old one under the new URL, and it got what was typed (observed on 2026-12-31).
+- **`dx serve` doesn't notice a change to a file in a folder that `asset!` includes**, such as `terminal.js`.
+  `dx build` does (observed on 2026-12-31 with the Dioxus CLI 0.7.10).
 - **A layout component stays mounted when the route inside it changes.** Its requests aren't repeated, its scroll
   positions stay, and CSS transitions run from one route to the next (observed on 2026-12-30 with `dioxus-router` 0.7.10
   in Chromium 156).

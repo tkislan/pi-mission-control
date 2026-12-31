@@ -30,7 +30,11 @@ pub fn SessionListContainer(hosts: Resource<Result<Vec<Host>, &'static str>>) ->
                     for host in hosts {
                         match host.state {
                             HostState::Online => rsx! {
-                                OnlineHost { key: "{host.name}", name: host.name.clone() }
+                                OnlineHost {
+                                    key: "{host.name}",
+                                    name: host.name.clone(),
+                                    terminals: host.terminals.clone(),
+                                }
                             },
                             HostState::Offline => rsx! {
                                 HostCard {

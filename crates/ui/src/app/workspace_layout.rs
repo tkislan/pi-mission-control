@@ -11,7 +11,7 @@ pub fn WorkspaceLayout() -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let hosts = use_resource(move || load_or_sign_out(visitor, api::hosts()));
     let (session, panels) = match use_route() {
-        Route::Login => return rsx! {},
+        Route::Login | Route::NewTerminal { .. } | Route::Terminal { .. } => return rsx! {},
         Route::Home { panels } => (None, panels),
         Route::Session { host, id, panels } => (Some(OpenSession { host, id }), panels),
     };
