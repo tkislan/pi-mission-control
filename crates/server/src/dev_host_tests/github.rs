@@ -41,7 +41,7 @@ async fn reads_a_pull_request_through_the_gh_of_a_real_dev_host() {
 }
 
 async fn read(server: &TestServer) -> Value {
-    let request = server.request(Method::GET, "build-box/pull-request?directory=.");
+    let request = server.request(Method::GET, "build-box/github/pull-request?directory=.");
     let (status, body) = status_and_text(start_request(request)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     serde_json::from_str(&body).unwrap()
