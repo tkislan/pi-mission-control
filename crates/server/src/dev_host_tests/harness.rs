@@ -74,6 +74,7 @@ impl DevHost {
             "hostname": stdout_of(&mut Command::new("hostname")),
             "state": state,
             "gitStatus": {"head": "branch", "branch": "main", "commit": self.commit},
+            "terminals": [],
         }])
     }
 

@@ -16,7 +16,7 @@ to it.
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md), partly superseded by 0036
 - [0011: Share client logic in a Rust core built with Crux, under native apps](adr/0011-share-client-logic-in-a-rust-core.md), postponed by 0050
-- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033 and 0049
+- [0012: Serve UI clients over REST and server-sent events](adr/0012-rest-and-sse-for-ui-clients.md), partly superseded by 0033, 0049, and 0058
 - [0013: Build the web UI with Dioxus](adr/0013-build-the-web-ui-with-dioxus.md)
 - [0014: Serve HTTP with axum](adr/0014-serve-http-with-axum.md)
 - [0015: Create the first account from environment variables](adr/0015-first-account-from-environment-variables.md), partly superseded by 0037
@@ -53,14 +53,15 @@ to it.
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md), partly superseded by 0049
 - [0047: Test the server against the real dev-host](adr/0047-test-against-the-real-dev-host.md)
 - [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049 and 0056
-- [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md)
+- [0049: Sign in with a JWT, and let API keys only connect hosts](adr/0049-sign-in-with-a-jwt.md), partly superseded by 0058
 - [0050: Keep the web UI's state in Dioxus for now](adr/0050-keep-ui-state-in-dioxus-for-now.md)
-- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054 and 0055
+- [0051: Give each page of the web UI its own URL with the Dioxus router](adr/0051-give-each-page-a-url.md), partly superseded by 0054, 0055, and 0058
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md), partly superseded by 0055
 - [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md)
 - [0056: Send prompts to existing sessions, and queue them while the agent works](adr/0056-send-prompts-to-existing-sessions.md)
+- [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md)
 
 ## Before the first production deployment
 
@@ -105,8 +106,3 @@ How the host runs Pi, how Pi's subagents are stored, and how to run Pi without a
   [0007](adr/0007-json-rpc-over-the-websocket.md) rejected it because the extension joined sessions someone might
   be typing into. The host runs each session itself, but can continue one that is still open in a terminal
   ([0056](adr/0056-send-prompts-to-existing-sessions.md)).
-- How does the web UI offer a terminal on a host's machine? Proposed, after the first version: the host runs the
-  shell ([what was tried](https://github.com/tkislan/dev-host/blob/main/docs/kb/terminals.md)) and keeps it until the
-  host restarts. Its output goes over the host's existing connection, and each open terminal gets a WebSocket from the
-  browser. That socket has to refuse other sites itself, because a WebSocket starts with a `GET`, which
-  [0049](adr/0049-sign-in-with-a-jwt.md) lets through, and to close when the sign-in ends.

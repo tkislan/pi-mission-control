@@ -1,12 +1,13 @@
-//! Carries calls and answers between a request's handler and the task that owns the WebSocket.
+//! Carries calls, answers, and notifications between a request's handler and the task that owns the
+//! WebSocket.
 
 use std::collections::HashMap;
 use std::time::Duration;
 
 use axum::extract::ws::Message;
-use protocol::{HostResponse, ServerRequest};
+use protocol::{HostNotification, HostResponse, ServerNotification, ServerRequest};
 use serde_json::Value;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio::time::timeout;
 
 use crate::error::Error;
@@ -14,12 +15,16 @@ use crate::error::Error;
 // A longer queue would hold more calls that are sent although their requests have ended.
 const QUEUE_LENGTH: usize = 1;
 
-/// The sending end of a connection's call queue, not the connection itself.
+/// A UI client that falls further behind has to connect again, which redraws its terminal.
+const TERMINAL_MESSAGES: usize = 256;
+
+/// The sending ends of a connection's queues, not the connection itself.
 #[derive(Debug)]
 pub struct Connection {
     queue: mpsc::Sender<Outgoing>,
     silence_limit: Duration,
     last_id: u32,
+    terminals: broadcast::Sender<HostNotification>,
 }
 
 impl Connection {
@@ -29,8 +34,22 @@ impl Connection {
             queue,
             silence_limit,
             last_id: 0,
+            terminals: broadcast::Sender::new(TERMINAL_MESSAGES),
         };
         (connection, outgoing)
+    }
+
+    /// The receiver gets what the host sends about any of its terminals from now on.
+    pub fn watch_terminals(&self) -> (broadcast::Receiver<HostNotification>, Notifications) {
+        (
+            self.terminals.subscribe(),
+            Notifications(self.queue.clone()),
+        )
+    }
+
+    pub fn publish(&self, notification: HostNotification) {
+        // Fails only when nobody watches a terminal.
+        let _ = self.terminals.send(notification);
     }
 
     pub fn next_call(&mut self) -> NextCall {
@@ -60,7 +79,7 @@ impl NextCall {
     pub async fn make(self, request: impl FnOnce(u32) -> ServerRequest) -> Result<Value, Error> {
         let (outcome, final_outcome) = oneshot::channel();
         let text = serde_json::to_string(&request(self.id)).expect("a call is always valid JSON");
-        let outgoing = Outgoing {
+        let outgoing = Outgoing::Call {
             id: self.id,
             message: Message::text(text),
             outcome,
@@ -78,10 +97,28 @@ impl NextCall {
 }
 
 #[derive(Debug)]
-pub struct Outgoing {
-    id: u32,
-    message: Message,
-    outcome: oneshot::Sender<Result<Value, Error>>,
+pub struct Notifications(mpsc::Sender<Outgoing>);
+
+impl Notifications {
+    /// Does nothing once the host has disconnected.
+    pub async fn send(&self, notification: &ServerNotification) {
+        let text =
+            serde_json::to_string(notification).expect("a notification is always valid JSON");
+        let _ = self
+            .0
+            .send(Outgoing::Notification(Message::text(text)))
+            .await;
+    }
+}
+
+#[derive(Debug)]
+pub enum Outgoing {
+    Call {
+        id: u32,
+        message: Message,
+        outcome: oneshot::Sender<Result<Value, Error>>,
+    },
+    Notification(Message),
 }
 
 /// Fails every call in it with `Error::HostDisconnected` when dropped.
@@ -89,11 +126,20 @@ pub struct Outgoing {
 pub struct WaitingCalls(HashMap<u32, oneshot::Sender<Result<Value, Error>>>);
 
 impl WaitingCalls {
-    /// Starts waiting for the call's answer, and returns the message to send.
+    /// Starts waiting for the answer if it is a call, and returns the message to send.
     pub fn take(&mut self, outgoing: Outgoing) -> Message {
-        self.0.retain(|_, outcome| !outcome.is_closed());
-        self.0.insert(outgoing.id, outgoing.outcome);
-        outgoing.message
+        match outgoing {
+            Outgoing::Call {
+                id,
+                message,
+                outcome,
+            } => {
+                self.0.retain(|_, outcome| !outcome.is_closed());
+                self.0.insert(id, outcome);
+                message
+            }
+            Outgoing::Notification(message) => message,
+        }
     }
 
     pub fn receive_text(&mut self, text: &str) {

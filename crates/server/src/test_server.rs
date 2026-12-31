@@ -126,6 +126,13 @@ impl TestServer {
         connect_async(request).await.map(|(socket, _)| socket)
     }
 
+    pub async fn open_terminal(&self, host: &str, id: &str) -> HostSocket {
+        let url = format!("ws://{}/api/hosts/{host}/terminals/{id}", self.address);
+        let request = ClientRequestBuilder::new(url.parse().unwrap())
+            .with_header("Authorization", format!("Bearer {}", self.token));
+        connect_async(request).await.unwrap().0
+    }
+
     pub async fn connect_host(&self, key: &str, name: &str, hostname: &str) -> HostSocket {
         let mut socket = self.open_socket(Some(key)).await.unwrap();
         let message = json!({

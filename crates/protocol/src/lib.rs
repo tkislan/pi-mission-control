@@ -3,6 +3,7 @@
 mod object;
 
 use std::fmt;
+use std::num::NonZeroU16;
 
 pub use object::Object;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
@@ -10,7 +11,7 @@ use serde::de::{Error, IntoDeserializer};
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// A JSON-RPC 2.0 notification from a host to the server.
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(tag = "method", rename_all = "camelCase")]
 pub enum HostNotification {
     /// Must be the first message on a connection.
@@ -23,6 +24,21 @@ pub enum HostNotification {
         jsonrpc: JsonRpcVersion,
         params: GitStatusReport,
     },
+    /// Replaces the list of open terminals that the host sent before.
+    Terminals {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalList,
+    },
+    /// What an attached terminal shows next. After `attachTerminal`, this first clears and redraws the screen.
+    TerminalOutput {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalText,
+    },
+    /// The terminal's shell has ended.
+    TerminalEnded {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalId,
+    },
 }
 
 /// A JSON-RPC 2.0 notification from the server to a host.
@@ -31,6 +47,25 @@ pub enum HostNotification {
 pub enum ServerNotification {
     /// The server has accepted and saved the host's registration.
     Registered { jsonrpc: JsonRpcVersion },
+    /// Opens the terminal if there is none with this ID, and attaches to it.
+    OpenTerminal {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalSize,
+    },
+    /// Resizes the terminal, and starts sending its output. If it has ended, the host sends `terminalEnded` again.
+    AttachTerminal {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalSize,
+    },
+    ResizeTerminal {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalSize,
+    },
+    /// Types into the terminal.
+    WriteTerminal {
+        jsonrpc: JsonRpcVersion,
+        params: TerminalText,
+    },
 }
 
 /// A JSON-RPC 2.0 call from the server to a host.
@@ -212,26 +247,69 @@ fn any_result(generator: &mut SchemaGenerator) -> Schema {
     })
 }
 
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
 #[schemars(inline)]
 pub enum JsonRpcVersion {
     #[serde(rename = "2.0")]
     V2,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct Registration {
     /// Identifies the host among its user's hosts. One or more of `a`-`z`, `0`-`9`, `-`, and `_`.
     pub name: String,
     pub hostname: String,
 }
 
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct GitStatusReport {
     /// Null when the host's folder isn't in a git repository.
     // serde would otherwise read a missing field as `None`, which the schema refuses.
     #[serde(deserialize_with = "Option::deserialize")]
     pub status: Option<GitStatus>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct TerminalList {
+    pub ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct TerminalId {
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+pub struct TerminalText {
+    pub id: String,
+    pub data: String,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct TerminalSize {
+    pub id: String,
+    pub columns: NonZeroU16,
+    pub rows: NonZeroU16,
+}
+
+/// What a UI client sends over the WebSocket of a terminal. It gets the terminal's output as plain text.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TerminalInput {
+    /// `Open` or `Attach` must be the first message on a connection.
+    Open {
+        columns: NonZeroU16,
+        rows: NonZeroU16,
+    },
+    Attach {
+        columns: NonZeroU16,
+        rows: NonZeroU16,
+    },
+    Resize {
+        columns: NonZeroU16,
+        rows: NonZeroU16,
+    },
+    Write(String),
 }
 
 /// What `HEAD` points to in a git checkout.
@@ -684,6 +762,8 @@ pub struct Host {
     pub state: HostState,
     /// `None` without a git repository, or without a report since the server started.
     pub git_status: Option<GitStatus>,
+    /// The IDs of its open terminals. Empty while the host is offline.
+    pub terminals: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]

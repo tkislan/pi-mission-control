@@ -12,7 +12,7 @@ use crate::test_server::{
 };
 
 fn build_box(hostname: &str, state: &str) -> Value {
-    json!([{"name": "build-box", "hostname": hostname, "state": state, "gitStatus": null}])
+    json!([{"name": "build-box", "hostname": hostname, "state": state, "gitStatus": null, "terminals": []}])
 }
 
 fn build_box_with(hostname: &str, state: &str, git_status: &Value) -> Value {
@@ -49,8 +49,9 @@ async fn lists_a_host_as_offline_once_it_closes_its_connection() {
                 "hostname": "box-1",
                 "state": build_box_state,
                 "gitStatus": on_main(),
+                "terminals": [],
             },
-            {"name": "laptop", "hostname": "box-2", "state": "online", "gitStatus": null},
+            {"name": "laptop", "hostname": "box-2", "state": "online", "gitStatus": null, "terminals": []},
         ])
     };
     server.wait_for(&server.token, expected("online")).await;
