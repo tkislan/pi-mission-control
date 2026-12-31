@@ -33,7 +33,7 @@ const STORIES: &[Story] = &[
     ("home-page", || {
         rsx! {
             Workspace {
-                url: UrlState::default(),
+                url_state: UrlState::default(),
                 left: session_list(),
                 right: rsx! {
                     SessionDetails { git_status: Err("Open a session to see its details") }
@@ -75,7 +75,7 @@ fn session_page(panels: Panels) -> Element {
 
     rsx! {
         Workspace {
-            url: UrlState { session: Some(session), panels },
+            url_state: UrlState { session: Some(session), panels },
             left: session_list(),
             right: rsx! {
                 SessionDetails { git_status: Ok(Some(git_status)) }

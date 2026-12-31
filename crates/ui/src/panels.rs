@@ -26,20 +26,24 @@ impl Side {
 
 /// Reads, opens, and closes the side panels, whose state is in the URL.
 #[derive(Clone, Copy)]
-pub(crate) struct PanelState(ReadSignal<UrlState>);
+pub(crate) struct PanelState {
+    url_state: ReadSignal<UrlState>,
+}
 
-pub(crate) fn use_panels() -> PanelState {
-    PanelState(use_url_state())
+pub(crate) fn use_panel_state() -> PanelState {
+    PanelState {
+        url_state: use_url_state(),
+    }
 }
 
 impl PanelState {
     /// `None` leaves it to the width of the window. At `/`, the list is open unless the URL closes it.
     pub fn is_open(self, side: Side) -> Option<bool> {
-        let url = self.0.read();
+        let UrlState { session, panels } = &*self.url_state.read();
         match side {
-            Side::Left if url.session.is_none() => url.panels.left.or(Some(true)),
-            Side::Left => url.panels.left,
-            Side::Right => url.panels.right,
+            Side::Left if session.is_none() => panels.left.or(Some(true)),
+            Side::Left => panels.left,
+            Side::Right => panels.right,
         }
     }
 
@@ -52,12 +56,12 @@ impl PanelState {
     }
 
     fn url_with(self, side: Side, is_open: Option<bool>) -> String {
-        let mut url = self.0.cloned();
+        let mut url_state = self.url_state.cloned();
         match side {
-            Side::Left => url.panels.left = is_open,
-            Side::Right => url.panels.right = is_open,
+            Side::Left => url_state.panels.left = is_open,
+            Side::Right => url_state.panels.right = is_open,
         }
-        url.to_string()
+        url_state.to_string()
     }
 }
 
@@ -93,19 +97,19 @@ fn use_size() -> Size {
 /// than 768 pixels, where only one side panel fits, `Workspace` removes the right one from the URL
 /// when both are open.
 ///
-/// This crate's components for the three parts read `url` from a context, and panic outside a
+/// This crate's components for the three parts read `url_state` from a context, and panic outside a
 /// `Workspace`.
 #[component]
 pub fn Workspace(
-    url: ReadSignal<UrlState>,
+    url_state: ReadSignal<UrlState>,
     left: Element,
     right: Element,
     children: Element,
 ) -> Element {
-    use_context_provider(|| url);
-    let panels = PanelState(url);
-    let is_left_open = panels.is_open(Side::Left) == Some(true);
-    let is_right_open = panels.is_open(Side::Right) == Some(true);
+    use_context_provider(|| url_state);
+    let panel_state = PanelState { url_state };
+    let is_left_open = panel_state.is_open(Side::Left) == Some(true);
+    let is_right_open = panel_state.is_open(Side::Right) == Some(true);
     let left_size = use_size();
     let right_size = use_size();
     let last_dragged = use_signal(|| None);
@@ -138,7 +142,7 @@ pub fn Workspace(
                     onresize: move |event| {
                         // It also runs, with the size 0, while the element isn't displayed.
                         if event.get_border_box_size().is_ok_and(|size| size.width > 0.0) {
-                            navigator().replace(panels.url_with(Side::Right, None));
+                            navigator().replace(panel_state.url_with(Side::Right, None));
                         }
                     },
                 }
@@ -161,7 +165,7 @@ fn SidePanel(
         Side::Left => "max-md:z-10 md:border-r",
         Side::Right => "md:border-l",
     };
-    let visibility = match (side, use_panels().is_open(side)) {
+    let visibility = match (side, use_panel_state().is_open(side)) {
         (_, Some(true)) => "",
         (Side::Left, Some(false)) => "max-md:invisible max-md:-translate-x-full md:hidden",
         (Side::Left, None) => "max-md:invisible max-md:-translate-x-full",
@@ -281,7 +285,7 @@ fn header(left_button: Element, content: Element, right_button: Element) -> Elem
 
 #[component]
 fn PanelButton(side: Side, opens: bool) -> Element {
-    let panels = use_panels();
+    let panel_state = use_panel_state();
     let (test_id, label) = match (side, opens) {
         (Side::Left, false) => ("panel-left-hide", "Hide sessions"),
         (Side::Left, true) => ("panel-left-show", "Show sessions"),
@@ -292,7 +296,7 @@ fn PanelButton(side: Side, opens: bool) -> Element {
         Side::Left => "3",
         Side::Right => "15",
     };
-    let visibility = match (opens, panels.is_open(side), side) {
+    let visibility = match (opens, panel_state.is_open(side), side) {
         (false, ..) | (true, Some(false), _) => "",
         (true, Some(true), _) => "hidden",
         (true, None, Side::Left) => "md:hidden",
@@ -304,7 +308,7 @@ fn PanelButton(side: Side, opens: bool) -> Element {
             "data-testid": test_id,
             class: "btn btn-square btn-ghost {visibility}",
             "aria-label": label,
-            onclick: move |_| if opens { panels.open(side) } else { panels.close(side) },
+            onclick: move |_| if opens { panel_state.open(side) } else { panel_state.close(side) },
             svg {
                 "aria-hidden": "true",
                 class: "size-5",

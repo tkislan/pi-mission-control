@@ -35,15 +35,18 @@ pub(crate) fn use_url_state() -> ReadSignal<UrlState> {
 
 impl UrlState {
     /// The URL that opens a session, and closes the list where it would cover the session.
-    pub(crate) fn session_url(&self, host: String, id: String) -> String {
-        let state = Self {
-            session: Some(OpenSession { host, id }),
+    pub(crate) fn session_url(&self, host: &str, id: &str) -> String {
+        let url_state = Self {
+            session: Some(OpenSession {
+                host: host.to_owned(),
+                id: id.to_owned(),
+            }),
             panels: Panels {
                 left: None,
                 ..self.panels
             },
         };
-        state.to_string()
+        url_state.to_string()
     }
 }
 

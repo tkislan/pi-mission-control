@@ -38,7 +38,7 @@ pub fn HostCard(
     name: String,
     sessions: Option<Result<Vec<SessionSummary>, &'static str>>,
 ) -> Element {
-    let url = use_url_state();
+    let url_state = use_url_state();
     let sessions = match sessions {
         None => Err("Loading…"),
         Some(Ok(sessions)) if sessions.is_empty() => Err("No sessions yet"),
@@ -61,7 +61,7 @@ pub fn HostCard(
                                 Link {
                                     "data-testid": "home-session",
                                     class: "flex min-h-11 items-center gap-2 px-3 py-2 hover:bg-base-200",
-                                    to: url.read().session_url(name.clone(), session.id.clone()),
+                                    to: url_state.read().session_url(&name, &session.id),
                                     span { class: "min-w-0 flex-1 truncate", "{session.title}" }
                                     if session.running {
                                         span { class: "badge badge-soft badge-info", "Running" }

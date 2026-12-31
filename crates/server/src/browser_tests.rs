@@ -206,8 +206,10 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
         driver.goto(both_open).await?;
         let details = find(&driver, "details-git-status").await?;
         assert_eq!(details.text().await?, "Open a session to see its details");
-        let sessions = driver.query(By::Testid("home-session"));
-        let sessions = sessions.all_from_selector_required().await?;
+        let session_links = driver
+            .query(By::Testid("home-session"))
+            .all_from_selector_required()
+            .await?;
         let mut hosts = Vec::new();
         for host in driver.find_all(By::Testid("home-host")).await? {
             hosts.push(host.text().await?);
@@ -217,13 +219,16 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
             ["a-silent-box\nLoading…", "box_2\nSay hello\nSay goodbye"]
         );
 
-        sessions[0].click().await?;
+        session_links[0].click().await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
         assert_eq!(query(&driver).await?, "right=open");
         let git_status = find(&driver, "details-git-status").await?;
         assert_eq!(git_status.text().await?, "say-hello 0123456");
-        assert!(sessions[0].is_present().await?, "the list was built again");
-        sessions[1].click().await?;
+        assert!(
+            session_links[0].is_present().await?,
+            "the list was built again"
+        );
+        session_links[1].click().await?;
         assert_shows_a_session_at_its_end(&driver, "0199-b", "Say goodbye").await?;
         driver.back().await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
@@ -468,10 +473,14 @@ async fn gaps_around(driver: &WebDriver, id: &str) -> WebDriverResult<[f64; 4]> 
     driver.execute(script, arguments).await?.convert()
 }
 
-async fn drag(driver: &WebDriver, id: &str, end_x: impl FnOnce(i64) -> i64) -> WebDriverResult<()> {
+async fn drag(
+    driver: &WebDriver,
+    id: &str,
+    to_end_x: impl FnOnce(i64) -> i64,
+) -> WebDriverResult<()> {
     let handle = find(driver, id).await?;
     let (start_x, y) = handle.rect().await?.icenter();
-    let end_x = end_x(start_x);
+    let end_x = to_end_x(start_x);
     let drag = driver.action_chain().click_and_hold_element(&handle);
     let drag = drag.move_to(i64::midpoint(start_x, end_x), y);
     drag.move_to(end_x, y).release().perform().await

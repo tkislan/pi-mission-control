@@ -147,7 +147,7 @@ fn WorkspaceLayout() -> Element {
     rsx! {
         if let Some(Visitor::SignedIn(user)) = &*visitor.read() {
             Workspace {
-                url: UrlState { session, panels },
+                url_state: UrlState { session, panels },
                 left: rsx! {
                     SessionList { username: user.username.clone(),
                         match hosts {
