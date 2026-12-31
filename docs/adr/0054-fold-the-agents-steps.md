@@ -1,6 +1,6 @@
 # 0054: Fold the agent's steps between two texts into one line
 
-- Status: Accepted
+- Status: Accepted, what `/` shows and when it is read superseded by [0055](0055-split-the-web-ui-into-three-panels.md)
 - Date: 2026-12-29
 
 ## Context

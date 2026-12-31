@@ -1,6 +1,6 @@
 # 0032: Run Pi sessions headless in a host program on each machine
 
-- Status: Accepted, keeping sessions started in a terminal out of reach partly superseded by [0048](0048-start-and-read-sessions.md) and [0055](0055-send-prompts-to-existing-sessions.md)
+- Status: Accepted, keeping sessions started in a terminal out of reach partly superseded by [0048](0048-start-and-read-sessions.md) and [0056](0056-send-prompts-to-existing-sessions.md)
 - Date: 2026-12-21
 
 ## Context

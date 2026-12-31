@@ -93,6 +93,11 @@ the next agent would need. If it did, it isn't done until that is written down.
 | `crates/client` | Nothing yet: later the state and logic shared by every UI ([0050](docs/adr/0050-keep-ui-state-in-dioxus-for-now.md)) |
 | `crates/ui` | The Dioxus app: screens, their state, requests to the server, and `examples/gallery.rs`, which shows each screen and component to people and tests |
 
+In `crates/ui/src`, each component is in a file named after it, in the directory of its group. Only `App`, in `main.rs`,
+and `Styles` are in no group. `app/` is part of the app that `main.rs` starts, and its components know the routes and
+make the requests. The components in the other directories belong to the library: they only get data, so the gallery can
+show them too.
+
 ## Commands
 
 ```sh
@@ -152,3 +157,13 @@ Development needs no environment variables: a debug build has a value for each s
   [extensions](https://pi.dev/docs/latest/extensions)) for the version in use instead of relying
   on memory. The npm package is `@earendil-works/pi-coding-agent`; older material uses its
   former name, `@mariozechner/pi-coding-agent`.
+
+## Cases to leave alone
+
+Don't write code or tests for these cases, and don't report them in a review of code or a plan:
+
+- **serde accepts more forms from a host than the schema does**: an array in place of an object, or
+  `{"open": null}` in place of `"open"`. The host is our own program, and its types come from the
+  schema. This is only about messages from a host: a REST body still goes through `parse_object`.
+- **An app and a host of different versions**, such as a host that doesn't know a call yet. This
+  holds until the first release.

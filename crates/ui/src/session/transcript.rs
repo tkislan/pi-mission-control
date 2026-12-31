@@ -4,7 +4,8 @@ use dioxus::prelude::*;
 use protocol::{AssistantContent, TranscriptEntry};
 use serde_json::Value;
 
-use crate::markdown::Markdown;
+use super::fold::Fold;
+use super::markdown::Markdown;
 
 #[derive(Debug, PartialEq)]
 enum Block<'a> {
@@ -112,25 +113,38 @@ fn push_content<'a>(
 }
 
 pub fn transcript_view(entries: &[TranscriptEntry]) -> Element {
+    let blocks = blocks(entries);
+    let exchanges = blocks.chunk_by(|_, next| !matches!(next, Block::Prompt(_)));
+
     rsx! {
-        for block in blocks(entries) {
-            match block {
-                Block::Prompt(text) => rsx! {
-                    div {
-                        "data-testid": "session-prompt",
-                        class: "max-h-96 max-w-[85%] self-end overflow-y-auto rounded-box bg-base-200 px-4 py-2 wrap-anywhere whitespace-pre-wrap",
-                        "{text}"
-                    }
-                },
-                Block::Text(text) => rsx! {
-                    Markdown { text }
-                },
-                Block::Steps(steps) => steps_view(&steps),
-                Block::Error(text) => rsx! {
-                    div { class: "alert alert-error wrap-anywhere", role: "alert", "{text}" }
-                },
+        for exchange in exchanges {
+            section { class: "flex flex-col gap-4",
+                for block in exchange {
+                    {block_view(block)}
+                }
             }
         }
+    }
+}
+
+fn block_view(block: &Block<'_>) -> Element {
+    match block {
+        Block::Prompt(text) => rsx! {
+            div {
+                "data-testid": "session-prompt",
+                class: "sticky top-0 z-1 -my-2 flex flex-col bg-base-100 py-2",
+                div { class: "max-h-[min(8rem,25vh)] max-w-[85%] self-end overflow-y-auto rounded-box bg-base-200 px-4 py-2 wrap-anywhere whitespace-pre-wrap",
+                    "{text}"
+                }
+            }
+        },
+        Block::Text(text) => rsx! {
+            Markdown { text: *text }
+        },
+        Block::Steps(steps) => steps_view(steps),
+        Block::Error(text) => rsx! {
+            div { "data-testid": "session-error", class: "alert alert-error wrap-anywhere", role: "alert", "{text}" }
+        },
     }
 }
 
@@ -211,36 +225,6 @@ fn step_view(step: &Step<'_>) -> Element {
             },
             failure,
             div { class: "flex flex-col gap-2 px-3 pb-3", {details} }
-        }
-    }
-}
-
-#[component]
-fn Fold(
-    test_id: &'static str,
-    class: &'static str,
-    line: Element,
-    failure: Option<String>,
-    children: Element,
-) -> Element {
-    rsx! {
-        details { class,
-            summary {
-                "data-testid": test_id,
-                class: "flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2",
-                span {
-                    "aria-hidden": "true",
-                    class: "transition-transform [[open]>summary>&]:rotate-90",
-                    "›"
-                }
-                {line}
-                if let Some(failure) = failure {
-                    span { class: "ml-auto badge shrink-0 badge-soft badge-sm badge-error",
-                        "{failure}"
-                    }
-                }
-            }
-            {children}
         }
     }
 }

@@ -1,4 +1,4 @@
-# 0055: Send prompts to existing sessions, and queue them while the agent works
+# 0056: Send prompts to existing sessions, and queue them while the agent works
 
 - Status: Accepted
 - Date: 2026-12-30
