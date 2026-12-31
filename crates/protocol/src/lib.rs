@@ -602,6 +602,7 @@ pub enum FailureReason {
     WrongType,
     PermissionDenied,
     TooLarge,
+    HostStopping,
     Other,
 }
 
