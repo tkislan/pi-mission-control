@@ -82,6 +82,12 @@ pub enum ServerRequest {
         id: u32,
         params: StartSessionParams,
     },
+    /// Answered with `null` once Pi has queued the prompt or started a run with it.
+    SendPrompt {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: SendPromptParams,
+    },
     /// Answered with a `SessionList`.
     ListSessions { jsonrpc: JsonRpcVersion, id: u32 },
     /// Answered with a `SessionTranscript`.
@@ -297,7 +303,7 @@ pub enum EntryKind {
     Other,
 }
 
-/// The prompt of a new session, in a call's `params` or a REST request's body.
+/// A prompt, as the `params` of a `startSession` call or the body of a REST request.
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
 pub struct StartSessionParams {
     #[serde(deserialize_with = "not_blank")]
@@ -310,6 +316,14 @@ fn not_blank<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Er
         return Err(D::Error::custom("must not be blank"));
     }
     Ok(text)
+}
+
+/// The `params` of a `sendPrompt` call.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct SendPromptParams {
+    /// Pi's own ID of the session, which can have ended.
+    pub id: String,
+    pub prompt: String,
 }
 
 /// The `result` of a `startSession` call.
@@ -353,6 +367,10 @@ pub struct SessionTranscript {
     pub running: bool,
     /// The oldest first.
     pub entries: Vec<TranscriptEntry>,
+    /// The prompts that wait until the agent has finished, the next one first.
+    // A host from before `sendPrompt` leaves it out.
+    #[serde(default)]
+    pub queued: Vec<String>,
 }
 
 /// One message without its images, with Pi's ID of the entry and its time in ISO 8601.
@@ -584,6 +602,8 @@ pub enum FailureReason {
     WrongType,
     PermissionDenied,
     TooLarge,
+    HostStopping,
+    TimedOut,
     Other,
 }
 
