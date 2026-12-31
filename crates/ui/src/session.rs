@@ -29,7 +29,10 @@ pub fn SessionPage(
                     span { class: "badge badge-soft badge-info", "Running" }
                 }
             }
-            main { "data-testid": "session-history", class: "flex-1 overflow-y-auto",
+            main {
+                "data-testid": "session-history",
+                // The scroll padding is the height of the highest pinned prompt.
+                class: "flex-1 scroll-pt-[calc(1rem+min(8rem,25vh))] overflow-y-auto",
                 div { class: "mx-auto flex max-w-3xl flex-col gap-4 p-4",
                     match &transcript {
                         None => rsx! {

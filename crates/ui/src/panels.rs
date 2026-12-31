@@ -125,7 +125,8 @@ pub fn Workspace(
             }
             div {
                 "data-testid": "panel-middle",
-                class: "flex min-w-0 flex-1 flex-col md:min-w-80 {SLIDE}",
+                // `isolate` keeps a pinned prompt from covering the right panel while that slides in.
+                class: "isolate flex min-w-0 flex-1 flex-col md:min-w-80 {SLIDE}",
                 class: if is_left_open || is_right_open { "max-md:invisible" },
                 {children}
             }

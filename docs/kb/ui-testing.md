@@ -43,6 +43,8 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   to other targets in `crates/ui/Cargo.toml`.
 - **`dx build` hides Tailwind's errors.** When its own Tailwind couldn't find daisyUI, it reported success and built an
   app without styles.
+- **`dx fmt --check` rewrites the files it checks**, although its help says it only prints a diff. With `--file`, it also
+  exits with 0 (observed on 2026-12-30 with the Dioxus CLI 0.7.10).
 - **The router's `Routable` derive ([0051](../adr/0051-give-each-page-a-url.md)) doesn't fit this workspace's Clippy
   settings in two cases** (observed on 2026-12-28 with `dioxus-router-macro` 0.7.10 and Rust 1.100.1):
   - For a route or redirect with a `String` in its path, including `Vec<String>`, it generates code that fails with
