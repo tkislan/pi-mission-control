@@ -33,7 +33,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
     let list = start_request(server.request(Method::GET, "build-box/directory?path=src"));
     assert_eq!(
         receive_call(&mut host).await,
-        json!({"jsonrpc": "2.0", "id": 1, "method": "listDirectory", "params": {"path": "src"}})
+        json!({"type": "call", "jsonrpc": "2.0", "id": 1, "method": "listDirectory", "params": {"path": "src"}})
     );
     send_result(&mut host, 1, &listing).await;
     let list = response(list).await;
@@ -78,7 +78,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
         let pending = start_request(server.request(method, &path));
         assert_eq!(
             receive_call(&mut host).await,
-            json!({"jsonrpc": "2.0", "id": id, "method": call, "params": params})
+            json!({"type": "call", "jsonrpc": "2.0", "id": id, "method": call, "params": params})
         );
         send_result(&mut host, id, &Value::Null).await;
 
@@ -110,7 +110,7 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
         let call = receive_call(&mut host).await;
         let id = id_of(&call);
         let params = json!({"path": "a.bin", "content": base64});
-        let expected = json!({"jsonrpc": "2.0", "id": id, "method": "writeFile", "params": params});
+        let expected = json!({"type": "call", "jsonrpc": "2.0", "id": id, "method": "writeFile", "params": params});
         assert!(call == expected, "the call with {size} bytes differs");
         send_result(&mut host, id, &Value::Null).await;
         assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
@@ -121,7 +121,7 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
         let params = json!({"path": "a.bin"});
         assert_eq!(
             call,
-            json!({"jsonrpc": "2.0", "id": id, "method": "readFile", "params": params})
+            json!({"type": "call", "jsonrpc": "2.0", "id": id, "method": "readFile", "params": params})
         );
         send_result(&mut host, id, &json!({"content": base64})).await;
         let response = response(read).await;

@@ -11,7 +11,7 @@ use serde::de::{Error, IntoDeserializer};
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// A JSON-RPC 2.0 notification from a host to the server.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(tag = "method", rename_all = "camelCase")]
 pub enum HostNotification {
     /// Must be the first message on a connection.
@@ -39,6 +39,14 @@ pub enum HostNotification {
         jsonrpc: JsonRpcVersion,
         params: TerminalId,
     },
+}
+
+/// Anything that the server sends to a host. `type` says whether the host has to answer.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum ServerMessage {
+    Call(ServerRequest),
+    Notification(ServerNotification),
 }
 
 /// A JSON-RPC 2.0 notification from the server to a host.
@@ -254,21 +262,21 @@ fn any_result(generator: &mut SchemaGenerator) -> Schema {
     })
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 #[schemars(inline)]
 pub enum JsonRpcVersion {
     #[serde(rename = "2.0")]
     V2,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct Registration {
     /// Identifies the host among its user's hosts. One or more of `a`-`z`, `0`-`9`, `-`, and `_`.
     pub name: String,
     pub hostname: String,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct GitStatusReport {
     /// Null when the host's folder isn't in a git repository.
     // serde would otherwise read a missing field as `None`, which the schema refuses.
@@ -276,17 +284,17 @@ pub struct GitStatusReport {
     pub status: Option<GitStatus>,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct TerminalList {
     pub ids: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct TerminalId {
     pub id: String,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
 pub struct TerminalText {
     pub id: String,
     pub data: String,

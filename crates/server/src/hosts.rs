@@ -12,7 +12,8 @@ use diesel::upsert::excluded;
 use diesel_async::pooled_connection::deadpool::Pool;
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use protocol::{
-    GitStatus, Host, HostNotification, HostState, JsonRpcVersion, Registration, ServerNotification,
+    GitStatus, Host, HostNotification, HostState, JsonRpcVersion, Registration, ServerMessage,
+    ServerNotification,
 };
 use regex::Regex;
 use tokio::sync::{broadcast, mpsc};
@@ -55,7 +56,7 @@ impl ConnectedHosts {
         &self,
         user_id: Uuid,
         name: &str,
-    ) -> Result<(broadcast::Receiver<HostNotification>, Notifications), Error> {
+    ) -> Result<(broadcast::Receiver<Arc<HostNotification>>, Notifications), Error> {
         let hosts = self.lock();
         let memory = hosts.get(&(user_id, name.to_owned()));
         memory
@@ -198,9 +199,9 @@ async fn receive_registration(socket: &mut WebSocket) -> Option<Registration> {
 }
 
 async fn send_registered(socket: &mut WebSocket) -> Result<(), axum::Error> {
-    let registered = ServerNotification::Registered {
+    let registered = ServerMessage::Notification(ServerNotification::Registered {
         jsonrpc: JsonRpcVersion::V2,
-    };
+    });
     let text = serde_json::to_string(&registered).expect("a notification is always valid JSON");
     socket.send(Message::text(text)).await
 }
