@@ -60,7 +60,8 @@ export function open(element, name, text) {
       EditorState.readOnly.of(true),
       EditorView.editable.of(false),
       EditorView.lineWrapping,
-      EditorView.contentAttributes.of({ "data-testid": "file-text-content" }),
+      // Text that isn't editable gets no focus by itself, and Ctrl+A would select the whole page.
+      EditorView.contentAttributes.of({ "data-testid": "file-text-content", tabindex: "0" }),
       EditorView.theme({ "&": { height: "100%" } }),
     ],
   });

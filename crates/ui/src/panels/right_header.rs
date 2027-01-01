@@ -13,16 +13,14 @@ pub(super) fn RightHeader() -> Element {
 
     rsx! {
         header { class: "navbar bg-base-200",
-            div { class: "tabs tabs-border min-w-0 flex-1", role: "tablist",
+            nav { class: "tabs tabs-border min-w-0 flex-1",
                 for (tab, test_id, label) in [
                     (Tab::Details, "panel-right-details", "Details"),
                     (Tab::Files, "panel-right-files", "Files"),
                 ] {
                     Link {
                         "data-testid": test_id,
-                        class: "tab",
-                        role: "tab",
-                        "aria-selected": tab == open_tab,
+                        class: if tab == open_tab { "tab tab-active" } else { "tab" },
                         to: url_state.read().tab_url(tab),
                         {label}
                     }

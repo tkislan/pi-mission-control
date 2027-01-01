@@ -361,6 +361,10 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         open_file(&driver, "100% R&D.md").await?;
         let text = "# Ideas\nA quieter fan";
         wait_for(|| text_of(&driver, "file-text-content"), text).await?;
+        let content = find(&driver, "file-text-content").await?;
+        content.send_keys(Key::Control + "a").await?;
+        let selection = driver.execute("return getSelection().toString();", vec![]);
+        assert_eq!(selection.await?.convert::<String>()?, text);
         wait_for(|| width(&driver, "panel-right"), 640.0).await?;
         assert_eq!(visible_panels(&driver).await?, all);
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;

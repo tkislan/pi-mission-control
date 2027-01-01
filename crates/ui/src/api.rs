@@ -19,6 +19,7 @@ const FOLDER_MESSAGES: &StatusMessages = &[
     (403, "The host isn't allowed to read this folder."),
     (404, "The host doesn't have this folder."),
     (409, "This isn't a folder."),
+    (413, "This folder has too many entries to show."),
 ];
 
 const FILE_MESSAGES: &StatusMessages = &[
