@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use protocol::{GitStatus, SessionSummary, SessionTranscript};
 use serde_json::{Value, json};
 use ui::{
-    HomePage, HostCard, LoginPage, OpenSession, Panels, SessionDetails, SessionList, SessionPage,
-    Styles, UrlState, Workspace,
+    HomePage, HostCard, LoginPage, OpenSession, Panels, RightPanelState, SessionDetails,
+    SessionList, SessionPage, Styles, Tab, UrlState, Workspace,
 };
 
 type Story = (&'static str, fn() -> Element);
@@ -45,8 +45,8 @@ const STORIES: &[Story] = &[
     ("session-page", || session_page(Panels::default())),
     ("session-page-details", || {
         session_page(Panels {
-            left: None,
-            right: Some(true),
+            right: Some(RightPanelState::Open(Tab::Details)),
+            ..Panels::default()
         })
     }),
 ];

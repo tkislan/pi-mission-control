@@ -1,25 +1,12 @@
 use dioxus::prelude::*;
 use protocol::GitStatus;
 
-use crate::panels::{PanelButton, Side, use_panel_state};
-
-/// What the right side panel shows: the git status of the open session's host.
+/// What the **Details** tab shows: the git status of the open session's host.
 ///
 /// `git_status` is `Ok(None)` without a git repository, and a message if there is no status to show.
 #[component]
 pub fn SessionDetails(git_status: Result<Option<GitStatus>, &'static str>) -> Element {
-    let panel_state = use_panel_state();
-
     rsx! {
-        header { class: "navbar bg-base-200",
-            h2 { class: "min-w-0 flex-1 truncate px-2 font-bold", "Details" }
-            PanelButton {
-                test_id: "panel-right-hide",
-                label: "Hide details",
-                side: Side::Right,
-                onclick: move |_| panel_state.close(Side::Right),
-            }
-        }
         div { class: "flex-1 overflow-y-auto p-4 wrap-anywhere",
             p { "data-testid": "details-git-status",
                 match git_status {

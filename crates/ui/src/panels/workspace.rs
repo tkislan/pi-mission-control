@@ -9,9 +9,9 @@ use crate::UrlState;
 
 /// Fills the window with two side panels and `children` between them.
 ///
-/// Each of the three parts has to bring its own header and scroll by itself. In a window narrower
-/// than 768 pixels, where only one side panel fits, `Workspace` removes the right one from the URL
-/// when both are open.
+/// Each of the three parts has to scroll by itself, and all but `right` have to bring their own header.
+/// In a window narrower than 768 pixels, where only one side panel fits, `Workspace` removes the right
+/// one from the URL when both are open.
 ///
 /// This crate's components for the three parts read `url_state` from a context, and panic outside a
 /// `Workspace`.

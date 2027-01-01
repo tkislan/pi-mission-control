@@ -15,7 +15,7 @@ pub use session::{HostCard, SessionDetails, SessionList};
 #[doc(inline)]
 pub use styles::Styles;
 #[doc(inline)]
-pub use url_state::{OpenSession, Panels, UrlState};
+pub use url_state::{OpenSession, Panels, RightPanelState, Tab, UrlState};
 
 /// The path of a host's sessions in the server's API, without `/api`.
 #[must_use]

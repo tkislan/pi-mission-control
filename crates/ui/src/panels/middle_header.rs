@@ -29,7 +29,7 @@ pub(crate) fn MiddleHeader(children: Element) -> Element {
             div { class: "flex min-w-0 flex-1 items-center gap-2 px-2", {children} }
             PanelButton {
                 test_id: "panel-right-show",
-                label: "Show details",
+                label: "Show details and files",
                 side: Side::Right,
                 visibility: right_button_visibility,
                 onclick: move |_| panel_state.open(Side::Right),

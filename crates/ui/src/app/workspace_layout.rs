@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use ui::{OpenSession, SessionDetails, UrlState, Workspace};
+use ui::{OpenSession, SessionDetails, Tab, UrlState, Workspace};
 
 use super::session_list_container::SessionListContainer;
 use crate::api;
@@ -26,6 +26,15 @@ pub fn WorkspaceLayout() -> Element {
             .map(|host| host.git_status.clone())
             .ok_or("This host isn't connected."),
     };
+    let right = match (panels.tab(), &session) {
+        (Tab::Details, _) => rsx! {
+            SessionDetails { git_status }
+        },
+        (Tab::Files, None) => rsx! {
+            p { class: "p-4 opacity-70", "Open a session to see its files" }
+        },
+        (Tab::Files, Some(_)) => rsx! {},
+    };
 
     rsx! {
         Workspace {
@@ -33,9 +42,7 @@ pub fn WorkspaceLayout() -> Element {
             left: rsx! {
                 SessionListContainer { hosts }
             },
-            right: rsx! {
-                SessionDetails { git_status }
-            },
+            right,
             Outlet::<Route> {}
         }
     }

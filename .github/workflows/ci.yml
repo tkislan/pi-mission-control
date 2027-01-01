@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.7.1
       - run: cargo fmt --check
+      - run: mise run editor
       - run: mise run css
       - run: cargo clippy --locked --all-targets -- -D warnings
       - name: Create the test template, and check that schema.rs matches the migrations

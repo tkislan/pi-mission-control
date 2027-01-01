@@ -202,7 +202,7 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
         driver.goto(origin).await?;
         sign_in(&driver, PASSWORD).await?;
         find(&driver, "home-page").await?;
-        let both_open = format!("{origin}/?left=open&right=open");
+        let both_open = format!("{origin}/?left=open&right=details");
         driver.goto(both_open).await?;
         let details = find(&driver, "details-git-status").await?;
         assert_eq!(details.text().await?, "Open a session to see its details");
@@ -221,7 +221,7 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
 
         session_links[0].click().await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
-        assert_eq!(query(&driver).await?, "right=open");
+        assert_eq!(query(&driver).await?, "right=details");
         let git_status = find(&driver, "details-git-status").await?;
         assert_eq!(git_status.text().await?, "say-hello 0123456");
         assert!(
@@ -238,7 +238,7 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
         driver.back().await?;
         find(&driver, "home-page").await?;
         assert_eq!(path(&driver).await?, "/");
-        assert_eq!(query(&driver).await?, "left=open&right=open");
+        assert_eq!(query(&driver).await?, "left=open&right=details");
         let session = driver.query(By::Testid("home-session")).first().await?;
 
         driver.delete_all_cookies().await?;
@@ -323,7 +323,7 @@ async fn a_narrow_window_shows_one_panel_at_a_time() -> Result<(), BrowserTestEr
         wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
 
-        let both_open = format!("{origin}/hosts/box_2/sessions/0199-a?left=open&right=open");
+        let both_open = format!("{origin}/hosts/box_2/sessions/0199-a?left=open&right=details");
         driver.goto(both_open).await?;
         wait_for(|| query(&driver), "left=open").await?;
         wait_for(|| visible_panels(&driver), ["panel-left"]).await?;

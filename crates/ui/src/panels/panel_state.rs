@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
-use crate::UrlState;
 use crate::url_state::use_url_state;
+use crate::{RightPanelState, UrlState};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Side {
@@ -28,7 +28,7 @@ impl PanelState {
         match side {
             Side::Left if session.is_none() => panels.left.or(Some(true)),
             Side::Left => panels.left,
-            Side::Right => panels.right,
+            Side::Right => panels.right.map(|right| right != RightPanelState::Closed),
         }
     }
 
@@ -44,7 +44,16 @@ impl PanelState {
         let mut url_state = self.url_state.cloned();
         match side {
             Side::Left => url_state.panels.left = is_open,
-            Side::Right => url_state.panels.right = is_open,
+            Side::Right => {
+                let tab = url_state.panels.tab();
+                url_state.panels.right = is_open.map(|is_open| {
+                    if is_open {
+                        RightPanelState::Open(tab)
+                    } else {
+                        RightPanelState::Closed
+                    }
+                });
+            }
         }
         url_state.to_string()
     }

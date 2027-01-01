@@ -4,6 +4,11 @@ use super::SLIDE;
 use super::panel_size::PanelSize;
 use super::panel_state::{Side, use_panel_state};
 use super::resize_handle::ResizeHandle;
+use super::right_header::RightHeader;
+use crate::url_state::use_url_state;
+
+/// Leaves room for the folders beside an open file.
+const MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS: f64 = 640.0;
 
 #[component]
 pub(super) fn RightPanel(
@@ -13,7 +18,15 @@ pub(super) fn RightPanel(
     children: Element,
 ) -> Element {
     let mut element = size.element;
-    let width = size.width;
+    let mut width = size.width;
+    let url_state = use_url_state();
+    let has_file = use_memo(move || url_state.read().panels.file.is_some());
+    use_effect(move || {
+        // `peek`, because a user can drag the panel narrower while a file is open.
+        if has_file() && *width.peek() < MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS {
+            width.set(MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS);
+        }
+    });
     let visibility = match use_panel_state().is_open(Side::Right) {
         Some(true) => "",
         Some(false) => "max-md:invisible max-md:translate-x-full md:hidden",
@@ -27,6 +40,7 @@ pub(super) fn RightPanel(
             class: if last_dragged() == Some(Side::Right) { "shrink" } else { "shrink-9999" },
             style: "--panel-width: {width}px",
             onmounted: move |event| element.set(Some(event.data())),
+            RightHeader {}
             {children}
             ResizeHandle {
                 side: Side::Right,
