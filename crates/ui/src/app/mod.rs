@@ -1,9 +1,12 @@
+mod files;
+mod folder_entries;
 mod home;
 mod login;
 mod online_host;
 mod require_sign_in;
 mod session;
 mod session_list_container;
+mod subfolder;
 mod workspace_layout;
 
 pub use home::Home;

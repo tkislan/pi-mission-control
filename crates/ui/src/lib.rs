@@ -1,11 +1,14 @@
 //! The web UI's screens and the components they are made of.
 
+mod files;
 mod pages;
 mod panels;
 mod session;
 mod styles;
 mod url_state;
 
+#[doc(inline)]
+pub use files::{FileBrowser, FileLink, FileText, Folder};
 #[doc(inline)]
 pub use pages::{HomePage, LoginPage, SessionPage};
 #[doc(inline)]

@@ -2,9 +2,32 @@
 
 use dioxus::prelude::error;
 use gloo_net::Error;
-use gloo_net::http::{Request, Response};
-use protocol::{Credentials, Host, SessionList, SessionSummary, SessionTranscript, SignedIn};
+use gloo_net::http::{Request, RequestBuilder, Response};
+use protocol::{
+    Credentials, DirectoryListing, Host, SessionList, SessionSummary, SessionTranscript, SignedIn,
+};
 use ui::{session_path, sessions_path};
+
+/// What the statuses of a request mean for the user, as far as that depends on the request.
+type Messages = [(u16, &'static str)];
+
+const SESSION_MESSAGES: &Messages = &[
+    (404, "The host doesn't have this session."),
+    (413, "This session is too long to show."),
+];
+
+const FOLDER_MESSAGES: &Messages = &[
+    (403, "The host isn't allowed to read this folder."),
+    (404, "The host doesn't have this folder."),
+    (409, "This isn't a folder."),
+];
+
+const FILE_MESSAGES: &Messages = &[
+    (403, "The host isn't allowed to read this file."),
+    (404, "The host doesn't have this file."),
+    (409, "This is a folder or a device, not a file."),
+    (413, "This file is larger than 2 MiB."),
+];
 
 pub enum Failure {
     SignedOut,
@@ -42,26 +65,51 @@ async fn read(response: &Response) -> Result<Option<SignedIn>, Error> {
 }
 
 pub async fn hosts() -> Result<Vec<Host>, Failure> {
-    Ok(get("/hosts").await?.json().await?)
+    Ok(get("/hosts", &[]).await?.json().await?)
 }
 
 pub async fn sessions(host: &str) -> Result<Vec<SessionSummary>, Failure> {
-    let list: SessionList = get(&sessions_path(host)).await?.json().await?;
+    let response = get(&sessions_path(host), SESSION_MESSAGES).await?;
+    let list: SessionList = response.json().await?;
     Ok(list.sessions)
 }
 
 pub async fn transcript(host: &str, id: &str) -> Result<SessionTranscript, Failure> {
-    Ok(get(&session_path(host, id)).await?.json().await?)
+    let response = get(&session_path(host, id), SESSION_MESSAGES).await?;
+    Ok(response.json().await?)
 }
 
-async fn get(path: &str) -> Result<Response, Failure> {
-    let response = Request::get(&format!("/api{path}")).send().await?;
-    match response.status() {
-        200 => Ok(response),
-        401 => Err(Failure::SignedOut),
-        404 => Err(Failure::Message("The host doesn't have this session.")),
-        413 => Err(Failure::Message("This session is too long to show.")),
-        503 => Err(Failure::Message("This host isn't connected.")),
-        status => Err(Error::GlooError(format!("the server answered {status}")).into()),
+/// Lists a folder of a host, in no particular order.
+pub async fn directory(host: &str, path: &str) -> Result<DirectoryListing, Failure> {
+    let request = Request::get(&format!("/api/hosts/{host}/directory")).query([("path", path)]);
+    Ok(send(request, FOLDER_MESSAGES).await?.json().await?)
+}
+
+/// Reads a file of a host, and fails if it isn't text.
+pub async fn file_text(host: &str, path: &str) -> Result<String, Failure> {
+    let request = Request::get(&format!("/api/hosts/{host}/file")).query([("path", path)]);
+    let content = send(request, FILE_MESSAGES).await?.binary().await?;
+    match String::from_utf8(content) {
+        Ok(text) if !text.contains('\0') => Ok(text),
+        _ => Err(Failure::Message("This file isn't text.")),
+    }
+}
+
+async fn get(path: &str, messages: &Messages) -> Result<Response, Failure> {
+    send(Request::get(&format!("/api{path}")), messages).await
+}
+
+async fn send(request: RequestBuilder, messages: &Messages) -> Result<Response, Failure> {
+    let response = request.send().await?;
+    let status = response.status();
+    match status {
+        200 => return Ok(response),
+        401 => return Err(Failure::SignedOut),
+        503 => return Err(Failure::Message("This host isn't connected.")),
+        _ => {}
+    }
+    match messages.iter().find(|(known, _)| *known == status) {
+        Some((_, message)) => Err(Failure::Message(message)),
+        None => Err(Error::GlooError(format!("the server answered {status}")).into()),
     }
 }

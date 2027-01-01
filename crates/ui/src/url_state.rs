@@ -75,13 +75,11 @@ impl UrlState {
     }
 
     /// The URL that opens a file of the session's host.
-    #[expect(dead_code, reason = "the file browser isn't there yet")]
     pub(crate) fn file_url(&self, path: &str) -> String {
         self.right_panel_url(Tab::Files, Some(path.to_owned()))
     }
 
     /// The URL that shows the host's folders without an open file.
-    #[expect(dead_code, reason = "the file browser isn't there yet")]
     pub(crate) fn tree_url(&self) -> String {
         self.right_panel_url(Tab::Files, None)
     }

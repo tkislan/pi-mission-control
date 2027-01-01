@@ -287,13 +287,13 @@ pub struct ReadFileResult {
 }
 
 /// The entries of a directory.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 pub struct DirectoryListing {
     pub entries: Vec<DirectoryEntry>,
 }
 
 /// One entry of a directory.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 pub struct DirectoryEntry {
     pub name: String,
     #[serde(rename = "type")]
@@ -301,7 +301,7 @@ pub struct DirectoryEntry {
 }
 
 /// What a directory entry is, without following a symlink.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum EntryKind {
     File,
