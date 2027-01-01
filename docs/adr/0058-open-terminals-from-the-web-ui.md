@@ -47,7 +47,7 @@ ended. After any other end, the browser connects again. It can't see why a conne
   that. A reconnect therefore never opens a shell. After a restart of the host, a new shell would look like the old one,
   and the next command would run in the wrong place.
 - **Size.** All browsers that show a terminal share one size, the last one sent. A browser sends its size again when
-  the terminal gets the focus, so it is right in the window that is in use.
+  the terminal gets the focus and with each key, so it is right in the window that is in use.
 - **Questions from programs.** A program can ask its terminal for the cursor's position or the background color. Only
   the host answers. If browsers did too, each would send an answer, and a late one would end up on the prompt as typed
   text.
