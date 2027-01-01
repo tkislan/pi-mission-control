@@ -31,7 +31,11 @@ pub fn TerminalPage(host: String, id: String) -> Element {
                 }
                 h1 { class: "truncate font-bold", "Terminal {id} on {host}" }
             }
-            main { id: "terminal", class: "min-h-0 flex-1 bg-black", onmounted: show }
+            main {
+                id: "terminal",
+                class: "min-h-0 flex-1 overflow-clip bg-black",
+                onmounted: show,
+            }
         }
     }
 }
