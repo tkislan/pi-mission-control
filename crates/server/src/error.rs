@@ -116,6 +116,8 @@ fn call_status(code: i32, reason: Option<&FailureReason>) -> StatusCode {
         }
         FailureReason::PermissionDenied => StatusCode::FORBIDDEN,
         FailureReason::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+        FailureReason::HostStopping => StatusCode::SERVICE_UNAVAILABLE,
+        FailureReason::TimedOut => StatusCode::GATEWAY_TIMEOUT,
         FailureReason::Other => StatusCode::BAD_GATEWAY,
     }
 }
