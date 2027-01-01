@@ -2,6 +2,7 @@
 
 mod files;
 mod git;
+mod github;
 mod harness;
 mod hosts;
 mod sessions;
