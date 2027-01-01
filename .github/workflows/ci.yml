@@ -39,7 +39,7 @@ jobs:
           --health-retries 30
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.7.0
+      - uses: jdx/mise-action@v5.7.1
       - run: cargo fmt --check
       - run: mise run css
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: jdx/mise-action@v5.7.0
+      - uses: jdx/mise-action@v5.7.1
       - run: cargo deny --locked check advisories licenses sources
 
   lockfile:
