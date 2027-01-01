@@ -441,7 +441,35 @@ async fn a_terminal_draws_a_long_screen_and_asks_for_it_again_only_after_falling
         }
         receive_params(&mut host, "attachTerminal").await;
         send_output(&mut host, id, "\x1bcredrawn").await;
-        assert_screen_shows(&driver, "redrawn").await
+        assert_screen_shows(&driver, "redrawn").await?;
+
+        for _ in 0..100 {
+            send_output(&mut host, id, &slow_output).await;
+        }
+        notify(&mut host, "terminalEnded", json!({"id": id})).await;
+        assert_screen_shows(&driver, "Some of its last output was skipped").await
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_terminal_goes_on_after_output_that_breaks_xterm_js() -> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.registered_host().await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-new-terminal").await?.click().await?;
+        let opened = receive_params(&mut host, "openTerminal").await;
+        let id = opened["id"].as_str().unwrap();
+
+        send_output(&mut host, id, "\x1b[999;999H\x1b[1J").await;
+        for command in ["L", "M", "S", "T", "I", "Z", "b"] {
+            send_output(&mut host, id, &format!("\x1b[Hx\x1b[2147483647{command}")).await;
+        }
+        send_output(&mut host, id, "\x1bcgoes on").await;
+        assert_screen_shows(&driver, "goes on").await
     })
     .await
 }

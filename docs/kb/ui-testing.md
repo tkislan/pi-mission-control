@@ -46,10 +46,16 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **A page can't tell why the server refused its WebSocket.** Chromium reports the close code 1006 for a 401 as for a
   lost connection, so `terminal.js` asks `GET /api/me` whether the user is still signed in (observed on 2026-12-31).
 - **An error in xterm.js freezes the page until a reload.** xterm.js throws it from a timer and draws nothing after it.
-  One case is ordinary use: the window gets smaller, `vim` starts, and the window gets larger again. `Buffer.resize`
-  doesn't lower the maximum length of the buffer for full-screen programs while it is empty, so scrolling in it fails
-  later (`start argument out of range`, in 10 of 10 tries). `terminal.js` therefore resizes the terminal when such a
-  program starts (observed on 2026-12-31 with `@xterm/xterm` 6.0.0, the cause read in its source).
+  `terminal.js` prevents the two known cases (observed on 2026-12-31 with `@xterm/xterm` 6.0.0, the causes read in its
+  source):
+  - The window gets smaller, `vim` starts, and the window gets larger again. `Buffer.resize` doesn't lower the maximum
+    length of the buffer for full-screen programs while it is empty, so scrolling in it fails later (`start argument
+    out of range`, in 10 of 10 tries). The page therefore resizes the terminal when such a program starts.
+  - `ESC [1J` with the cursor in the last cell, while nothing has scrolled out of the window. `eraseInDisplay` changes
+    the line after the cursor's, and there is none. The page skips this erase.
+- **A huge count in an escape sequence blocks the tab for minutes**, such as `ESC [2147483647L`. xterm.js repeats `b`,
+  `I`, `L`, `M`, `S`, `T` and `Z` as often as their count says. The page skips those with a count larger than the
+  terminal (observed on 2027-01-01 with `@xterm/xterm` 6.0.0).
 - **Much output alone doesn't make the page fall behind in a test.** It draws plain text faster than a debug build of
   the server sends it: 4 MB in messages of 20 kB never left 1 MB waiting in 30 runs. One long message doesn't help,
   because the page is blocked until it is drawn. Messages that also erase the screen 1,000 times each worked in all of

@@ -15,6 +15,7 @@ export function open(element, url) {
   terminal.loadAddon(fit);
   terminal.open(element);
   leaveAnswersToHost(terminal.parser);
+  skipWhatBreaksXterm(terminal);
   fit.fit();
   terminal.focus();
 
@@ -53,7 +54,8 @@ export function open(element, url) {
     socket.onclose = ({ code }) => {
       element.style.opacity = "0.5";
       if (code === 1000) {
-        terminal.write("\r\n[This terminal has ended]");
+        const skipped = behind ? ". Some of its last output was skipped." : "";
+        terminal.write(`\r\n[This terminal has ended${skipped}]`);
       } else {
         // The redraw after the next connection removes it.
         if (!lost) terminal.write("\r\n[Not connected, trying again]");
@@ -63,7 +65,7 @@ export function open(element, url) {
     };
   };
   const reconnect = async () => {
-    if (await isSignedOut()) {
+    if ((await isSignedOut()) && element.isConnected) {
       location.reload();
     } else {
       connect();
@@ -124,4 +126,17 @@ function leaveAnswersToHost(parser) {
   parser.registerDcsHandler({ intermediates: "$", final: "q" }, () => true);
   // A color is either asked for or set, and setting one is left to xterm.js.
   for (const color of [4, 10, 11, 12]) parser.registerOscHandler(color, (data) => data.includes("?"));
+}
+
+function skipWhatBreaksXterm(terminal) {
+  // It throws for this erase in the last cell, and shows nothing more after that.
+  for (const prefix of [undefined, "?"]) {
+    terminal.parser.registerCsiHandler({ prefix, final: "J" }, ([mode]) => {
+      const { cursorX, cursorY, length } = terminal.buffer.active;
+      return mode === 1 && cursorX >= terminal.cols - 1 && cursorY === length - 1;
+    });
+  }
+  // It does these as often as their count says, so a huge one blocks the tab for minutes.
+  for (const final of "LMST") terminal.parser.registerCsiHandler({ final }, ([count]) => count > terminal.rows);
+  for (const final of "IZb") terminal.parser.registerCsiHandler({ final }, ([count]) => count > terminal.cols);
 }
