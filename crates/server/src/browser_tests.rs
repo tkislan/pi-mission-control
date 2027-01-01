@@ -361,8 +361,14 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         open_file(&driver, "100% R&D.md").await?;
         let text = "# Ideas\nA quieter fan";
         wait_for(|| text_of(&driver, "file-text-content"), text).await?;
+        wait_for(|| width(&driver, "panel-right"), 640.0).await?;
         assert_eq!(visible_panels(&driver).await?, all);
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
+
+        set_window_width(&driver, 500).await?;
+        wait_for(|| text_of(&driver, "files-tree"), "").await?;
+        find(&driver, "files-tree-show").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
 
         set_window_width(&driver, 1200).await?;
         driver.refresh().await?;
@@ -379,7 +385,6 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         open_file(&driver, "Logo.png").await?;
         let not_text = "This file isn't text.";
         wait_for(|| text_of(&driver, "files-message"), not_text).await?;
-        wait_for(|| width(&driver, "panel-right"), 640.0).await?;
         drag(&driver, "panel-right-resize", |x| x + 60).await?;
         wait_for(|| width(&driver, "panel-right"), 580.0).await?;
         open_file(&driver, "dump.sql").await?;
@@ -391,8 +396,11 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
         find(&driver, "panel-right-show").await?.click().await?;
         wait_for(|| visible_panels(&driver), all).await?;
-        assert_eq!(text_of(&driver, "files-path").await?, "dump.sql");
-        wait_for(|| text_of(&driver, "files-message"), too_large).await
+        wait_for(|| text_of(&driver, "files-message"), too_large).await?;
+        find(&driver, "panel-right-details").await?.click().await?;
+        find(&driver, "details-git-status").await?;
+        find(&driver, "panel-right-files").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-path"), "dump.sql").await
     })
     .await;
     answers.abort();
