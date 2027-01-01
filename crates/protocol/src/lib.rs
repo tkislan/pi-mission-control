@@ -174,6 +174,12 @@ pub enum ServerRequest {
         id: u32,
         params: GitStashParams,
     },
+    /// Answered with a `PullRequest`, or with `null` when the host can't get one.
+    ReadPullRequest {
+        jsonrpc: JsonRpcVersion,
+        id: u32,
+        params: GitDirectoryParams,
+    },
 }
 
 /// A host's answer to the `ServerRequest` with the same `id`.
@@ -207,6 +213,7 @@ fn any_result(generator: &mut SchemaGenerator) -> Schema {
             generator.subschema_for::<GitBranchList>(),
             generator.subschema_for::<GitCheckoutResult>(),
             generator.subschema_for::<GitStashList>(),
+            generator.subschema_for::<PullRequest>(),
             { "type": "null" },
         ]
     })
@@ -578,6 +585,41 @@ pub struct GitStashParams {
     pub directory: String,
     /// The `id` of a `GitStashEntry`.
     pub id: String,
+}
+
+/// The pull request of a checkout's current branch, found by the branch's name.
+///
+/// It is the open one, or else the newest merged or closed one, which can be from an earlier branch with
+/// that name.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PullRequest {
+    pub number: u32,
+    pub url: String,
+    pub state: PullRequestState,
+    pub additions: u32,
+    pub deletions: u32,
+    pub changed_files: u32,
+    /// Null when GitHub gives no review decision, even if someone approved.
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub review: Option<PullRequestReview>,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum PullRequestState {
+    Draft,
+    Open,
+    Merged,
+    Closed,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum PullRequestReview {
+    Approved,
+    ChangesRequested,
+    Required,
 }
 
 /// The JSON-RPC error object of a failed call.

@@ -10,6 +10,7 @@ mod error;
 mod files;
 mod first_account;
 mod git;
+mod github;
 mod hosts;
 mod password;
 mod rest;

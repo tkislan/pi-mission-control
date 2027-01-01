@@ -14,7 +14,7 @@ use tokio::sync::Semaphore;
 
 use crate::hosts::{self, ConnectedHosts};
 use crate::token::SigningKey;
-use crate::{files, git, sessions, sign_in};
+use crate::{files, git, github, sessions, sign_in};
 
 // Anyone can send a sign-in, and axum would read up to 2 MB of each into memory.
 const SIGN_IN_BODY_BYTES: usize = 16 * 1024;
@@ -105,6 +105,10 @@ pub fn router(app: App) -> Router {
         .route("/api/hosts/{name}/directory", directory)
         .route("/api/hosts/{name}/file", file)
         .nest("/api/hosts/{name}/git", git_routes)
+        .route(
+            "/api/hosts/{name}/github/pull-request",
+            get(github::read_pull_request),
+        )
         .route(
             "/api/hosts/{name}/sessions",
             get(sessions::list).post(sessions::start),
