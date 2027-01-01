@@ -61,6 +61,7 @@ to it.
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md), partly superseded by 0055
 - [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md), partly superseded by 0058
 - [0056: Send prompts to existing sessions, and queue them while the agent works](adr/0056-send-prompts-to-existing-sessions.md)
+- [0057: Read a branch's pull request when a client asks](adr/0057-read-a-branchs-pull-request.md)
 - [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md)
 
 ## Before the first production deployment

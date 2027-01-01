@@ -31,6 +31,9 @@ impl DevHost {
         fs::write(&key_file, KEY).unwrap();
         let checkout = directory.checkout();
         fs::create_dir(&checkout).unwrap();
+        let programs = directory.programs();
+        fs::create_dir(&programs).unwrap();
+        let path = env::var("PATH").unwrap();
         let git =
             |arguments: &[&str]| stdout_of(isolated("git").args(arguments).current_dir(&checkout));
         git(&["init", "--initial-branch=main"]);
@@ -50,6 +53,7 @@ impl DevHost {
             .args(["--pdeathsig", "KILL", &node])
             .arg(program)
             .current_dir(&checkout)
+            .env("PATH", format!("{}:{path}", programs.display()))
             .env("MISSION_CONTROL_URL", format!("ws://{}", server.address))
             .env("MISSION_CONTROL_API_KEY_FILE", key_file)
             .env("DEV_HOST_NAME", NAME)
@@ -81,6 +85,16 @@ impl DevHost {
     pub fn checkout(&self) -> PathBuf {
         self.directory.checkout()
     }
+
+    /// Makes dev-host run this shell script as `program`, instead of the machine's own.
+    pub fn install(&self, program: &str, script: &str) {
+        let file = self.directory.0.join(program);
+        fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
+        // Linux doesn't run a file that is open for writing, and a child that another test started
+        // could still have it open after `fs::write`.
+        let mut install = Command::new("install");
+        stdout_of(install.args([&file, &self.directory.programs()]));
+    }
 }
 
 impl Drop for DevHost {
@@ -102,6 +116,10 @@ impl TemporaryDirectory {
 
     fn checkout(&self) -> PathBuf {
         self.0.join("checkout")
+    }
+
+    fn programs(&self) -> PathBuf {
+        self.0.join("programs")
     }
 }
 
