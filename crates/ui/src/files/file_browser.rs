@@ -59,6 +59,7 @@ pub fn FileBrowser(tree: Element, children: Element) -> Element {
             }
             div { class: "flex min-h-0 flex-1",
                 nav {
+                    "data-testid": "files-tree",
                     "aria-label": "Folders and files",
                     class: "flex-1 overflow-y-auto border-base-300",
                     class: if has_file { "@lg:w-2/5 @lg:max-w-80 @lg:flex-none @lg:border-r {tree_visibility}" },

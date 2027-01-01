@@ -19,6 +19,10 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   emulated iPad turned. A whole page did so when going from one phone size to a larger one, but a switch from desktop to
   phone left it 900 px above its end (observed on 2026-12-30 in Chromium 156, with the gallery's session and a page of
   plain text).
+- **CodeMirror shows a text before it has all of its colors.** It stops its first parse after 20 ms and colors the rest
+  later. With Chromium's CPU slowed down 20 times, 1 of 17 colored parts was there for about a second. The screenshot
+  test therefore waits for the last colored part. CodeMirror also keeps only the lines near the visible ones in the page
+  (observed on 2027-01-01 with `@codemirror/view` 6.44.5 and `@codemirror/language` 6.13.1 in Chromium 156).
 - **Blitz 0.3.0-beta.8 can't draw daisyUI.** From the same HTML and CSS as Chromium it left out card borders, badges,
   chat bubbles, and button colors.
 
