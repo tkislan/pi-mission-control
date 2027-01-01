@@ -2,10 +2,11 @@
 //! WebSocket.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::ws::Message;
-use protocol::{HostNotification, HostResponse, ServerNotification, ServerRequest};
+use protocol::{HostNotification, HostResponse, ServerMessage, ServerNotification, ServerRequest};
 use serde_json::Value;
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tokio::time::timeout;
@@ -24,7 +25,7 @@ pub struct Connection {
     queue: mpsc::Sender<Outgoing>,
     silence_limit: Duration,
     last_id: u32,
-    terminals: broadcast::Sender<HostNotification>,
+    terminals: broadcast::Sender<Arc<HostNotification>>,
 }
 
 impl Connection {
@@ -40,7 +41,7 @@ impl Connection {
     }
 
     /// The receiver gets what the host sends about any of its terminals from now on.
-    pub fn watch_terminals(&self) -> (broadcast::Receiver<HostNotification>, Notifications) {
+    pub fn watch_terminals(&self) -> (broadcast::Receiver<Arc<HostNotification>>, Notifications) {
         (
             self.terminals.subscribe(),
             Notifications(self.queue.clone()),
@@ -49,7 +50,7 @@ impl Connection {
 
     pub fn publish(&self, notification: HostNotification) {
         // Fails only when nobody watches a terminal.
-        let _ = self.terminals.send(notification);
+        let _ = self.terminals.send(Arc::new(notification));
     }
 
     pub fn next_call(&mut self) -> NextCall {
@@ -78,7 +79,8 @@ impl NextCall {
     /// with an error, or its answer is invalid.
     pub async fn make(self, request: impl FnOnce(u32) -> ServerRequest) -> Result<Value, Error> {
         let (outcome, final_outcome) = oneshot::channel();
-        let text = serde_json::to_string(&request(self.id)).expect("a call is always valid JSON");
+        let call = ServerMessage::Call(request(self.id));
+        let text = serde_json::to_string(&call).expect("a call is always valid JSON");
         let outgoing = Outgoing::Call {
             id: self.id,
             message: Message::text(text),
@@ -101,9 +103,9 @@ pub struct Notifications(mpsc::Sender<Outgoing>);
 
 impl Notifications {
     /// Does nothing once the host has disconnected.
-    pub async fn send(&self, notification: &ServerNotification) {
-        let text =
-            serde_json::to_string(notification).expect("a notification is always valid JSON");
+    pub async fn send(&self, notification: ServerNotification) {
+        let text = serde_json::to_string(&ServerMessage::Notification(notification))
+            .expect("a notification is always valid JSON");
         let _ = self
             .0
             .send(Outgoing::Notification(Message::text(text)))

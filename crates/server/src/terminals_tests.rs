@@ -31,7 +31,8 @@ async fn relays_between_a_browser_and_its_terminal_until_that_ends() {
     ] {
         send_json(&mut browser, &input).await;
 
-        let expected = json!({"jsonrpc": "2.0", "method": method, "params": params});
+        let expected =
+            json!({"type": "notification", "jsonrpc": "2.0", "method": method, "params": params});
         assert_eq!(receive_call(&mut host).await, expected);
     }
 

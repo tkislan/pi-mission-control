@@ -12,7 +12,7 @@ async fn answer_expected_call(host: &mut HostSocket, method: &str, params: &Valu
     let id = id_of(&call);
     assert_eq!(
         call,
-        json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
+        json!({"type": "call", "jsonrpc": "2.0", "id": id, "method": method, "params": params})
     );
     send_result(host, id, result).await;
 }

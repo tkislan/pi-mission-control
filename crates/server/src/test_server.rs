@@ -195,7 +195,7 @@ pub async fn wait_until_registered(socket: &mut HostSocket) {
     };
     assert_eq!(
         serde_json::from_str::<Value>(&text).unwrap(),
-        json!({"jsonrpc": "2.0", "method": "registered"})
+        json!({"type": "notification", "jsonrpc": "2.0", "method": "registered"})
     );
 }
 

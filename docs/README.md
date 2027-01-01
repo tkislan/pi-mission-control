@@ -11,7 +11,7 @@ to it.
 - [0004: Pair the extension and the app with an API key](adr/0004-api-key-pairing.md), partly superseded by 0038
 - [0005: Control sessions from a web UI with password sign-in](adr/0005-web-ui-with-password-sign-in.md), partly superseded by 0049
 - [0006: Generate the protocol's TypeScript types from Rust through JSON Schema](adr/0006-protocol-types-from-json-schema.md)
-- [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md)
+- [0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller](adr/0007-json-rpc-over-the-websocket.md), partly superseded by 0059
 - [0008: Keep a copy of session history in the app's database](adr/0008-sync-session-history.md), superseded by 0027
 - [0009: Store data in Postgres](adr/0009-store-data-in-postgres.md)
 - [0010: Query Postgres with Diesel](adr/0010-query-postgres-with-diesel.md), partly superseded by 0036
@@ -63,6 +63,7 @@ to it.
 - [0056: Send prompts to existing sessions, and queue them while the agent works](adr/0056-send-prompts-to-existing-sessions.md)
 - [0057: Read a branch's pull request when a client asks](adr/0057-read-a-branchs-pull-request.md)
 - [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md)
+- [0059: Tag what the server sends as a call or a notification](adr/0059-tag-calls-and-notifications.md)
 
 ## Before the first production deployment
 

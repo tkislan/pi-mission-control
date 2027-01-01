@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Extension;
@@ -23,8 +24,8 @@ pub async fn connect(
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, Error> {
     let (from_host, to_host) = connected_hosts.watch_terminals(claims.user_id, &name)?;
-    let sign_in_left = claims.expires_at.saturating_sub(get_current_timestamp());
     Ok(upgrade.on_upgrade(async move |socket| {
+        let sign_in_left = claims.expires_at.saturating_sub(get_current_timestamp());
         let relay = relay(socket, id, from_host, to_host);
         let _ = timeout(Duration::from_secs(sign_in_left), relay).await;
     }))
@@ -34,25 +35,27 @@ pub async fn connect(
 async fn relay(
     mut socket: WebSocket,
     terminal_id: String,
-    mut from_host: broadcast::Receiver<HostNotification>,
+    mut from_host: broadcast::Receiver<Arc<HostNotification>>,
     to_host: Notifications,
 ) {
     loop {
         tokio::select! {
+            // axum answers a close frame only on the next read, and can't send after one.
+            biased;
             received = socket.recv() => {
                 let Some(Ok(message)) = received else { return };
                 if let Message::Text(text) = message
                     && let Ok(input) = serde_json::from_str(&text)
                 {
-                    to_host.send(&to_notification(terminal_id.clone(), input)).await;
+                    to_host.send(to_notification(terminal_id.clone(), input)).await;
                 }
             }
             message = from_host.recv() => {
-                let sent = match message {
+                let sent = match message.as_deref() {
                     Ok(HostNotification::TerminalOutput { params, .. })
                         if params.id == terminal_id =>
                     {
-                        socket.send(Message::text(params.data)).await
+                        socket.send(Message::text(params.data.as_str())).await
                     }
                     Ok(HostNotification::TerminalEnded { params, .. })
                         if params.id == terminal_id =>
