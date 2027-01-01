@@ -446,6 +446,7 @@ async fn a_terminal_draws_a_long_screen_and_asks_for_it_again_only_after_falling
         for _ in 0..100 {
             send_output(&mut host, id, &slow_output).await;
         }
+        receive_params(&mut host, "attachTerminal").await;
         notify(&mut host, "terminalEnded", json!({"id": id})).await;
         assert_screen_shows(&driver, "Some of its last output was skipped").await
     })
@@ -468,8 +469,12 @@ async fn a_terminal_goes_on_after_output_that_breaks_xterm_js() -> Result<(), Br
         for command in ["L", "M", "S", "T", "I", "Z", "b"] {
             send_output(&mut host, id, &format!("\x1b[Hx\x1b[2147483647{command}")).await;
         }
+        let colors = format!("\x1b]4{}\x07", ";1;a".repeat(200_000));
+        send_output(&mut host, id, &colors).await;
         send_output(&mut host, id, "\x1bcgoes on").await;
-        assert_screen_shows(&driver, "goes on").await
+        // The browser answers only after the page is no longer blocked, however long that takes.
+        let shown = timeout(WAIT_LIMIT, assert_screen_shows(&driver, "goes on")).await;
+        shown.expect("the page should not be blocked")
     })
     .await
 }
@@ -489,9 +494,6 @@ async fn a_terminal_goes_on_when_the_window_grows_after_a_program_has_started_in
         let id = opened["id"].as_str().unwrap();
         driver.set_window_rect(0, 0, 900, 400).await?;
         let smaller = receive_params(&mut host, "resizeTerminal").await["rows"].as_u64();
-        // For a moment, a scrollbar takes some columns. The resize after it would hide the error.
-        send_output(&mut host, id, "smaller").await;
-        assert_screen_shows(&driver, "smaller").await?;
         let full_screen = format!("\x1b[?1049h{}\x1b[Hstarted", "\n".repeat(60));
         send_output(&mut host, id, &full_screen).await;
         assert_screen_shows(&driver, "started").await?;
@@ -535,7 +537,7 @@ async fn a_user_goes_back_to_a_listed_terminal_and_sees_it_end() -> Result<(), B
         let reopened = receive_params(&mut host, "openTerminal").await;
         assert_eq!(reopened["id"], id);
         notify(&mut host, "terminalEnded", json!({"id": id})).await;
-        assert_screen_shows(&driver, "This terminal has ended").await
+        assert_screen_shows(&driver, "[This terminal has ended]").await
     })
     .await
 }

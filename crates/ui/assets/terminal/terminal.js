@@ -23,6 +23,7 @@ export function open(element, url) {
   let start = "open";
   let waiting = 0;
   let behind = false;
+  let missing = false;
   let lost = false;
   const send = (message) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
@@ -41,6 +42,9 @@ export function open(element, url) {
       // A new shell would look like the one that has ended.
       start = "attach";
       behind ||= waiting > MAX_WAITING;
+      // Every redraw starts with this, and has what was skipped before.
+      if (data.startsWith("\x1bc")) missing = false;
+      missing ||= behind;
       if (behind) return;
       waiting += data.length;
       terminal.write(data, () => {
@@ -54,7 +58,7 @@ export function open(element, url) {
     socket.onclose = ({ code }) => {
       element.style.opacity = "0.5";
       if (code === 1000) {
-        const skipped = behind ? ". Some of its last output was skipped." : "";
+        const skipped = missing ? ". Some of its last output was skipped." : "";
         terminal.write(`\r\n[This terminal has ended${skipped}]`);
       } else {
         // The redraw after the next connection removes it.
@@ -139,4 +143,6 @@ function skipWhatBreaksXterm(terminal) {
   // It does these as often as their count says, so a huge one blocks the tab for minutes.
   for (const final of "LMST") terminal.parser.registerCsiHandler({ final }, ([count]) => count > terminal.rows);
   for (const final of "IZb") terminal.parser.registerCsiHandler({ final }, ([count]) => count > terminal.cols);
+  // It takes minutes for a long list of colors too. One that sets all 256 has about 6 kB.
+  terminal.parser.registerOscHandler(4, ({ length }) => length > 16_384);
 }

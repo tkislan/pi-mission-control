@@ -55,7 +55,8 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
     the line after the cursor's, and there is none. The page skips this erase.
 - **A huge count in an escape sequence blocks the tab for minutes**, such as `ESC [2147483647L`. xterm.js repeats `b`,
   `I`, `L`, `M`, `S`, `T` and `Z` as often as their count says. The page skips those with a count larger than the
-  terminal (observed on 2027-01-01 with `@xterm/xterm` 6.0.0).
+  terminal. A long list of colors (OSC 4) does the same, because xterm.js needs quadratic time for it, so the page skips
+  lists above 16 kB (observed on 2027-01-01 with `@xterm/xterm` 6.0.0).
 - **Much output alone doesn't make the page fall behind in a test.** It draws plain text faster than a debug build of
   the server sends it: 4 MB in messages of 20 kB never left 1 MB waiting in 30 runs. One long message doesn't help,
   because the page is blocked until it is drawn. Messages that also erase the screen 1,000 times each worked in all of

@@ -31,6 +31,7 @@ pub fn TerminalPage(host: String, id: String) -> Element {
                 }
                 h1 { class: "truncate font-bold", "Terminal {id} on {host}" }
             }
+            // Without the clip, a phone could scroll the page to xterm.js's hidden text field.
             main {
                 id: "terminal",
                 class: "min-h-0 flex-1 overflow-clip bg-black",
