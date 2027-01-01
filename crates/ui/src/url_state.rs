@@ -51,8 +51,6 @@ pub(crate) fn use_url_state() -> ReadSignal<UrlState> {
 
 impl UrlState {
     /// The URL that opens a session, and closes the list where it would cover the session.
-    ///
-    /// It keeps the open file only for a session of the same host.
     pub(crate) fn session_url(&self, host: &str, id: &str) -> String {
         let is_same_host = self.session.as_ref().is_some_and(|open| open.host == host);
         let url_state = Self {
@@ -69,17 +67,14 @@ impl UrlState {
         url_state.to_string()
     }
 
-    /// The URL that shows a tab of the right panel, and keeps the open file.
     pub(crate) fn tab_url(&self, tab: Tab) -> String {
         self.right_panel_url(tab, self.panels.file.clone())
     }
 
-    /// The URL that opens a file of the session's host.
     pub(crate) fn file_url(&self, path: &str) -> String {
         self.right_panel_url(Tab::Files, Some(path.to_owned()))
     }
 
-    /// The URL that shows the host's folders without an open file.
     pub(crate) fn tree_url(&self) -> String {
         self.right_panel_url(Tab::Files, None)
     }

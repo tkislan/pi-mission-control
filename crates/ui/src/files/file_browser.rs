@@ -6,16 +6,14 @@ use crate::url_state::use_url_state;
 
 /// What the **Files** tab shows: the host's folders, and the file that the URL opens.
 ///
-/// `tree` is a list of [`Folder`](crate::Folder)s and [`FileLink`](crate::FileLink)s, and `children` are the
-/// open file's [`FileText`](crate::FileText). A message can take the place of either. In a panel narrower than
-/// 512 pixels, only one of the two is visible.
+/// `tree` is a list of [`Folder`](crate::Folder)s and [`FileLink`](crate::FileLink)s, and
+/// `children` are a [`FileText`](crate::FileText). A message can take the place of either.
 #[component]
 pub fn FileBrowser(tree: Element, children: Element) -> Element {
     let url_state = use_url_state();
     let file = use_memo(move || url_state.read().panels.file.clone());
     let TreeVisibility(mut is_tree_visible) =
         use_context_provider(|| TreeVisibility(Signal::new(None)));
-    // A click on a link isn't the only way to another file: the Back button leads to one too.
     use_effect(move || {
         file.read();
         is_tree_visible.set(None);

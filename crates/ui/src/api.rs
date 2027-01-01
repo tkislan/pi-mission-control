@@ -8,21 +8,20 @@ use protocol::{
 };
 use ui::{session_path, sessions_path};
 
-/// What the statuses of a request mean for the user, as far as that depends on the request.
-type Messages = [(u16, &'static str)];
+type StatusMessages = [(u16, &'static str)];
 
-const SESSION_MESSAGES: &Messages = &[
+const SESSION_MESSAGES: &StatusMessages = &[
     (404, "The host doesn't have this session."),
     (413, "This session is too long to show."),
 ];
 
-const FOLDER_MESSAGES: &Messages = &[
+const FOLDER_MESSAGES: &StatusMessages = &[
     (403, "The host isn't allowed to read this folder."),
     (404, "The host doesn't have this folder."),
     (409, "This isn't a folder."),
 ];
 
-const FILE_MESSAGES: &Messages = &[
+const FILE_MESSAGES: &StatusMessages = &[
     (403, "The host isn't allowed to read this file."),
     (404, "The host doesn't have this file."),
     (409, "This is a folder or a device, not a file."),
@@ -79,13 +78,11 @@ pub async fn transcript(host: &str, id: &str) -> Result<SessionTranscript, Failu
     Ok(response.json().await?)
 }
 
-/// Lists a folder of a host, in no particular order.
 pub async fn directory(host: &str, path: &str) -> Result<DirectoryListing, Failure> {
     let request = Request::get(&format!("/api/hosts/{host}/directory")).query([("path", path)]);
     Ok(send(request, FOLDER_MESSAGES).await?.json().await?)
 }
 
-/// Reads a file of a host, and fails if it isn't text.
 pub async fn file_text(host: &str, path: &str) -> Result<String, Failure> {
     let request = Request::get(&format!("/api/hosts/{host}/file")).query([("path", path)]);
     let content = send(request, FILE_MESSAGES).await?.binary().await?;
@@ -95,11 +92,11 @@ pub async fn file_text(host: &str, path: &str) -> Result<String, Failure> {
     }
 }
 
-async fn get(path: &str, messages: &Messages) -> Result<Response, Failure> {
+async fn get(path: &str, messages: &StatusMessages) -> Result<Response, Failure> {
     send(Request::get(&format!("/api{path}")), messages).await
 }
 
-async fn send(request: RequestBuilder, messages: &Messages) -> Result<Response, Failure> {
+async fn send(request: RequestBuilder, messages: &StatusMessages) -> Result<Response, Failure> {
     let response = request.send().await?;
     let status = response.status();
     match status {

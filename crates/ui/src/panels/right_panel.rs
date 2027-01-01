@@ -7,7 +7,6 @@ use super::resize_handle::ResizeHandle;
 use super::right_header::RightHeader;
 use crate::url_state::use_url_state;
 
-/// Leaves room for the folders beside an open file.
 const MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS: f64 = 640.0;
 
 #[component]

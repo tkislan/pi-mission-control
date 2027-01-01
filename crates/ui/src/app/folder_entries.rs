@@ -6,7 +6,6 @@ use super::subfolder::Subfolder;
 use crate::api;
 use crate::visitor::{Visitor, load_or_sign_out};
 
-/// Lists one folder of a host: first its folders, then its files, both by name.
 #[component]
 pub fn FolderEntries(host: ReadSignal<String>, path: ReadSignal<String>) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
@@ -22,7 +21,7 @@ pub fn FolderEntries(host: ReadSignal<String>, path: ReadSignal<String>) -> Elem
         });
         Ok(entries)
     });
-    // Going to another host keeps the old entries until the new ones arrive.
+    // `use_resource` keeps the old entries until the new ones arrive.
     let is_current = *entries.state().read() == UseResourceState::Ready;
     let entries = entries.read();
     let entries = match entries.as_ref().filter(|_| is_current) {

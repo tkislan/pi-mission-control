@@ -30,7 +30,6 @@ fn a_file_name_can_have_characters_with_a_meaning_in_urls() {
         panels.to_string(),
         "right=files&file=notes/100%25%20%231%20%26%20it%27s.md"
     );
-    // The router decodes the query first.
     let decoded = "right=files&file=notes/100% #1 & it's.md";
     assert_eq!(Panels::from(decoded), panels);
 }

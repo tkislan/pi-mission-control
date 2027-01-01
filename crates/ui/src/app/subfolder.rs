@@ -3,7 +3,6 @@ use ui::{Folder, UrlState};
 
 use super::folder_entries::FolderEntries;
 
-/// A [`Folder`] that reads its entries each time it opens. It starts open if the open file is below it.
 #[component]
 pub fn Subfolder(host: ReadSignal<String>, path: ReadSignal<String>, name: String) -> Element {
     let url_state = use_context::<ReadSignal<UrlState>>();

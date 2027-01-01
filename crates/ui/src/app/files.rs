@@ -5,7 +5,6 @@ use super::folder_entries::FolderEntries;
 use crate::api;
 use crate::visitor::{Visitor, load_or_sign_out};
 
-/// Fills the [`FileBrowser`] with the folder that the host was started in, and with the open file.
 #[component]
 pub fn Files(host: ReadSignal<String>, file: ReadSignal<Option<String>>) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
@@ -13,7 +12,7 @@ pub fn Files(host: ReadSignal<String>, file: ReadSignal<Option<String>>) -> Elem
         let (host, path) = (host(), file()?);
         Some(load_or_sign_out(visitor, api::file_text(&host, &path)).await)
     });
-    // Going from one file to another keeps the old text until the new one arrives.
+    // `use_resource` keeps the old text until the new one arrives.
     let is_current = *text.state().read() == UseResourceState::Ready;
     let text = text.read();
     let text = match text.as_ref().filter(|_| is_current) {
