@@ -49,7 +49,7 @@ to it.
 - [0042: Test the web UI from Rust, in a browser from a container](adr/0042-test-the-web-ui-in-a-browser.md), partly superseded by 0055
 - [0043: Update dependencies with Renovate, and pin Tailwind and daisyUI for it](adr/0043-update-dependencies-with-renovate.md)
 - [0044: Confirm a host's registration, and keep its last git status in memory](adr/0044-confirm-registration-and-keep-git-status-in-memory.md)
-- [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md)
+- [0045: Send file contents as base64 in the JSON](adr/0045-send-file-contents-as-base64-in-the-json.md), partly superseded by 0062
 - [0046: Let the app reach every file that the host's user can](adr/0046-reach-every-file-of-the-hosts-user.md), partly superseded by 0049
 - [0047: Test the server against the real dev-host](adr/0047-test-against-the-real-dev-host.md)
 - [0048: Start a session with a prompt, and read it whole](adr/0048-start-and-read-sessions.md), partly superseded by 0049 and 0056
@@ -66,6 +66,7 @@ to it.
 - [0059: Tag what the server sends as a call or a notification](adr/0059-tag-calls-and-notifications.md)
 - [0060: Show a host's files in the right panel, with CodeMirror](adr/0060-read-files-in-the-right-panel.md)
 - [0061: Connect terminals in Rust, and leave only xterm.js to JavaScript](adr/0061-connect-terminals-in-rust.md)
+- [0062: Let a write name the content that it replaces](adr/0062-name-the-content-that-a-write-replaces.md)
 
 ## Before the first production deployment
 
