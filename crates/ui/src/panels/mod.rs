@@ -13,4 +13,6 @@ pub(crate) use panel_button::PanelButton;
 pub(crate) use panel_state::{Side, use_panel_state};
 pub use workspace::Workspace;
 
+pub(crate) const PAGE: &str = "rounded-t-xl bg-base-100 ring-1 ring-base-300 md:rounded-b-xl";
+
 const SLIDE: &str = "max-md:transition-[translate,visibility] max-md:duration-300 max-md:motion-reduce:transition-none";

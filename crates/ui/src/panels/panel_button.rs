@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use super::panel_state::Side;
 
-/// A button whose icon is a window with the panel on `side` filled in.
+/// A button whose icon is a window with a line beside the panel on `side`.
 #[component]
 pub(crate) fn PanelButton(
     test_id: &'static str,
@@ -11,15 +11,15 @@ pub(crate) fn PanelButton(
     #[props(default)] visibility: &'static str,
     onclick: EventHandler<MouseEvent>,
 ) -> Element {
-    let filled_x = match side {
-        Side::Left => "3",
-        Side::Right => "15",
+    let divider = match side {
+        Side::Left => "M9 4v16",
+        Side::Right => "M15 4v16",
     };
 
     rsx! {
         button {
             "data-testid": test_id,
-            class: "btn btn-square btn-ghost {visibility}",
+            class: "btn btn-square btn-ghost text-base-content/70 hover:bg-base-content/5 {visibility}",
             "aria-label": label,
             onclick,
             svg {
@@ -28,9 +28,9 @@ pub(crate) fn PanelButton(
                 view_box: "0 0 24 24",
                 fill: "none",
                 stroke: "currentColor",
-                stroke_width: "2",
+                stroke_width: "1.5",
                 rect { x: "3", y: "4", width: "18", height: "16", rx: "2" }
-                rect { x: filled_x, y: "4", width: "6", height: "16", fill: "currentColor", stroke: "none" }
+                path { d: divider }
             }
         }
     }

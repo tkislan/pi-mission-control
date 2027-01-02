@@ -11,7 +11,7 @@ pub fn Markdown(text: String) -> Element {
     rsx! {
         div {
             "data-testid": "session-text",
-            class: "prose max-w-none wrap-anywhere prose-table:block prose-table:overflow-x-auto prose-th:wrap-normal",
+            class: "prose max-w-none leading-normal wrap-anywhere *:first:mt-0 *:last:mb-0 prose-headings:text-base prose-p:my-3 prose-ol:my-3 prose-ul:my-3 prose-li:my-1 prose-table:block prose-table:w-fit prose-table:max-w-full prose-table:overflow-x-auto prose-table:rounded-box prose-table:border prose-table:border-base-300 prose-table:bg-base-200 prose-th:border-base-300 prose-th:px-4 prose-th:py-2 prose-th:text-sm prose-th:wrap-normal prose-th:not-first:border-l prose-td:border-base-300 prose-td:px-4 prose-td:py-2 prose-td:not-first:border-l",
             dangerous_inner_html: to_html(&text),
         }
     }

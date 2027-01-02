@@ -15,7 +15,7 @@ pub(super) fn ResizeHandle(
     let (test_id, place) = match side {
         // At `right-0`, the handle would cover the list's scrollbar.
         Side::Left => ("panel-left-resize", "left-full"),
-        Side::Right => ("panel-right-resize", "left-0"),
+        Side::Right => ("panel-right-resize", "-left-2"),
     };
     let adopt_rendered_widths = move || async move {
         size.adopt_rendered_width().await;
@@ -32,7 +32,7 @@ pub(super) fn ResizeHandle(
     rsx! {
         div {
             "data-testid": test_id,
-            class: "absolute inset-y-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/40 max-md:hidden pointer-coarse:w-4 {place}",
+            class: "absolute inset-y-0 w-2 cursor-col-resize touch-none select-none hover:bg-base-content/10 max-md:hidden pointer-coarse:w-4 {place}",
             // Covers the page, so that the handle gets every move of the mouse.
             class: if drag_start().is_some() { "z-20 after:fixed after:inset-0" } else { "z-10" },
             onpointerdown: move |event| async move {

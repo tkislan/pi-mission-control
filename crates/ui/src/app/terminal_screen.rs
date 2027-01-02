@@ -7,9 +7,8 @@ use crate::visitor::Visitor;
 // The whole folder: the asset of `terminal.js` alone would keep its name after an update of xterm.js.
 static SCRIPTS: Asset = asset!("/assets/terminal");
 
-/// A terminal of a host, over the whole window.
 #[component]
-pub fn TerminalPage(host: String, id: String) -> Element {
+pub fn TerminalScreen(host: String, id: String) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let offline = use_signal(|| false);
     let url = format!("/api{}", terminal_path(&host, &id));
@@ -29,21 +28,12 @@ pub fn TerminalPage(host: String, id: String) -> Element {
 
     rsx! {
         document::Stylesheet { href: asset!("/assets/terminal/xterm.css") }
-        div { "data-testid": "terminal-page", class: "flex h-dvh flex-col",
-            header { class: "navbar gap-2 bg-base-200 px-4",
-                Link {
-                    "data-testid": "terminal-back",
-                    class: "btn btn-square btn-ghost",
-                    "aria-label": "Back to the hosts",
-                    to: "/",
-                    "←"
-                }
-                h1 { class: "truncate font-bold", "Terminal {id} on {host}" }
-            }
+        // xterm.js would count padding on its own element as room for text.
+        div { class: "flex min-h-0 flex-1 flex-col rounded-t-xl bg-black p-2 ring-1 ring-base-300 md:mr-2 md:mb-2 md:rounded-b-xl",
             // Without the clip, a phone could scroll the page to xterm.js's hidden text field.
-            main {
+            div {
                 id: "terminal",
-                class: "min-h-0 flex-1 overflow-clip bg-black",
+                class: "min-h-0 flex-1 overflow-clip",
                 class: if offline() { "opacity-50" },
                 onmounted: show,
             }

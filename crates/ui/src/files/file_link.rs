@@ -9,16 +9,16 @@ pub fn FileLink(name: String, path: String) -> Element {
     let url_state = use_url_state();
     let TreeVisibility(mut tree_visibility) = use_context();
     let background = if url_state.read().panels.file.as_ref() == Some(&path) {
-        "bg-base-300"
+        "bg-base-content/10"
     } else {
-        "hover:bg-base-200"
+        "hover:bg-base-content/5"
     };
 
     rsx! {
         li {
             Link {
                 "data-testid": "files-file",
-                class: "flex min-h-11 items-center py-2 pr-3 pl-7 {background}",
+                class: "flex min-h-11 items-center rounded-field pr-2 pl-6 {background} md:min-h-9",
                 to: url_state.read().file_url(&path),
                 // A click on the open file doesn't change the URL, but still has to show the file.
                 onclick: move |_| tree_visibility.set(None),

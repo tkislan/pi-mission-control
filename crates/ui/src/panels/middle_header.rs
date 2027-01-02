@@ -18,7 +18,7 @@ pub(crate) fn MiddleHeader(children: Element) -> Element {
     };
 
     rsx! {
-        header { class: "navbar bg-base-200",
+        header { class: "flex h-14 shrink-0 items-center px-2",
             PanelButton {
                 test_id: "panel-left-show",
                 label: "Show sessions",
@@ -29,7 +29,7 @@ pub(crate) fn MiddleHeader(children: Element) -> Element {
             div { class: "flex min-w-0 flex-1 items-center gap-2 px-2", {children} }
             PanelButton {
                 test_id: "panel-right-show",
-                label: "Show details and files",
+                label: "Show the right panel",
                 side: Side::Right,
                 visibility: right_button_visibility,
                 onclick: move |_| panel_state.open(Side::Right),

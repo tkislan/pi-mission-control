@@ -7,7 +7,7 @@ use crate::visitor::Visitor;
 
 /// Fills the [`SessionList`] with the signed-in user, the hosts, and their sessions.
 #[component]
-pub fn SessionListContainer(hosts: Resource<Result<Vec<Host>, &'static str>>) -> Element {
+pub fn SessionListContainer(hosts: ReadSignal<Option<Result<Vec<Host>, &'static str>>>) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let Some(Visitor::SignedIn(user)) = &*visitor.read() else {
         return rsx! {};
@@ -24,17 +24,13 @@ pub fn SessionListContainer(hosts: Resource<Result<Vec<Host>, &'static str>>) ->
         SessionList { username: user.username.clone(),
             match hosts {
                 Err(message) => rsx! {
-                    p { class: "opacity-70", "{message}" }
+                    p { class: "px-2 opacity-70", "{message}" }
                 },
                 Ok(hosts) => rsx! {
                     for host in hosts {
                         match host.state {
                             HostState::Online => rsx! {
-                                OnlineHost {
-                                    key: "{host.name}",
-                                    name: host.name.clone(),
-                                    terminals: host.terminals.clone(),
-                                }
+                                OnlineHost { key: "{host.name}", name: host.name.clone() }
                             },
                             HostState::Offline => rsx! {
                                 HostCard {

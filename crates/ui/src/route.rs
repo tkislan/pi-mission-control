@@ -6,7 +6,7 @@
 use dioxus::prelude::*;
 use ui::Panels;
 
-use crate::app::{Home, Login, NewTerminal, RequireSignIn, Session, Terminal, WorkspaceLayout};
+use crate::app::{Home, Login, RequireSignIn, Session, WorkspaceLayout};
 
 #[derive(Clone, PartialEq, Routable)]
 pub enum Route {
@@ -23,9 +23,4 @@ pub enum Route {
         id: String,
         panels: Panels,
     },
-    #[end_layout]
-    #[route("/hosts/:host/terminals/new")]
-    NewTerminal { host: String },
-    #[route("/hosts/:host/terminals/:id")]
-    Terminal { host: String, id: String },
 }

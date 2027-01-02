@@ -5,7 +5,7 @@ use crate::api;
 use crate::visitor::{Visitor, load_or_sign_out};
 
 #[component]
-pub fn OnlineHost(name: ReadSignal<String>, terminals: Vec<String>) -> Element {
+pub fn OnlineHost(name: ReadSignal<String>) -> Element {
     let visitor = use_context::<Signal<Option<Visitor>>>();
     let sessions = use_resource(move || async move {
         let name = name();
@@ -13,6 +13,6 @@ pub fn OnlineHost(name: ReadSignal<String>, terminals: Vec<String>) -> Element {
     });
 
     rsx! {
-        HostCard { name: name(), sessions: sessions(), terminals }
+        HostCard { name: name(), sessions: sessions() }
     }
 }

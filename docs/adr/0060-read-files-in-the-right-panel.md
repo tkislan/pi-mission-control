@@ -1,6 +1,6 @@
 # 0060: Show a host's files in the right panel, with CodeMirror
 
-- Status: Accepted
+- Status: Accepted, partly superseded by [0062](0062-show-terminals-in-the-right-panel.md) (the two tabs, and the values of `right`)
 - Date: 2027-01-01
 
 ## Context

@@ -57,3 +57,23 @@ fn a_link_to_a_session_keeps_the_open_file_only_on_the_same_host() {
         "/hosts/laptop/sessions/c?right=files"
     );
 }
+
+#[test]
+fn a_link_to_a_session_keeps_the_open_terminal_only_on_the_same_host() {
+    let url_state = UrlState {
+        session: Some(OpenSession {
+            host: "build-box".to_owned(),
+            id: "a".to_owned(),
+        }),
+        panels: Panels::from("right=terminal/a#b"),
+    };
+
+    assert_eq!(
+        url_state.session_url("build-box", "b"),
+        "/hosts/build-box/sessions/b?right=terminal/a%23b"
+    );
+    assert_eq!(
+        url_state.session_url("laptop", "c"),
+        "/hosts/laptop/sessions/c?right=details"
+    );
+}

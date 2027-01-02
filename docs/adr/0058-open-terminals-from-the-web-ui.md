@@ -1,6 +1,6 @@
 # 0058: Open terminals from the web UI
 
-- Status: Accepted
+- Status: Accepted, the pages of terminals superseded by [0062](0062-show-terminals-in-the-right-panel.md)
 - Date: 2026-12-31
 
 ## Context
