@@ -4,6 +4,8 @@ use super::TreeVisibility;
 use crate::panels::{PanelButton, Side};
 use crate::url_state::use_url_state;
 
+const MINIMUM_WIDTH_FOR_TREE_AND_FILE_IN_PIXELS: f64 = 512.0;
+
 /// What the **Files** tab shows: the host's folders, and the file that the URL opens.
 ///
 /// `tree` is a list of [`Folder`](crate::Folder)s and [`FileLink`](crate::FileLink)s, and
@@ -12,38 +14,38 @@ use crate::url_state::use_url_state;
 pub fn FileBrowser(tree: Element, children: Element) -> Element {
     let url_state = use_url_state();
     let file = use_memo(move || url_state.read().panels.file.clone());
-    let TreeVisibility(mut is_tree_visible) =
+    let mut is_wide = use_signal(|| false);
+    let TreeVisibility(mut tree_visibility) =
         use_context_provider(|| TreeVisibility(Signal::new(None)));
     use_effect(move || {
         file.read();
-        is_tree_visible.set(None);
+        tree_visibility.set(None);
     });
 
     let has_file = file.read().is_some();
-    let (tree_visibility, file_visibility, show_visibility, hide_visibility) =
-        match is_tree_visible() {
-            Some(true) => ("", "@max-lg:hidden", "hidden", ""),
-            Some(false) => ("hidden", "", "", "hidden"),
-            None => ("@max-lg:hidden", "", "@lg:hidden", "@max-lg:hidden"),
-        };
+    let is_tree_visible = !has_file || tree_visibility().unwrap_or(is_wide());
+    let is_beside_file = has_file && is_wide();
+    let toggle_label = if is_tree_visible {
+        "Hide folders"
+    } else {
+        "Show folders"
+    };
 
     rsx! {
-        div { class: "@container flex min-h-0 flex-1 flex-col",
+        div {
+            class: "flex min-h-0 flex-1 flex-col",
+            onresize: move |event| {
+                if let Ok(size) = event.get_border_box_size() {
+                    is_wide.set(size.width >= MINIMUM_WIDTH_FOR_TREE_AND_FILE_IN_PIXELS);
+                }
+            },
             if let Some(path) = &*file.read() {
                 header { class: "flex items-center gap-2 border-b border-base-300 p-2",
                     PanelButton {
-                        test_id: "files-tree-show",
-                        label: "Show folders",
+                        test_id: "files-tree-toggle",
+                        label: toggle_label,
                         side: Side::Left,
-                        visibility: show_visibility,
-                        onclick: move |_| is_tree_visible.set(Some(true)),
-                    }
-                    PanelButton {
-                        test_id: "files-tree-hide",
-                        label: "Hide folders",
-                        side: Side::Left,
-                        visibility: hide_visibility,
-                        onclick: move |_| is_tree_visible.set(Some(false)),
+                        onclick: move |_| tree_visibility.set(Some(!is_tree_visible)),
                     }
                     h2 { "data-testid": "files-path", class: "min-w-0 flex-1 text-sm wrap-anywhere", "{path}" }
                     Link {
@@ -59,12 +61,17 @@ pub fn FileBrowser(tree: Element, children: Element) -> Element {
                 nav {
                     "data-testid": "files-tree",
                     "aria-label": "Folders and files",
-                    class: "flex-1 overflow-y-auto border-base-300",
-                    class: if has_file { "@lg:w-2/5 @lg:max-w-80 @lg:flex-none @lg:border-r {tree_visibility}" },
+                    class: "overflow-y-auto border-base-300",
+                    class: if is_beside_file { "w-2/5 max-w-80 flex-none border-r" } else { "flex-1" },
+                    class: if !is_tree_visible { "hidden" },
                     {tree}
                 }
                 if has_file {
-                    div { class: "min-w-0 flex-1 {file_visibility}", {children} }
+                    div {
+                        class: "min-w-0 flex-1",
+                        class: if is_tree_visible && !is_wide() { "hidden" },
+                        {children}
+                    }
                 }
             }
         }

@@ -375,8 +375,10 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
 
         set_window_width(&driver, 500).await?;
         wait_for(|| text_of(&driver, "files-tree"), "").await?;
-        find(&driver, "files-tree-show").await?.click().await?;
+        find(&driver, "files-tree-toggle").await?.click().await?;
         wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
+        find(&driver, "files-tree-toggle").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-tree"), "").await?;
 
         set_window_width(&driver, 1200).await?;
         driver.refresh().await?;

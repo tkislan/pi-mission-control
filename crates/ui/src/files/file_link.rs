@@ -7,7 +7,7 @@ use crate::url_state::use_url_state;
 #[component]
 pub fn FileLink(name: String, path: String) -> Element {
     let url_state = use_url_state();
-    let TreeVisibility(mut is_tree_visible) = use_context();
+    let TreeVisibility(mut tree_visibility) = use_context();
     let background = if url_state.read().panels.file.as_ref() == Some(&path) {
         "bg-base-300"
     } else {
@@ -21,7 +21,7 @@ pub fn FileLink(name: String, path: String) -> Element {
                 class: "flex min-h-11 items-center py-2 pr-3 pl-7 {background}",
                 to: url_state.read().file_url(&path),
                 // A click on the open file doesn't change the URL, but still has to show the file.
-                onclick: move |_| is_tree_visible.set(None),
+                onclick: move |_| tree_visibility.set(None),
                 span { class: "truncate", "{name}" }
             }
         }
