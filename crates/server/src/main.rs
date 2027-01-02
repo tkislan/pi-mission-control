@@ -18,6 +18,7 @@ mod schema;
 mod sessions;
 mod settings;
 mod sign_in;
+mod terminals;
 #[cfg(test)]
 mod test_database;
 #[cfg(test)]

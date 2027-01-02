@@ -1,6 +1,6 @@
 # 0019: Ship one container, configured by environment variables
 
-- Status: Accepted, in debug builds partly superseded by [0037](0037-development-settings-in-debug-builds.md), and comparing `Origin` with `Host` superseded by [0049](0049-sign-in-with-a-jwt.md)
+- Status: Accepted, in debug builds partly superseded by [0037](0037-development-settings-in-debug-builds.md), and comparing `Origin` with `Host` superseded by [0049](0049-sign-in-with-a-jwt.md), except for WebSockets ([0058](0058-open-terminals-from-the-web-ui.md))
 - Date: 2026-12-13
 
 ## Context

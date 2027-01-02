@@ -1,6 +1,6 @@
 # 0049: Sign in with a JWT, and let API keys only connect hosts
 
-- Status: Accepted
+- Status: Accepted, letting every `GET` from other sites through superseded by [0058](0058-open-terminals-from-the-web-ui.md)
 - Date: 2026-12-27
 
 ## Context

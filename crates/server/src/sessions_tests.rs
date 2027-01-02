@@ -70,19 +70,19 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
             server
                 .request(Method::POST, "build-box/sessions")
                 .json(&prompt),
-            json!({"jsonrpc": "2.0", "id": 1, "method": "startSession", "params": prompt}),
+            json!({"type": "call", "jsonrpc": "2.0", "id": 1, "method": "startSession", "params": prompt}),
             StatusCode::CREATED,
             started,
         ),
         (
             server.request(Method::GET, "build-box/sessions"),
-            json!({"jsonrpc": "2.0", "id": 2, "method": "listSessions"}),
+            json!({"type": "call", "jsonrpc": "2.0", "id": 2, "method": "listSessions"}),
             StatusCode::OK,
             sessions,
         ),
         (
             server.request(Method::GET, "build-box/sessions/0199-b"),
-            json!({"jsonrpc": "2.0", "id": 3, "method": "readSession", "params": {"id": "0199-b"}}),
+            json!({"type": "call", "jsonrpc": "2.0", "id": 3, "method": "readSession", "params": {"id": "0199-b"}}),
             StatusCode::OK,
             transcript,
         ),
@@ -103,7 +103,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
     let params = json!({"id": "0199-b", "prompt": "/explain this:\n\"a\" 🦀"});
     assert_eq!(
         receive_call(&mut host).await,
-        json!({"jsonrpc": "2.0", "id": 4, "method": "sendPrompt", "params": params})
+        json!({"type": "call", "jsonrpc": "2.0", "id": 4, "method": "sendPrompt", "params": params})
     );
     send_result(&mut host, 4, &Value::Null).await;
     assert_eq!(

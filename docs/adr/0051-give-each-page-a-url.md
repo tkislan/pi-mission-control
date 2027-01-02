@@ -1,6 +1,6 @@
 # 0051: Give each page of the web UI its own URL with the Dioxus router
 
-- Status: Accepted, the list of pages partly superseded by [0054](0054-fold-the-agents-steps.md) and [0055](0055-split-the-web-ui-into-three-panels.md)
+- Status: Accepted, the list of pages partly superseded by [0054](0054-fold-the-agents-steps.md), [0055](0055-split-the-web-ui-into-three-panels.md), and [0058](0058-open-terminals-from-the-web-ui.md)
 - Date: 2026-12-28
 
 ## Context

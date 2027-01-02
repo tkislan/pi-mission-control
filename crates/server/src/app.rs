@@ -14,7 +14,7 @@ use tokio::sync::Semaphore;
 
 use crate::hosts::{self, ConnectedHosts};
 use crate::token::SigningKey;
-use crate::{files, git, github, sessions, sign_in};
+use crate::{files, git, github, sessions, sign_in, terminals};
 
 // Anyone can send a sign-in, and axum would read up to 2 MB of each into memory.
 const SIGN_IN_BODY_BYTES: usize = 16 * 1024;
@@ -117,7 +117,8 @@ pub fn router(app: App) -> Router {
         .route(
             "/api/hosts/{name}/sessions/{id}/prompt",
             post(sessions::send_prompt),
-        );
+        )
+        .route("/api/hosts/{name}/terminals/{id}", get(terminals::connect));
     let require_sign_in = from_fn_with_state(app.clone(), sign_in::require);
 
     Router::new()
