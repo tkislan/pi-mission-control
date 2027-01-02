@@ -324,7 +324,9 @@ async fn a_narrow_window_shows_one_panel_at_a_time() -> Result<(), BrowserTestEr
         wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
 
-        let both_open = format!("{origin}/hosts/box_2/sessions/0199-a?left=open&right=details");
+        let both_open = format!(
+            "{origin}/hosts/box_2/sessions/0199-a?left=open&right=files&files_file=dump.sql"
+        );
         driver.goto(both_open).await?;
         wait_for(|| query(&driver), "left=open").await?;
         wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
@@ -358,6 +360,7 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         let folder = driver.query(By::Testid("files-folder")).first().await?;
         folder.click().await?;
         wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
+        drag(&driver, "panel-left-resize", |x| x + 300).await?;
         open_file(&driver, "100% R&D.md").await?;
         let text = "# Ideas\nA quieter fan";
         wait_for(|| text_of(&driver, "file-text-content"), text).await?;
@@ -396,14 +399,19 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         wait_for(|| text_of(&driver, "files-message"), too_large).await?;
         assert_eq!(width(&driver, "panel-right").await?, 580.0);
 
-        find(&driver, "panel-right-hide").await?.click().await?;
-        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
-        find(&driver, "panel-right-show").await?.click().await?;
-        wait_for(|| visible_panels(&driver), all).await?;
-        wait_for(|| text_of(&driver, "files-message"), too_large).await?;
         find(&driver, "panel-right-details").await?.click().await?;
         find(&driver, "details-git-status").await?;
         find(&driver, "panel-right-files").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-path"), "dump.sql").await?;
+
+        find(&driver, "panel-right-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
+        assert_eq!(query(&driver).await?, "right=closed");
+        find(&driver, "panel-right-show").await?.click().await?;
+        wait_for(|| visible_panels(&driver), all).await?;
+        assert_eq!(query(&driver).await?, "right=details");
+        driver.back().await?;
+        driver.back().await?;
         wait_for(|| text_of(&driver, "files-path"), "dump.sql").await
     })
     .await;

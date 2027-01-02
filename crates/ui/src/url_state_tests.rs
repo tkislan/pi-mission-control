@@ -28,9 +28,9 @@ fn a_file_name_can_have_characters_with_a_meaning_in_urls() {
 
     assert_eq!(
         panels.to_string(),
-        "right=files&file=notes/100%25%20%231%20%26%20it%27s.md"
+        "right=files&files_file=notes/100%25%20%231%20%26%20it%27s.md"
     );
-    let decoded = "right=files&file=notes/100% #1 & it's.md";
+    let decoded = "right=files&files_file=notes/100% #1 & it's.md";
     assert_eq!(Panels::from(decoded), panels);
 }
 
@@ -50,7 +50,7 @@ fn a_link_to_a_session_keeps_the_open_file_only_on_the_same_host() {
 
     assert_eq!(
         url_state.session_url("build-box", "b"),
-        "/hosts/build-box/sessions/b?right=files&file=src/main.ts"
+        "/hosts/build-box/sessions/b?right=files&files_file=src/main.ts"
     );
     assert_eq!(
         url_state.session_url("laptop", "c"),

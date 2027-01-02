@@ -4,6 +4,9 @@ use dioxus::prelude::*;
 
 use crate::session_path;
 
+/// Starts the name of every part of the query that belongs to the **Files** tab.
+const FILES_PREFIX: &str = "files_";
+
 /// What the web UI's URL says. `Display` writes that URL.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UrlState {
@@ -98,8 +101,7 @@ impl Panels {
     pub fn tab(&self) -> Tab {
         match self.right {
             Some(RightPanelState::Open(tab)) => tab,
-            _ if self.file.is_some() => Tab::Files,
-            _ => Tab::Details,
+            Some(RightPanelState::Closed) | None => Tab::Details,
         }
     }
 }
@@ -121,12 +123,13 @@ impl Display for UrlState {
 impl From<&str> for Panels {
     /// Ignores every part of the query that it doesn't know.
     ///
-    /// The router has already decoded `query`, so a `&` after `file=` can be part of the path.
+    /// The router has already decoded `query`, so a `&` after `files_file=` can be part of the path.
     fn from(query: &str) -> Self {
         let mut panels = Self::default();
         let mut rest = query;
         while !rest.is_empty() {
-            if let Some(path) = rest.strip_prefix("file=") {
+            let files_part = rest.strip_prefix(FILES_PREFIX);
+            if let Some(path) = files_part.and_then(|part| part.strip_prefix("file=")) {
                 panels.file = Some(path.to_owned());
                 break;
             }
@@ -155,13 +158,19 @@ impl Display for Panels {
             RightPanelState::Open(Tab::Files) => "right=files",
             RightPanelState::Closed => "right=closed",
         });
-        let file = self.file.as_ref().map(|_| "file=");
-        let parts: Vec<_> = left.into_iter().chain(right).chain(file).collect();
+        let parts: Vec<_> = left.into_iter().chain(right).collect();
         f.write_str(&parts.join("&"))?;
 
+        let Some(path) = &self.file else {
+            return Ok(());
+        };
+        if !parts.is_empty() {
+            f.write_char('&')?;
+        }
+        write!(f, "{FILES_PREFIX}file=")?;
         // The router and the browser would each encode only some of these bytes, and a link that differs
         // from the browser's URL adds a history entry with every click.
-        for byte in self.file.iter().flat_map(|path| path.bytes()) {
+        for byte in path.bytes() {
             if byte.is_ascii_alphanumeric() || b"/.-_".contains(&byte) {
                 f.write_char(char::from(byte))?;
             } else {

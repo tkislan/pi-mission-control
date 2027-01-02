@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::url_state::use_url_state;
-use crate::{RightPanelState, UrlState};
+use crate::{RightPanelState, Tab, UrlState};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Side {
@@ -45,10 +45,11 @@ impl PanelState {
         match side {
             Side::Left => url_state.panels.left = is_open,
             Side::Right => {
-                let tab = url_state.panels.tab();
+                // The open file belongs to the panel.
+                url_state.panels.file = None;
                 url_state.panels.right = is_open.map(|is_open| {
                     if is_open {
-                        RightPanelState::Open(tab)
+                        RightPanelState::Open(Tab::Details)
                     } else {
                         RightPanelState::Closed
                     }

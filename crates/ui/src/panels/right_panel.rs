@@ -24,6 +24,8 @@ pub(super) fn RightPanel(
         // `peek`, because a user can drag the panel narrower while a file is open.
         if has_file() && *width.peek() < MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS {
             width.set(MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS);
+            // Otherwise, a left panel that was dragged last would keep this one narrow.
+            last_dragged.set(Some(Side::Right));
         }
     });
     let visibility = match use_panel_state().is_open(Side::Right) {

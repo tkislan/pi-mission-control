@@ -27,16 +27,17 @@ The query of the URL says which tab and which file are open:
 | `right=details` | The right panel is open and shows **Details** |
 | `right=files` | The right panel is open and shows **Files** |
 | `right=closed` | The right panel is closed |
-| `file=src/main.rs` | This file is open |
+| `files_file=src/main.rs` | **Files** has this file open |
 
-`right=open` no longer exists, and is ignored like every unknown part. Without `right`, the width of the window still
-decides whether the panel is visible.
+`right=open` no longer exists, and is ignored like every unknown part. Only `right` says which tab is open. Without it,
+the width of the window still decides whether the panel is visible, and the tab is **Details**.
 
-When `right` is missing or `closed`, the tab is **Files** if a file is open, and otherwise **Details**. Closing the
-panel and opening it again therefore leads back to the file.
+Every part that belongs to **Files** starts with `files_`. Hiding the panel removes these parts, also when the web UI
+hides it because a narrow window has no room for both side panels. A hidden panel therefore reads nothing from the host,
+and opens with **Details** again. After the button that hides the panel, the Back button leads back to the file.
 
-`file` is always the last part, and everything after `file=` is the path. The router decodes the query before our code
-sees it, so a `&` in a file's name looks like the start of another part
+`files_file` is always the last part, and everything after `files_file=` is the path. The router decodes the query
+before our code sees it, so a `&` in a file's name looks like the start of another part
 ([what was observed](../kb/ui-testing.md#dioxus)). Every byte of the path except ASCII letters, digits, `/`, `.`, `-`
 and `_` is percent-encoded. The router and the browser would each encode only some of the others. The link would then
 differ from the browser's URL, and every click on the open file would add a step to the browser's history.
@@ -61,6 +62,9 @@ TypeScript files of 120 KB and of 2 MiB.
 | [CodeJar](https://github.com/antonmedv/codejar) with highlight.js | 61 KB | 146 / 2,683 ms | Slow with large files, and no line numbers |
 | [`dioxus-code-editor`](https://crates.io/crates/dioxus-code-editor) 0.1 | About 2 MB | Not measured | Started in May 2026, and needs clang to build |
 
+- **Keeping the open file in the URL while the panel is hidden.** Showing the panel would lead back to the file in one
+  step. But a reload then reads a file that nobody sees. With one of 2 MiB and a connection of 10 Mbit/s to the host,
+  the session appeared about 3 seconds later in 6 of 30 loads (measured on 2027-01-01).
 - **One file for each language, loaded when it is needed.** esbuild can split its output, but the Dioxus CLI bundles
   each part again, which made the download larger instead of smaller
   ([what was measured](../kb/ui-testing.md#dioxus)).
