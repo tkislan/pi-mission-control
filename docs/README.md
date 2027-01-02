@@ -65,6 +65,7 @@ to it.
 - [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md)
 - [0059: Tag what the server sends as a call or a notification](adr/0059-tag-calls-and-notifications.md)
 - [0060: Show a host's files in the right panel, with CodeMirror](adr/0060-read-files-in-the-right-panel.md)
+- [0061: Connect terminals in Rust, and leave only xterm.js to JavaScript](adr/0061-connect-terminals-in-rust.md)
 
 ## Before the first production deployment
 

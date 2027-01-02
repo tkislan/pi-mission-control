@@ -6,3 +6,4 @@ mod github;
 mod harness;
 mod hosts;
 mod sessions;
+mod terminals;

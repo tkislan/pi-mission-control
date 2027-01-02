@@ -308,7 +308,7 @@ pub struct TerminalSize {
 }
 
 /// What a UI client sends over the WebSocket of a terminal. It gets the terminal's output as plain text.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TerminalInput {
     /// `Open` or `Attach` must be the first message on a connection.

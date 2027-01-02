@@ -76,7 +76,11 @@ pub fn problem_with(credentials: &Credentials) -> Option<&'static str> {
 fn session_list() -> Element {
     rsx! {
         SessionList { username: "someone",
-            HostCard { name: "build-box", sessions: Ok(sessions()) }
+            HostCard {
+                name: "build-box",
+                sessions: Ok(sessions()),
+                terminals: vec!["k3x9".to_owned(), "p07a".to_owned()],
+            }
             HostCard { name: "laptop", sessions: Err("Offline") }
         }
     }

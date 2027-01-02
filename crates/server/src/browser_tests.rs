@@ -12,6 +12,7 @@ use base64::prelude::{BASE64_STANDARD, Engine};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use thirtyfour::prelude::*;
+use thirtyfour::stringmatch::StringMatch;
 use thirtyfour::testing::{BrowserTestError, run_browser_test};
 use tokio::sync::Barrier;
 use tokio::time::timeout;
@@ -20,7 +21,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::test_server::{
     HostSocket, KEY, LONG_SILENCE, PASSWORD, TestServer, USERNAME, WAIT_LIMIT, assert_nothing_sent,
-    id_of, send_json, send_result, wait_until_registered,
+    id_of, receive_call, send_json, send_result, wait_until_registered,
 };
 
 async fn serve_web_ui(extend: impl FnOnce(Router) -> Router) -> (TestServer, String) {
@@ -50,8 +51,9 @@ async fn open_browser(origin: &str) -> WebDriverResult<WebDriver> {
     let mut capabilities = DesiredCapabilities::chrome();
     capabilities.set_headless()?;
     // Without HTTPS, Chromium would drop the `Secure` cookie and send no `Sec-Fetch-Site`.
+    let web_sockets = origin.replacen("http", "ws", 1);
     capabilities.add_arg(&format!(
-        "--unsafely-treat-insecure-origin-as-secure={origin}"
+        "--unsafely-treat-insecure-origin-as-secure={origin},{web_sockets}"
     ))?;
     WebDriver::new("http://127.0.0.1:4444", capabilities).await
 }
@@ -217,7 +219,10 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
         }
         assert_eq!(
             hosts,
-            ["a-silent-box\nLoading…", "box_2\nSay hello\nSay goodbye"]
+            [
+                "a-silent-box\nNew terminal\nLoading…",
+                "box_2\nNew terminal\nSay hello\nSay goodbye",
+            ]
         );
 
         session_links[0].click().await?;
@@ -449,6 +454,237 @@ async fn an_offline_host_and_its_session_say_so() -> Result<(), BrowserTestError
         Ok(())
     })
     .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_terminal_goes_on_after_a_reload_and_after_a_lost_connection()
+-> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.registered_host().await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-new-terminal").await?.click().await?;
+        let opened = receive_params(&mut host, "openTerminal").await;
+        let id = opened["id"].as_str().unwrap();
+        // The output asks for the terminal's type, which only the host may answer.
+        send_output(&mut host, id, "\x1b[copened").await;
+        assert_screen_shows(&driver, "opened").await?;
+        driver.active_element().await?.send_keys("x").await?;
+        // Another browser could have changed the size.
+        receive_params(&mut host, "resizeTerminal").await;
+        let typed = receive_params(&mut host, "writeTerminal").await;
+        assert_eq!(typed, json!({"id": id, "data": "x"}));
+        driver.set_window_rect(0, 0, 1600, 900).await?;
+        // xterm.js can also correct its columns right after it has opened.
+        while receive_params(&mut host, "resizeTerminal").await["columns"].as_u64() < Some(150) {}
+
+        driver.refresh().await?;
+        let reopened = receive_params(&mut host, "openTerminal").await;
+        assert_eq!(reopened["id"], id);
+        send_output(&mut host, id, "reloaded").await;
+        assert_screen_shows(&driver, "reloaded").await?;
+
+        disconnect(host).await;
+        assert_screen_shows(&driver, "Not connected").await?;
+        driver.active_element().await?.send_keys("lost").await?;
+        let mut host = server.registered_host().await;
+        let attached = receive_params(&mut host, "attachTerminal").await;
+        assert_eq!(attached["id"], id);
+        send_output(&mut host, id, "reconnected").await;
+        assert_screen_shows(&driver, "reconnected").await?;
+        driver.active_element().await?.send_keys("y").await?;
+        let typed = receive_params(&mut host, "writeTerminal").await;
+        assert_eq!(typed, json!({"id": id, "data": "y"}));
+
+        driver.delete_all_cookies().await?;
+        disconnect(host).await;
+        find(&driver, "login-form").await?;
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_terminal_draws_a_long_screen_and_asks_for_it_again_only_after_falling_behind()
+-> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.registered_host().await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-new-terminal").await?.click().await?;
+        let opened = receive_params(&mut host, "openTerminal").await;
+        let id = opened["id"].as_str().unwrap();
+
+        let long_screen = format!("{}\r\ncomplete", "x".repeat(1_000_000));
+        send_output(&mut host, id, &long_screen).await;
+        assert_screen_shows(&driver, "complete").await?;
+        driver.active_element().await?.send_keys("x").await?;
+        let mut method = Value::Null;
+        while method != "writeTerminal" {
+            method = receive_call(&mut host).await["method"].take();
+            assert_ne!(method, "attachTerminal", "after a complete screen");
+        }
+
+        // Erasing the screen this often takes the page longer than the next output needs to arrive.
+        let slow_output = format!("{}{}", "\x1b[2J".repeat(1_000), "x".repeat(20_000));
+        for _ in 0..100 {
+            send_output(&mut host, id, &slow_output).await;
+        }
+        receive_params(&mut host, "attachTerminal").await;
+        send_output(&mut host, id, "\x1bcredrawn").await;
+        assert_screen_shows(&driver, "redrawn").await?;
+
+        for _ in 0..100 {
+            send_output(&mut host, id, &slow_output).await;
+        }
+        receive_params(&mut host, "attachTerminal").await;
+        notify(&mut host, "terminalEnded", json!({"id": id})).await;
+        assert_screen_shows(&driver, "Some of its last output was skipped").await
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_terminal_goes_on_after_output_that_breaks_xterm_js() -> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.registered_host().await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-new-terminal").await?.click().await?;
+        let opened = receive_params(&mut host, "openTerminal").await;
+        let id = opened["id"].as_str().unwrap();
+
+        send_output(&mut host, id, "\x1b[999;999H\x1b[1J").await;
+        for command in ["L", "M", "S", "T", "I", "Z", "b"] {
+            send_output(&mut host, id, &format!("\x1b[Hx\x1b[2147483647{command}")).await;
+        }
+        let colors = format!("\x1b]4{}\x07", ";1;a".repeat(200_000));
+        send_output(&mut host, id, &colors).await;
+        send_output(&mut host, id, "\x1bcgoes on").await;
+        // The browser answers only after the page is no longer blocked, however long that takes.
+        let shown = timeout(WAIT_LIMIT, assert_screen_shows(&driver, "goes on")).await;
+        shown.expect("the page should not be blocked")
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_terminal_goes_on_when_the_window_grows_after_a_program_has_started_in_a_smaller_one()
+-> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.registered_host().await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        set_window_width(&driver, 900).await?;
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-new-terminal").await?.click().await?;
+        let opened = receive_params(&mut host, "openTerminal").await;
+        let id = opened["id"].as_str().unwrap();
+        driver.set_window_rect(0, 0, 900, 400).await?;
+        let smaller = receive_params(&mut host, "resizeTerminal").await["rows"].as_u64();
+        let full_screen = format!("\x1b[?1049h{}\x1b[Hstarted", "\n".repeat(60));
+        send_output(&mut host, id, &full_screen).await;
+        assert_screen_shows(&driver, "started").await?;
+
+        set_window_width(&driver, 900).await?;
+        let mut larger = smaller;
+        while larger == smaller {
+            larger = receive_params(&mut host, "resizeTerminal").await["rows"].as_u64();
+        }
+        let rows = larger.unwrap();
+        assert_ne!(rows, smaller.unwrap() + 1, "a size of the page's own");
+        let scroll_at_the_end = format!("\x1b[{};{rows}r\x1b[{rows};1H\n\n\n", rows - 4);
+        send_output(&mut host, id, &scroll_at_the_end).await;
+        send_output(&mut host, id, "\x1b[Hgoes on").await;
+        assert_screen_shows(&driver, "goes on").await
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_goes_back_to_a_listed_terminal_and_sees_it_end() -> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.registered_host().await;
+    let id = "a1";
+    notify(&mut host, "terminals", json!({"ids": [id]})).await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-terminal").await?.click().await?;
+        let listed = receive_params(&mut host, "openTerminal").await;
+        assert_eq!(listed["id"], id);
+        find(&driver, "terminal-back").await?.click().await?;
+        find(&driver, "home-new-terminal").await?.click().await?;
+        let new = receive_params(&mut host, "openTerminal").await;
+        assert_ne!(new["id"], "new", "the link's path was taken for an ID");
+
+        driver.execute("history.go(-2);", vec![]).await?;
+
+        let reopened = receive_params(&mut host, "openTerminal").await;
+        assert_eq!(reopened["id"], id);
+        notify(&mut host, "terminalEnded", json!({"id": id})).await;
+        assert_screen_shows(&driver, "[This terminal has ended]").await
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_can_leave_a_terminal_whose_id_no_websocket_accepts() -> Result<(), BrowserTestError>
+{
+    let (_server, origin) = &serve_web_ui(|router| router).await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-page").await?;
+        driver
+            .goto(format!("{origin}/hosts/build-box/terminals/a%23b"))
+            .await?;
+        driver.query(By::Css(".xterm-rows")).first().await?;
+
+        find(&driver, "terminal-back").await?.click().await?;
+
+        find(&driver, "home-page").await?;
+        Ok(())
+    })
+    .await
+}
+
+async fn receive_params(host: &mut HostSocket, method: &str) -> Value {
+    loop {
+        let mut message = receive_call(host).await;
+        if message["method"] == method {
+            return message["params"].take();
+        }
+    }
+}
+
+async fn disconnect(mut host: HostSocket) {
+    host.close(None).await.unwrap();
+    while host.next().await.is_some() {}
+}
+
+async fn send_output(host: &mut HostSocket, id: &str, output: &str) {
+    notify(host, "terminalOutput", json!({"id": id, "data": output})).await;
+}
+
+async fn notify(host: &mut HostSocket, method: &str, params: Value) {
+    let notification = json!({"jsonrpc": "2.0", "method": method, "params": params});
+    send_json(host, &notification).await;
+}
+
+async fn assert_screen_shows(driver: &WebDriver, text: &str) -> WebDriverResult<()> {
+    let screen = driver.query(By::Css(".xterm-rows"));
+    let shown = screen.with_text(StringMatch::new(text).partial());
+    shown.single().await.map(|_| ())
 }
 
 async fn answer_calls(mut host: HostSocket) {

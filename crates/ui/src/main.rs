@@ -1,6 +1,7 @@
 mod api;
 mod app;
 mod route;
+mod terminal_connection;
 mod visitor;
 
 use dioxus::prelude::*;
@@ -27,6 +28,11 @@ fn App() -> Element {
 
     rsx! {
         document::Title { "Pi Mission Control" }
+        // Without it, a phone's keyboard covers the bottom of the page.
+        document::Meta {
+            name: "viewport",
+            content: "width=device-width, initial-scale=1, interactive-widget=resizes-content",
+        }
         Styles {
             if visitor.read().is_some() {
                 Router::<Route> {}

@@ -31,3 +31,9 @@ pub fn sessions_path(host: &str) -> String {
 pub fn session_path(host: &str, id: &str) -> String {
     format!("{}/{id}", sessions_path(host))
 }
+
+/// The path of a terminal's page, and of its WebSocket in the server's API, without `/api`.
+#[must_use]
+pub fn terminal_path(host: &str, id: &str) -> String {
+    format!("/hosts/{host}/terminals/{id}")
+}

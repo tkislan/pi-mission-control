@@ -61,6 +61,8 @@ impl DevHost {
             .env("PI_CODING_AGENT_DIR", source.join("session/fake-pi"))
             .env("PI_CODING_AGENT_SESSION_DIR", directory.0.join("sessions"))
             .env("PI_OFFLINE", "1")
+            // The login shells of terminals would otherwise use the developer's home directory.
+            .env("HOME", &directory.0)
             .spawn()
             .unwrap();
 
