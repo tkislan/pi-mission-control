@@ -24,10 +24,10 @@ Over REST, the hash is the file's `ETag`, in quotes:
 - `GET /api/hosts/{name}/file` answers with the `ETag` of the content. `PUT` answers 204 with the `ETag` of the content
   it wrote, so the next write can name that without reading the file first.
 - `PUT` with an `ETag` in `If-Match` passes the hash on to the host, and answers 412 if the call fails with `changed`.
-- `If-Match` has to be exactly one such `ETag`. Anything else answers 400 without a call to the host, also what
-  [HTTP allows](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1) there: `*` and a list.
+- `If-Match` has to be exactly one such `ETag`. Anything else answers 400 without a call to the host, even `*` and a
+  list, which [HTTP allows](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1).
 
-Without `If-Match`, the host writes in any case. A user who knows about the change can overwrite it that way.
+Without `If-Match`, the host writes without comparing. A user who knows about the change can overwrite it that way.
 
 ## Alternatives
 
@@ -37,10 +37,9 @@ Without `If-Match`, the host writes in any case. A user who knows about the chan
 
 ## Consequences
 
-This supersedes the sentence in 0045 that the last write wins. It now does so only without `If-Match`.
+This supersedes the sentence in 0045 that the last write wins, which now holds only without `If-Match`.
 
-The check isn't a lock. Between the host's comparison and its write, a few milliseconds are unprotected. What another
-program on the host, such as the agent, writes to the file in that time is lost. Another write from the app can't come
-in between, because a host carries out one file operation at a time (0045).
+The check isn't a lock. What the agent or another program writes to the file between the host's read and its write is
+lost. Another write from the app can't come in between, because a host carries out one file operation at a time (0045).
 
 A change on the host is noticed only when someone saves, not while they edit.

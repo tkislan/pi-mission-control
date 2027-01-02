@@ -185,6 +185,7 @@ async fn answers_400_to_an_if_match_that_isnt_one_etag_without_calling_the_host(
     let another_etag = r#""EVB6Di9eadXfpApiob17buV+a82FxnybhDGzb/8hxDc=""#;
     let weak = format!("W/{etag}");
     let list = format!("{etag}, {another_etag}");
+    let sha1 = r#""EfatjsUqKYSrqv18O1FlA3hcIHI=""#;
     let cases: [&[&str]; 8] = [
         &["*"],
         &[&weak],
@@ -193,8 +194,7 @@ async fn answers_400_to_an_if_match_that_isnt_one_etag_without_calling_the_host(
         &["y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM+9Q="],
         &[""],
         &[r#""not base64""#],
-        // The SHA-1 of "x", which has 20 bytes.
-        &[r#""EfatjsUqKYSrqv18O1FlA3hcIHI=""#],
+        &[sha1],
     ];
 
     for values in cases {

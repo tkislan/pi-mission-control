@@ -367,7 +367,7 @@ pub struct WriteFileParams {
     /// The SHA-256 of the content that this one replaces, in the same base64.
     ///
     /// The call fails with `changed`, and writes nothing, when the file is gone or has neither that content nor the
-    /// new one. Without it, the host writes in any case.
+    /// new one. Without it, the host doesn't compare.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "String")]
     pub expected_sha256: Option<String>,
