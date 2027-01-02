@@ -62,6 +62,21 @@ async fn session_page_with_details() -> Result<(), BrowserTestError> {
 }
 
 #[tokio::test]
+async fn session_page_with_an_open_file() -> Result<(), BrowserTestError> {
+    let address = serve_gallery().await;
+
+    run_browser_test(open_browser(), |driver| async move {
+        driver.goto(format!("{address}?session-page-files")).await?;
+
+        // On a slow machine, the editor shows a text before it has all of its colors.
+        let last_color = "//*[@data-testid='file-text-content']//span[contains(., 'too long')]";
+        driver.query(By::XPath(last_color)).single().await?;
+        assert_screenshots(&driver, "session-page-files", 0).await
+    })
+    .await
+}
+
+#[tokio::test]
 async fn session_page_with_open_steps() -> Result<(), BrowserTestError> {
     let address = serve_gallery().await;
 

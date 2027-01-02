@@ -98,13 +98,16 @@ and `Styles` are in no group. `app/` is part of the app that `main.rs` starts, a
 make the requests. The components in the other directories belong to the library: they only get data, so the gallery can
 show them too.
 
+`crates/ui/editor` holds the JavaScript that shows a file with CodeMirror. `mise run editor` bundles it into
+`crates/ui/assets/editor.js`.
+
 ## Commands
 
 ```sh
 mise install                      # the Dioxus and Diesel CLIs, cargo-deny, Tailwind, daisyUI, xterm.js and Node: once per machine, and after a change to mise.toml
 docker compose up -d --wait       # Postgres, for the server and its tests, and a browser for the tests that open the web UI
-# the web UI's stylesheet, and xterm.js for its terminals, which `crates/ui` doesn't compile without: before the first `cargo` command
-mise run css && mise run xterm
+# the web UI's stylesheet, CodeMirror to show files, and xterm.js for terminals, which `crates/ui` doesn't compile without: before the first `cargo` command
+mise run css && mise run editor && mise run xterm
 
 # before the server's first start, and after adding a migration: applies migrations, updates schema.rs
 # (if you set DATABASE_URL for the server, use that URL here)
@@ -120,7 +123,7 @@ dx serve --package ui --example gallery   # its screens and components, one at a
 (cd crates/server && diesel database reset --no-default-migration --database-url postgres://postgres:postgres@localhost:5432/test_template)
 mise run dev-host                 # the dev-host that the server's tests run: before the first `cargo test`, and to get its latest version
 # builds the pages that the tests of the web UI and of the server open: before the first `cargo test`, and after changing the web UI
-mise run css && mise run xterm && dx build --package ui && dx build --package ui --example gallery
+mise run css && mise run editor && mise run xterm && dx build --package ui && dx build --package ui --example gallery
 # saves new screenshots, to look at and commit: after changing how a page looks
 UPDATE_SCREENSHOTS=1 cargo test -p ui
 # after changing a message that hosts send or receive: rewrites the schemas in crates/protocol

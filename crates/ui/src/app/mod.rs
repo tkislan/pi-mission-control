@@ -1,3 +1,5 @@
+mod files;
+mod folder_entries;
 mod home;
 mod login;
 mod new_terminal;
@@ -5,6 +7,7 @@ mod online_host;
 mod require_sign_in;
 mod session;
 mod session_list_container;
+mod subfolder;
 mod terminal;
 mod terminal_page;
 mod workspace_layout;

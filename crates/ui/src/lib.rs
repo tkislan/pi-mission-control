@@ -1,11 +1,14 @@
 //! The web UI's screens and the components they are made of.
 
+mod files;
 mod pages;
 mod panels;
 mod session;
 mod styles;
 mod url_state;
 
+#[doc(inline)]
+pub use files::{FileBrowser, FileLink, FileText, Folder};
 #[doc(inline)]
 pub use pages::{HomePage, LoginPage, SessionPage};
 #[doc(inline)]
@@ -15,7 +18,7 @@ pub use session::{HostCard, SessionDetails, SessionList};
 #[doc(inline)]
 pub use styles::Styles;
 #[doc(inline)]
-pub use url_state::{OpenSession, Panels, UrlState};
+pub use url_state::{OpenSession, Panels, Tab, UrlState};
 
 /// The path of a host's sessions in the server's API, without `/api`.
 #[must_use]

@@ -1,6 +1,6 @@
 # 0055: Split the web UI into three panels
 
-- Status: Accepted, reading the hosts only once superseded by [0058](0058-open-terminals-from-the-web-ui.md) for the way back from a terminal
+- Status: Accepted, partly superseded by [0058](0058-open-terminals-from-the-web-ui.md) (reading the hosts only once, for the way back from a terminal) and [0060](0060-read-files-in-the-right-panel.md) (the values of `right`, when the right panel is open, and what it shows)
 - Date: 2026-12-30
 
 ## Context

@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use axum::Router;
 use axum::http::StatusCode;
 use axum::routing::get;
+use base64::prelude::{BASE64_STANDARD, Engine};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use thirtyfour::prelude::*;
@@ -197,14 +198,14 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
     });
     send_json(&mut host, &git_status).await;
     assert_nothing_sent(&mut host).await;
-    let answers = tokio::spawn(answer_session_calls(host));
+    let answers = tokio::spawn(answer_calls(host));
 
     let result = run_browser_test(open_browser(origin), |driver| async move {
         set_window_width(&driver, 1470).await?;
         driver.goto(origin).await?;
         sign_in(&driver, PASSWORD).await?;
         find(&driver, "home-page").await?;
-        let both_open = format!("{origin}/?left=open&right=open");
+        let both_open = format!("{origin}/?left=open&right=details");
         driver.goto(both_open).await?;
         let details = find(&driver, "details-git-status").await?;
         assert_eq!(details.text().await?, "Open a session to see its details");
@@ -226,7 +227,7 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
 
         session_links[0].click().await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
-        assert_eq!(query(&driver).await?, "right=open");
+        assert_eq!(query(&driver).await?, "right=details");
         let git_status = find(&driver, "details-git-status").await?;
         assert_eq!(git_status.text().await?, "say-hello 0123456");
         assert!(
@@ -243,7 +244,7 @@ async fn a_user_opens_a_session_from_the_list() -> Result<(), BrowserTestError> 
         driver.back().await?;
         find(&driver, "home-page").await?;
         assert_eq!(path(&driver).await?, "/");
-        assert_eq!(query(&driver).await?, "left=open&right=open");
+        assert_eq!(query(&driver).await?, "left=open&right=details");
         let session = driver.query(By::Testid("home-session")).first().await?;
 
         driver.delete_all_cookies().await?;
@@ -266,6 +267,7 @@ async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestErro
         driver.goto(origin).await?;
         sign_in(&driver, PASSWORD).await?;
         wait_for(|| width(&driver, "panel-left"), 256.0).await?;
+        find(&driver, "panel-right-show").await?.click().await?;
 
         drag(&driver, "panel-left-resize", |x| x + 100).await?;
         wait_for(|| width(&driver, "panel-left"), 356.0).await?;
@@ -309,7 +311,7 @@ async fn a_narrow_window_shows_one_panel_at_a_time() -> Result<(), BrowserTestEr
     let (server, origin) = &serve_web_ui(|router| router).await;
     let mut host = server.connect_host(KEY, "box_2", "box-2").await;
     wait_until_registered(&mut host).await;
-    let answers = tokio::spawn(answer_session_calls(host));
+    let answers = tokio::spawn(answer_calls(host));
 
     let result = run_browser_test(open_browser(origin), |driver| async move {
         set_window_width(&driver, 500).await?;
@@ -328,12 +330,101 @@ async fn a_narrow_window_shows_one_panel_at_a_time() -> Result<(), BrowserTestEr
         wait_for(|| visible_panels(&driver), ["panel-middle"]).await?;
         assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
 
-        let both_open = format!("{origin}/hosts/box_2/sessions/0199-a?left=open&right=open");
+        let both_open = format!(
+            "{origin}/hosts/box_2/sessions/0199-a?left=open&right=files&files_file=dump.sql"
+        );
         driver.goto(both_open).await?;
         wait_for(|| query(&driver), "left=open").await?;
         wait_for(|| visible_panels(&driver), ["panel-left"]).await?;
         driver.back().await?;
         wait_for(|| visible_panels(&driver), ["panel-middle"]).await
+    })
+    .await;
+    answers.abort();
+    result
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError> {
+    let (server, origin) = &serve_web_ui(|router| router).await;
+    let mut host = server.connect_host(KEY, "box_2", "box-2").await;
+    wait_until_registered(&mut host).await;
+    let answers = tokio::spawn(answer_calls(host));
+
+    let result = run_browser_test(open_browser(origin), |driver| async move {
+        let all = ["panel-left", "panel-middle", "panel-right"];
+        let closed_tree = "›\nnotes\n›\nsrc\ndump.sql\nLogo.png";
+        let open_tree = "›\nnotes\n100% R&D.md\n›\nsrc\ndump.sql\nLogo.png";
+        set_window_width(&driver, 1470).await?;
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        let session = driver.query(By::Testid("home-session")).first().await?;
+        session.click().await?;
+
+        find(&driver, "panel-right-show").await?.click().await?;
+        find(&driver, "panel-right-files").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-tree"), closed_tree).await?;
+        let folder = driver.query(By::Testid("files-folder")).first().await?;
+        folder.click().await?;
+        wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
+        open_file(&driver, "100% R&D.md").await?;
+        let text = "# Ideas\nA quieter fan";
+        wait_for(|| text_of(&driver, "file-text-content"), text).await?;
+        let content = find(&driver, "file-text-content").await?;
+        content.send_keys(Key::Control + "a").await?;
+        let selection = driver.execute("return getSelection().toString();", vec![]);
+        assert_eq!(selection.await?.convert::<String>()?, text);
+        wait_for(|| width(&driver, "panel-right"), 640.0).await?;
+        assert_eq!(visible_panels(&driver).await?, all);
+        assert_shows_a_session_at_its_end(&driver, "0199-a", "Say hello").await?;
+
+        set_window_width(&driver, 500).await?;
+        wait_for(|| text_of(&driver, "files-tree"), "").await?;
+        find(&driver, "files-tree-toggle").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
+        find(&driver, "files-tree-toggle").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-tree"), "").await?;
+
+        set_window_width(&driver, 1200).await?;
+        driver.refresh().await?;
+        wait_for(|| text_of(&driver, "file-text-content"), text).await?;
+        assert_eq!(text_of(&driver, "files-path").await?, "notes/100% R&D.md");
+        wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
+        driver.back().await?;
+        wait_for(|| query(&driver), "right=files").await?;
+        let content = driver.query(By::Testid("file-text-content"));
+        assert!(content.not_exists().await?, "the file is still open");
+        assert_eq!(text_of(&driver, "files-tree").await?, open_tree);
+
+        set_window_width(&driver, 1470).await?;
+        find(&driver, "panel-right-hide").await?.click().await?;
+        drag(&driver, "panel-left-resize", |x| x + 300).await?;
+        driver.back().await?;
+        open_file(&driver, "Logo.png").await?;
+        wait_for(|| width(&driver, "panel-right"), 640.0).await?;
+        let not_text = "This file isn't text.";
+        wait_for(|| text_of(&driver, "files-message"), not_text).await?;
+        drag(&driver, "panel-right-resize", |x| x + 60).await?;
+        wait_for(|| width(&driver, "panel-right"), 580.0).await?;
+        open_file(&driver, "dump.sql").await?;
+        let too_large = "This file is larger than 2 MiB.";
+        wait_for(|| text_of(&driver, "files-message"), too_large).await?;
+        assert_eq!(width(&driver, "panel-right").await?, 580.0);
+
+        find(&driver, "panel-right-details").await?.click().await?;
+        find(&driver, "details-git-status").await?;
+        find(&driver, "panel-right-files").await?.click().await?;
+        wait_for(|| text_of(&driver, "files-path"), "dump.sql").await?;
+
+        find(&driver, "panel-right-hide").await?.click().await?;
+        wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
+        assert_eq!(query(&driver).await?, "");
+        find(&driver, "panel-right-show").await?.click().await?;
+        wait_for(|| visible_panels(&driver), all).await?;
+        assert_eq!(query(&driver).await?, "right=details");
+        driver.back().await?;
+        driver.back().await?;
+        wait_for(|| text_of(&driver, "files-path"), "dump.sql").await
     })
     .await;
     answers.abort();
@@ -596,12 +687,17 @@ async fn assert_screen_shows(driver: &WebDriver, text: &str) -> WebDriverResult<
     shown.single().await.map(|_| ())
 }
 
-async fn answer_session_calls(mut host: HostSocket) {
+async fn answer_calls(mut host: HostSocket) {
     while let Some(Ok(message)) = host.next().await {
         let Message::Text(text) = message else {
             continue;
         };
         let call: Value = serde_json::from_str(&text).unwrap();
+        if let Some(path) = call["params"]["path"].as_str() {
+            let answer = answer_to_file_call(&call, path);
+            send_json(&mut host, &answer).await;
+            continue;
+        }
         let result = if call["method"] == "listSessions" {
             json!({"sessions": [
                 {
@@ -641,6 +737,30 @@ async fn answer_session_calls(mut host: HostSocket) {
         };
         send_result(&mut host, id_of(&call), &result).await;
     }
+}
+
+fn answer_to_file_call(call: &Value, path: &str) -> Value {
+    let result = match (call["method"].as_str(), path) {
+        (Some("listDirectory"), ".") => json!({"entries": [
+            {"name": "Logo.png", "type": "file"},
+            {"name": "src", "type": "directory"},
+            {"name": "dump.sql", "type": "file"},
+            {"name": "notes", "type": "directory"},
+        ]}),
+        (Some("listDirectory"), "notes") => json!({"entries": [
+            {"name": "100% R&D.md", "type": "file"},
+        ]}),
+        (Some("readFile"), "notes/100% R&D.md") => {
+            json!({"content": BASE64_STANDARD.encode("# Ideas\nA quieter fan")})
+        }
+        (Some("readFile"), "Logo.png") => json!({"content": BASE64_STANDARD.encode(b"\x89PNG")}),
+        (Some("readFile"), "dump.sql") => {
+            let error = json!({"code": 1, "message": "too large", "data": "tooLarge"});
+            return json!({"jsonrpc": "2.0", "id": call["id"], "error": error});
+        }
+        _ => panic!("an unexpected file in {call}"),
+    };
+    json!({"jsonrpc": "2.0", "id": call["id"], "result": result})
 }
 
 async fn assert_shows_a_session_at_its_end(
@@ -700,6 +820,15 @@ async fn visible_panels(driver: &WebDriver) -> WebDriverResult<Vec<&'static str>
 
 async fn width(driver: &WebDriver, id: &str) -> WebDriverResult<f64> {
     Ok(find(driver, id).await?.rect().await?.width)
+}
+
+async fn text_of(driver: &WebDriver, id: &str) -> WebDriverResult<String> {
+    find(driver, id).await?.text().await
+}
+
+async fn open_file(driver: &WebDriver, name: &str) -> WebDriverResult<()> {
+    let link = driver.query(By::LinkText(name)).single().await?;
+    link.click().await
 }
 
 async fn gaps_around(driver: &WebDriver, id: &str) -> WebDriverResult<[f64; 4]> {

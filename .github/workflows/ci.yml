@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.7.1
       - run: cargo fmt --check
+      - run: mise run editor
       - run: mise run css
       - run: mise run xterm
       - run: cargo clippy --locked --all-targets -- -D warnings
