@@ -5,7 +5,7 @@ use protocol::{GitStatus, SessionSummary, SessionTranscript};
 use serde_json::{Value, json};
 use ui::{
     FileBrowser, FileLink, FileText, Folder, HomePage, HostCard, LoginPage, OpenSession, Panels,
-    RightPanelState, SessionDetails, SessionList, SessionPage, Styles, Tab, UrlState, Workspace,
+    SessionDetails, SessionList, SessionPage, Styles, Tab, UrlState, Workspace,
 };
 
 type Story = (&'static str, fn() -> Element);
@@ -45,13 +45,13 @@ const STORIES: &[Story] = &[
     ("session-page", || session_page(Panels::default())),
     ("session-page-details", || {
         session_page(Panels {
-            right: Some(RightPanelState::Open(Tab::Details)),
+            right: Some(Tab::Details),
             ..Panels::default()
         })
     }),
     ("session-page-files", || {
         session_page(Panels {
-            right: Some(RightPanelState::Open(Tab::Files)),
+            right: Some(Tab::Files),
             file: Some("src/login.rs".to_owned()),
             ..Panels::default()
         })

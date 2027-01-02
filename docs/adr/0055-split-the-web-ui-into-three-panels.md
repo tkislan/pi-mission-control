@@ -1,6 +1,6 @@
 # 0055: Split the web UI into three panels
 
-- Status: Accepted, the values of `right` and what the right panel shows superseded by [0060](0060-read-files-in-the-right-panel.md)
+- Status: Accepted, the values of `right`, when the right panel is open, and what it shows superseded by [0060](0060-read-files-in-the-right-panel.md)
 - Date: 2026-12-30
 
 ## Context

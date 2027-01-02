@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use super::SLIDE;
 use super::panel_size::PanelSize;
-use super::panel_state::{Side, use_panel_state};
+use super::panel_state::Side;
 use super::resize_handle::ResizeHandle;
 use super::right_header::RightHeader;
 use crate::url_state::use_url_state;
@@ -31,10 +31,10 @@ pub(super) fn RightPanel(
             width.set(MINIMUM_WIDTH_FOR_A_NEW_FILE_IN_PIXELS);
         }
     });
-    let visibility = match use_panel_state().is_open(Side::Right) {
-        Some(true) => "",
-        Some(false) => "max-md:invisible max-md:translate-x-full md:hidden",
-        None => "max-md:invisible max-md:translate-x-full md:max-xl:hidden",
+    let visibility = if url_state.read().panels.right.is_some() {
+        ""
+    } else {
+        "max-md:invisible max-md:translate-x-full md:hidden"
     };
 
     rsx! {

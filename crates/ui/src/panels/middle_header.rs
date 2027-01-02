@@ -11,10 +11,10 @@ pub(crate) fn MiddleHeader(children: Element) -> Element {
         Some(false) => "",
         None => "md:hidden",
     };
-    let right_button_visibility = match panel_state.is_open(Side::Right) {
-        Some(true) => "hidden",
-        Some(false) => "",
-        None => "xl:hidden",
+    let right_button_visibility = if panel_state.is_open(Side::Right) == Some(true) {
+        "hidden"
+    } else {
+        ""
     };
 
     rsx! {

@@ -26,15 +26,14 @@ The query of the URL says which tab and which file are open:
 |---|---|
 | `right=details` | The right panel is open and shows **Details** |
 | `right=files` | The right panel is open and shows **Files** |
-| `right=closed` | The right panel is closed |
 | `files_file=src/main.rs` | **Files** has this file open |
 
-`right=open` no longer exists, and is ignored like every unknown part. Only `right` says which tab is open. Without it,
-the width of the window still decides whether the panel is visible, and the tab is **Details**.
+Without `right`, the right panel is hidden, whatever the width of the window. Its button opens it with **Details**.
+`right=open` and `right=closed` no longer exist, and are ignored like every unknown part.
 
-Every part that belongs to **Files** starts with `files_`. Hiding the panel removes these parts, also when the web UI
-hides it because a narrow window has no room for both side panels. A hidden panel therefore reads nothing from the host,
-and opens with **Details** again. After the button that hides the panel, the Back button leads back to the file.
+Every part that belongs to **Files** starts with `files_`. Hiding the panel removes `right` and these parts, also when
+the web UI hides it because a narrow window has no room for both side panels. A hidden panel therefore reads nothing
+from the host. After the button that hides the panel, the Back button leads back to the file.
 
 `files_file` is always the last part, and everything after `files_file=` is the path. The router decodes the query
 before our code sees it, so a `&` in a file's name looks like the start of another part
@@ -62,6 +61,8 @@ TypeScript files of 120 KB and of 2 MiB.
 | [CodeJar](https://github.com/antonmedv/codejar) with highlight.js | 61 KB | 146 / 2,683 ms | Slow with large files, and no line numbers |
 | [`dioxus-code-editor`](https://crates.io/crates/dioxus-code-editor) 0.1 | About 2 MB | Not measured | Started in May 2026, and needs clang to build |
 
+- **Showing the right panel by default from 1280 pixels, as in 0055.** The branch and the commit would be visible without
+  a click. But hiding the panel there then needs a value of its own, `right=closed`.
 - **Keeping the open file in the URL while the panel is hidden.** Showing the panel would lead back to the file in one
   step. But the hidden panel would have to stay on **Files** for that, and a reload would read a file that nobody sees.
   With one of 2 MiB and a connection of 10 Mbit/s to the host, the session appeared about 3 seconds later in 6 of 30
@@ -72,7 +73,8 @@ TypeScript files of 120 KB and of 2 MiB.
 
 ## Consequences
 
-This supersedes the values of `right` in 0055, and what its right panel shows.
+This supersedes three parts of 0055: the values of `right`, when the right panel is open, and what it shows. On a wide
+window, the branch and the commit of the session's host are now one click away.
 
 Files can only be read for now, and only text of up to 2 MiB, the limit of 0045. The tree shows only the folder that the
 host was started in and what is below it, although the server reaches every file of the host's user

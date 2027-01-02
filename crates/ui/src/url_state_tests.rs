@@ -22,7 +22,7 @@ fn a_link_has_no_question_mark_when_nothing_follows_it() {
 fn a_file_name_can_have_characters_with_a_meaning_in_urls() {
     let panels = Panels {
         left: None,
-        right: Some(RightPanelState::Open(Tab::Files)),
+        right: Some(Tab::Files),
         file: Some("notes/100% #1 & it's.md".to_owned()),
     };
 
@@ -43,7 +43,7 @@ fn a_link_to_a_session_keeps_the_open_file_only_on_the_same_host() {
         }),
         panels: Panels {
             left: None,
-            right: Some(RightPanelState::Open(Tab::Files)),
+            right: Some(Tab::Files),
             file: Some("src/main.ts".to_owned()),
         },
     };

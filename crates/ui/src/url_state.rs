@@ -23,21 +23,14 @@ pub struct OpenSession {
 }
 
 /// Which side panels a page's URL opens or closes, and which file it opens.
-///
-/// A panel that is `None` is left to the width of the window, except that the left one is open at `/`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Panels {
+    /// `None` leaves it to the width of the window, except that the left panel is open at `/`.
     pub left: Option<bool>,
-    pub right: Option<RightPanelState>,
+    /// The tab that the right panel shows. `None` hides the panel.
+    pub right: Option<Tab>,
     /// The path of the open file on the session's host.
     pub file: Option<String>,
-}
-
-/// What a page's URL says about the right side panel.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum RightPanelState {
-    Open(Tab),
-    Closed,
 }
 
 /// A part of the right side panel, which shows one at a time.
@@ -87,7 +80,7 @@ impl UrlState {
             session: self.session.clone(),
             panels: Panels {
                 left: self.panels.left,
-                right: Some(RightPanelState::Open(tab)),
+                right: Some(tab),
                 file,
             },
         };
@@ -99,10 +92,7 @@ impl Panels {
     /// The tab that the right side panel shows, or would show if it were visible.
     #[must_use]
     pub fn tab(&self) -> Tab {
-        match self.right {
-            Some(RightPanelState::Open(tab)) => tab,
-            Some(RightPanelState::Closed) | None => Tab::Details,
-        }
+        self.right.unwrap_or(Tab::Details)
     }
 }
 
@@ -137,9 +127,8 @@ impl From<&str> for Panels {
             match part {
                 "left=open" => panels.left = Some(true),
                 "left=closed" => panels.left = Some(false),
-                "right=details" => panels.right = Some(RightPanelState::Open(Tab::Details)),
-                "right=files" => panels.right = Some(RightPanelState::Open(Tab::Files)),
-                "right=closed" => panels.right = Some(RightPanelState::Closed),
+                "right=details" => panels.right = Some(Tab::Details),
+                "right=files" => panels.right = Some(Tab::Files),
                 _ => {}
             }
             rest = next;
@@ -154,9 +143,8 @@ impl Display for Panels {
             .left
             .map(|is_open| if is_open { "left=open" } else { "left=closed" });
         let right = self.right.map(|right| match right {
-            RightPanelState::Open(Tab::Details) => "right=details",
-            RightPanelState::Open(Tab::Files) => "right=files",
-            RightPanelState::Closed => "right=closed",
+            Tab::Details => "right=details",
+            Tab::Files => "right=files",
         });
         let parts: Vec<_> = left.into_iter().chain(right).collect();
         f.write_str(&parts.join("&"))?;

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::url_state::use_url_state;
-use crate::{RightPanelState, Tab, UrlState};
+use crate::{Tab, UrlState};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Side {
@@ -22,13 +22,13 @@ pub(crate) fn use_panel_state() -> PanelState {
 }
 
 impl PanelState {
-    /// `None` leaves it to the width of the window. At `/`, the list is open unless the URL closes it.
+    /// `None` leaves the left panel to the width of the window. At `/`, it is open unless the URL closes it.
     pub fn is_open(self, side: Side) -> Option<bool> {
         let UrlState { session, panels } = &*self.url_state.read();
         match side {
             Side::Left if session.is_none() => panels.left.or(Some(true)),
             Side::Left => panels.left,
-            Side::Right => panels.right.map(|right| right != RightPanelState::Closed),
+            Side::Right => Some(panels.right.is_some()),
         }
     }
 
@@ -47,13 +47,7 @@ impl PanelState {
             Side::Right => {
                 // The open file belongs to the panel.
                 url_state.panels.file = None;
-                url_state.panels.right = is_open.map(|is_open| {
-                    if is_open {
-                        RightPanelState::Open(Tab::Details)
-                    } else {
-                        RightPanelState::Closed
-                    }
-                });
+                url_state.panels.right = (is_open == Some(true)).then_some(Tab::Details);
             }
         }
         url_state.to_string()

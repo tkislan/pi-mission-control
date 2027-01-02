@@ -262,6 +262,7 @@ async fn a_user_resizes_the_panels_and_hides_one() -> Result<(), BrowserTestErro
         driver.goto(origin).await?;
         sign_in(&driver, PASSWORD).await?;
         wait_for(|| width(&driver, "panel-left"), 256.0).await?;
+        find(&driver, "panel-right-show").await?.click().await?;
 
         drag(&driver, "panel-left-resize", |x| x + 100).await?;
         wait_for(|| width(&driver, "panel-left"), 356.0).await?;
@@ -355,6 +356,7 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         let session = driver.query(By::Testid("home-session")).first().await?;
         session.click().await?;
 
+        find(&driver, "panel-right-show").await?.click().await?;
         find(&driver, "panel-right-files").await?.click().await?;
         wait_for(|| text_of(&driver, "files-tree"), closed_tree).await?;
         let folder = driver.query(By::Testid("files-folder")).first().await?;
@@ -409,7 +411,7 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
 
         find(&driver, "panel-right-hide").await?.click().await?;
         wait_for(|| visible_panels(&driver), ["panel-left", "panel-middle"]).await?;
-        assert_eq!(query(&driver).await?, "right=closed");
+        assert_eq!(query(&driver).await?, "");
         find(&driver, "panel-right-show").await?.click().await?;
         wait_for(|| visible_panels(&driver), all).await?;
         assert_eq!(query(&driver).await?, "right=details");
