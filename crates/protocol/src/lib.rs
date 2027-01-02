@@ -359,10 +359,18 @@ pub struct RecursiveParams {
 
 /// The `params` of a `writeFile` call.
 #[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct WriteFileParams {
     pub path: String,
     /// The file's whole content in base64: the standard alphabet of RFC 4648 section 4, padded.
     pub content: String,
+    /// The SHA-256 of the content that this one replaces, in the same base64.
+    ///
+    /// The call fails with `changed`, and writes nothing, when the file is gone or has neither that content nor the
+    /// new one. Without it, the host doesn't compare.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "String")]
+    pub expected_sha256: Option<String>,
 }
 
 /// The `result` of a `readFile` call.
@@ -730,6 +738,7 @@ pub enum FailureReason {
     WrongType,
     PermissionDenied,
     TooLarge,
+    Changed,
     HostStopping,
     TimedOut,
     Other,

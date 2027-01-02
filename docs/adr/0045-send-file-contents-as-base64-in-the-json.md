@@ -1,6 +1,6 @@
 # 0045: Send file contents as base64 in the JSON
 
-- Status: Accepted
+- Status: Accepted, the last write winning in any case superseded by [0062](0062-name-the-content-that-a-write-replaces.md)
 - Date: 2026-12-25
 
 ## Context

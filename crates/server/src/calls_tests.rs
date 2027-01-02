@@ -74,6 +74,10 @@ async fn answers_a_failed_operation_with_the_status_of_its_reason() {
             StatusCode::PAYLOAD_TOO_LARGE,
         ),
         (
+            json!({"code": 1, "data": "changed"}),
+            StatusCode::PRECONDITION_FAILED,
+        ),
+        (
             json!({"code": 1, "data": "hostStopping"}),
             StatusCode::SERVICE_UNAVAILABLE,
         ),

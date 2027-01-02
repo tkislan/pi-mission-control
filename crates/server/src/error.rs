@@ -57,6 +57,8 @@ pub enum Error {
     BodyTooLarge,
     #[error("can't read the request body: {0}")]
     UnreadableBody(axum::Error),
+    #[error("the If-Match header isn't a single ETag from reading or writing a file")]
+    InvalidIfMatch,
     #[error(transparent)]
     InvalidJson(#[from] JsonRejection),
     #[error("the prompt is larger than 1 MiB")]
@@ -88,7 +90,7 @@ impl IntoResponse for Error {
             }
             Error::OtherSite => StatusCode::FORBIDDEN,
             Error::BodyTooLarge | Error::PromptTooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-            Error::UnreadableBody(_) => StatusCode::BAD_REQUEST,
+            Error::UnreadableBody(_) | Error::InvalidIfMatch => StatusCode::BAD_REQUEST,
             Error::InvalidJson(rejection) => rejection.status(),
             Error::TooManySignIns | Error::HostNotConnected | Error::HostDisconnected => {
                 StatusCode::SERVICE_UNAVAILABLE
@@ -116,6 +118,7 @@ fn call_status(code: i32, reason: Option<&FailureReason>) -> StatusCode {
         }
         FailureReason::PermissionDenied => StatusCode::FORBIDDEN,
         FailureReason::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+        FailureReason::Changed => StatusCode::PRECONDITION_FAILED,
         FailureReason::HostStopping => StatusCode::SERVICE_UNAVAILABLE,
         FailureReason::TimedOut => StatusCode::GATEWAY_TIMEOUT,
         FailureReason::Other => StatusCode::BAD_GATEWAY,

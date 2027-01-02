@@ -98,12 +98,24 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
     // 699,050 times these three bytes, and then the first two of them.
     let largest = [0xff, 0xfe, 0xfd].into_iter().cycle().take(2 * 1024 * 1024);
     let files = [
-        (vec![0xfb, 0xf0, 0x00, 0xff], "+/AA/w==".to_owned()),
-        (Vec::new(), String::new()),
-        (largest.collect(), "//79".repeat(699_050) + "//4="),
+        (
+            vec![0xfb, 0xf0, 0x00, 0xff],
+            "+/AA/w==".to_owned(),
+            r#""CJ8FiOkzVqM9BE18D7s0hy6n3kyciR1VUqY7kz1Q6NM=""#,
+        ),
+        (
+            Vec::new(),
+            String::new(),
+            r#""47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=""#,
+        ),
+        (
+            largest.collect(),
+            "//79".repeat(699_050) + "//4=",
+            r#""o+MS4P7gQgGfBEHeGmVgSBkwMrEwa1sSquC0j33e08Q=""#,
+        ),
     ];
 
-    for (content, base64) in files {
+    for (content, base64, etag) in files {
         let size = content.len();
 
         let write = start_request(server.request(Method::PUT, path).body(content.clone()));
@@ -113,7 +125,9 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
         let expected = json!({"type": "call", "jsonrpc": "2.0", "id": id, "method": "writeFile", "params": params});
         assert!(call == expected, "the call with {size} bytes differs");
         send_result(&mut host, id, &Value::Null).await;
-        assert_eq!(response(write).await.status(), StatusCode::NO_CONTENT);
+        let written = response(write).await;
+        assert_eq!(written.status(), StatusCode::NO_CONTENT);
+        assert_eq!(written.headers()["etag"], etag, "{size} bytes");
 
         let read = start_request(server.request(Method::GET, path));
         let call = receive_call(&mut host).await;
@@ -130,11 +144,72 @@ async fn carries_a_files_bytes_to_and_from_the_host_as_base64() {
             response.headers()["content-type"],
             "application/octet-stream"
         );
+        assert_eq!(response.headers()["etag"], etag, "{size} bytes");
         assert!(
             response.bytes().await.unwrap() == content,
             "the {size} bytes differ"
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_the_host_which_content_a_write_replaces() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let mut host = server.registered_host().await;
+    let old_sha256 = "y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM+9Q=";
+    let write = server
+        .request(Method::PUT, "build-box/file?path=a")
+        .header("If-Match", format!("\"{old_sha256}\""));
+
+    let write = start_request(write.body("new"));
+
+    let params = json!({"path": "a", "content": "bmV3", "expectedSha256": old_sha256});
+    assert_eq!(
+        receive_call(&mut host).await,
+        json!({"type": "call", "jsonrpc": "2.0", "id": 1, "method": "writeFile", "params": params})
+    );
+    send_result(&mut host, 1, &Value::Null).await;
+    let response = response(write).await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        response.headers()["etag"],
+        r#""EVB6Di9eadXfpApiob17buV+a82FxnybhDGzb/8hxDc=""#
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_400_to_an_if_match_that_isnt_one_etag_without_calling_the_host() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let mut host = server.registered_host().await;
+    let etag = r#""y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM+9Q=""#;
+    let another_etag = r#""EVB6Di9eadXfpApiob17buV+a82FxnybhDGzb/8hxDc=""#;
+    let weak = format!("W/{etag}");
+    let list = format!("{etag}, {another_etag}");
+    let url_safe = r#""y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM-9Q=""#;
+    let sha1 = r#""EfatjsUqKYSrqv18O1FlA3hcIHI=""#;
+    let cases: [&[&str]; 8] = [
+        &["*"],
+        &[&weak],
+        &[&list],
+        &[etag, another_etag],
+        &["y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM+9Q="],
+        &[""],
+        &[url_safe],
+        &[sha1],
+    ];
+
+    for values in cases {
+        let write = server.request(Method::PUT, "build-box/file?path=a");
+        let write = values
+            .iter()
+            .fold(write, |write, value| write.header("If-Match", *value));
+
+        let response = status_and_text(start_request(write.body("new"))).await;
+
+        let expected = (StatusCode::BAD_REQUEST, Error::InvalidIfMatch.to_string());
+        assert_eq!(response, expected, "{values:?}");
+    }
+    assert_nothing_sent(&mut host).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
