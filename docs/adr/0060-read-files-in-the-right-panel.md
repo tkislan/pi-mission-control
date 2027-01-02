@@ -63,8 +63,9 @@ TypeScript files of 120 KB and of 2 MiB.
 | [`dioxus-code-editor`](https://crates.io/crates/dioxus-code-editor) 0.1 | About 2 MB | Not measured | Started in May 2026, and needs clang to build |
 
 - **Keeping the open file in the URL while the panel is hidden.** Showing the panel would lead back to the file in one
-  step. But a reload then reads a file that nobody sees. With one of 2 MiB and a connection of 10 Mbit/s to the host,
-  the session appeared about 3 seconds later in 6 of 30 loads (measured on 2027-01-01).
+  step. But the hidden panel would have to stay on **Files** for that, and a reload would read a file that nobody sees.
+  With one of 2 MiB and a connection of 10 Mbit/s to the host, the session appeared about 3 seconds later in 6 of 30
+  loads (measured on 2027-01-01).
 - **One file for each language, loaded when it is needed.** esbuild can split its output, but the Dioxus CLI bundles
   each part again, which made the download larger instead of smaller
   ([what was measured](../kb/ui-testing.md#dioxus)).

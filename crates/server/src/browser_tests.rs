@@ -360,7 +360,6 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         let folder = driver.query(By::Testid("files-folder")).first().await?;
         folder.click().await?;
         wait_for(|| text_of(&driver, "files-tree"), open_tree).await?;
-        drag(&driver, "panel-left-resize", |x| x + 300).await?;
         open_file(&driver, "100% R&D.md").await?;
         let text = "# Ideas\nA quieter fan";
         wait_for(|| text_of(&driver, "file-text-content"), text).await?;
@@ -389,7 +388,11 @@ async fn a_user_reads_a_file_beside_the_session() -> Result<(), BrowserTestError
         assert_eq!(text_of(&driver, "files-tree").await?, open_tree);
 
         set_window_width(&driver, 1470).await?;
+        find(&driver, "panel-right-hide").await?.click().await?;
+        drag(&driver, "panel-left-resize", |x| x + 300).await?;
+        driver.back().await?;
         open_file(&driver, "Logo.png").await?;
+        wait_for(|| width(&driver, "panel-right"), 640.0).await?;
         let not_text = "This file isn't text.";
         wait_for(|| text_of(&driver, "files-message"), not_text).await?;
         drag(&driver, "panel-right-resize", |x| x + 60).await?;
