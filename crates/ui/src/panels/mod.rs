@@ -4,6 +4,7 @@ mod panel_button;
 mod panel_size;
 mod panel_state;
 mod resize_handle;
+mod right_header;
 mod right_panel;
 mod workspace;
 

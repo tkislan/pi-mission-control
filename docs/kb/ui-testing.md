@@ -19,6 +19,10 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   emulated iPad turned. A whole page did so when going from one phone size to a larger one, but a switch from desktop to
   phone left it 900 px above its end (observed on 2026-12-30 in Chromium 156, with the gallery's session and a page of
   plain text).
+- **CodeMirror shows a text before it has all of its colors.** It stops its first parse after 20 ms and colors the rest
+  later. With Chromium's CPU slowed down 20 times, 1 of 17 colored parts was there for about a second. The screenshot
+  test therefore waits for the last colored part. CodeMirror also keeps only the lines near the visible ones in the page
+  (observed on 2027-01-01 with `@codemirror/view` 6.44.5 and `@codemirror/language` 6.13.1 in Chromium 156).
 - **Blitz 0.3.0-beta.8 can't draw daisyUI.** From the same HTML and CSS as Chromium it left out card borders, badges,
   chat bubbles, and button colors.
 
@@ -39,6 +43,11 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 
 - **`option_asset!` hides a missing file.** Without the stylesheet, the app built and had no styles. It still had
   none after `mise run css`, because Cargo didn't know to compile it again. `asset!` stops the build instead.
+- **`dx` bundles each script in an asset folder again, by itself.** The output of esbuild's `--splitting` grew that way
+  from 23 KB to 587 KB for the first file (compressed). `dx` bundles a single file with
+  `AssetOptions::js().with_module(true)` again too. One without imports kept its size and its exports, in debug and
+  release builds, and `await import(...)` could load it (tried on 2027-01-01 with Dioxus 0.7.10 in Chromium 156, for
+  the editor of [0060](../adr/0060-read-files-in-the-right-panel.md)).
 - **`dx build --example` compiles development dependencies for the browser**, so those that can't run there are limited
   to other targets in `crates/ui/Cargo.toml`.
 - **`dx build` hides Tailwind's errors.** When its own Tailwind couldn't find daisyUI, it reported success and built an
@@ -61,6 +70,9 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   The type implements `From<&str>` and `Display`. The router writes the URL from the route when the page loads, so `/`
   became `/?`. Links given as strings stay as they are (observed on 2026-12-30 with `dioxus-router` 0.7.10 in Chromium
   156).
+- **That type gets the query already percent-decoded**, so it can't tell a `&` in a file's name from one that separates
+  two parts. When the router writes a URL, it encodes spaces, `"`, `#`, `<`, `>` and everything outside ASCII, but not
+  `%` (tried on 2027-01-01 with `dioxus-router` 0.7.10 in Chromium 156).
 - **A link that ends in a bare `?` never counts as the page that is open.** Each click on it added a history entry, so
   the Back button seemed dead, and the link got no `aria-current`. `Link` and `WebHistory::push` compare it with the
   browser's URL, and the browser reports no query for a bare `?` (observed on 2026-12-30 with `dioxus-web` 0.7.10 in

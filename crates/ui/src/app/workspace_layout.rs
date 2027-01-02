@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
-use ui::{OpenSession, SessionDetails, UrlState, Workspace};
+use ui::{OpenSession, SessionDetails, Tab, UrlState, Workspace};
 
+use super::files::Files;
 use super::session_list_container::SessionListContainer;
 use crate::api;
 use crate::route::Route;
@@ -26,6 +27,17 @@ pub fn WorkspaceLayout() -> Element {
             .map(|host| host.git_status.clone())
             .ok_or("This host isn't connected."),
     };
+    let right = match (panels.tab(), &session) {
+        (Tab::Details, _) => rsx! {
+            SessionDetails { git_status }
+        },
+        (Tab::Files, None) => rsx! {
+            p { class: "p-4 opacity-70", "Open a session to see its files" }
+        },
+        (Tab::Files, Some(session)) => rsx! {
+            Files { host: session.host.clone(), file: panels.file.clone() }
+        },
+    };
 
     rsx! {
         Workspace {
@@ -33,9 +45,7 @@ pub fn WorkspaceLayout() -> Element {
             left: rsx! {
                 SessionListContainer { hosts }
             },
-            right: rsx! {
-                SessionDetails { git_status }
-            },
+            right,
             Outlet::<Route> {}
         }
     }

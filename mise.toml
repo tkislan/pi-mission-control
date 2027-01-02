@@ -18,3 +18,11 @@ run = [
     "git clone --depth 1 https://github.com/tkislan/dev-host target/dev-host",
     "npm ci --omit=dev --prefix target/dev-host",
 ]
+
+[tasks.editor]
+description = "Bundle CodeMirror into the web UI's assets"
+dir = "crates/ui/editor"
+run = [
+    "npm ci --ignore-scripts",
+    "npx esbuild editor.js --bundle --minify --format=esm --outfile=../assets/editor.js",
+]

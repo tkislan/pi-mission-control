@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use protocol::{GitStatus, SessionSummary, SessionTranscript};
 use serde_json::{Value, json};
 use ui::{
-    HomePage, HostCard, LoginPage, OpenSession, Panels, SessionDetails, SessionList, SessionPage,
-    Styles, UrlState, Workspace,
+    FileBrowser, FileLink, FileText, Folder, HomePage, HostCard, LoginPage, OpenSession, Panels,
+    SessionDetails, SessionList, SessionPage, Styles, Tab, UrlState, Workspace,
 };
 
 type Story = (&'static str, fn() -> Element);
@@ -45,14 +45,33 @@ const STORIES: &[Story] = &[
     ("session-page", || session_page(Panels::default())),
     ("session-page-details", || {
         session_page(Panels {
-            left: None,
-            right: Some(true),
+            right: Some(Tab::Details),
+            ..Panels::default()
+        })
+    }),
+    ("session-page-files", || {
+        session_page(Panels {
+            right: Some(Tab::Files),
+            file: Some("src/login.rs".to_owned()),
+            ..Panels::default()
         })
     }),
 ];
 
 const PROMPT: &str =
     "The login page keeps showing the old error while I type a new password. Can you fix that?";
+
+const OPEN_FILE: &str = r#"use protocol::Credentials;
+
+/// Says why the form can't be sent yet.
+pub fn problem_with(credentials: &Credentials) -> Option<&'static str> {
+    // The server checks the same limit again.
+    if credentials.password.len() > 30 {
+        return Some("This password is too long.");
+    }
+    None
+}
+"#;
 
 fn session_list() -> Element {
     rsx! {
@@ -73,14 +92,41 @@ fn session_page(panels: Panels) -> Element {
         id: "a".to_owned(),
     };
 
+    let right = match panels.tab() {
+        Tab::Details => rsx! {
+            SessionDetails { git_status: Ok(Some(git_status)) }
+        },
+        Tab::Files => file_browser(),
+    };
+
     rsx! {
         Workspace {
             url_state: UrlState { session: Some(session), panels },
             left: session_list(),
-            right: rsx! {
-                SessionDetails { git_status: Ok(Some(git_status)) }
-            },
+            right,
             SessionPage { host: "build-box", transcript: Ok(transcript()) }
+        }
+    }
+}
+
+fn file_browser() -> Element {
+    rsx! {
+        FileBrowser {
+            tree: rsx! {
+                ul {
+                    Folder { name: "docs", is_open: false, onclick: |_| {} }
+                    Folder { name: "src", is_open: true, onclick: |_| {},
+                        ul {
+                            Folder { name: "pages", is_open: false, onclick: |_| {} }
+                            FileLink { name: "login.rs", path: "src/login.rs" }
+                            FileLink { name: "main.rs", path: "src/main.rs" }
+                        }
+                    }
+                    FileLink { name: "Cargo.toml", path: "Cargo.toml" }
+                    FileLink { name: "README.md", path: "README.md" }
+                }
+            },
+            FileText { path: "src/login.rs", text: OPEN_FILE }
         }
     }
 }
