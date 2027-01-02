@@ -12,12 +12,8 @@ fn the_committed_schemas_match_the_types() {
             generator().into_root_schema_for::<HostNotification>(),
         ),
         (
-            include_str!("../server-notification.schema.json"),
-            generator().into_root_schema_for::<ServerNotification>(),
-        ),
-        (
-            include_str!("../server-request.schema.json"),
-            generator().into_root_schema_for::<ServerRequest>(),
+            include_str!("../server-message.schema.json"),
+            generator().into_root_schema_for::<ServerMessage>(),
         ),
         (
             include_str!("../host-response.schema.json"),

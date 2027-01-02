@@ -12,15 +12,16 @@ use diesel::upsert::excluded;
 use diesel_async::pooled_connection::deadpool::Pool;
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use protocol::{
-    GitStatus, Host, HostNotification, HostState, JsonRpcVersion, Registration, ServerNotification,
+    GitStatus, Host, HostNotification, HostState, JsonRpcVersion, Registration, ServerMessage,
+    ServerNotification,
 };
 use regex::Regex;
-use tokio::sync::mpsc;
+use tokio::sync::{broadcast, mpsc};
 use tokio::time::{Instant, sleep_until, timeout, timeout_at};
 use uuid::Uuid;
 
 use crate::api_key::KeyOwner;
-use crate::calls::{Connection, NextCall, Outgoing, WaitingCalls};
+use crate::calls::{Connection, NextCall, Notifications, Outgoing, WaitingCalls};
 use crate::error::Error;
 use crate::schema::hosts;
 use crate::token::Claims;
@@ -38,6 +39,7 @@ pub struct ConnectedHosts(Arc<Mutex<HashMap<(Uuid, String), HostMemory>>>);
 struct HostMemory {
     connection: Option<Connection>,
     last_git_status: Option<GitStatus>,
+    terminals: Vec<String>,
 }
 
 impl ConnectedHosts {
@@ -47,6 +49,19 @@ impl ConnectedHosts {
         let connection = memory.and_then(|memory| memory.connection.as_mut());
         connection
             .map(Connection::next_call)
+            .ok_or(Error::HostNotConnected)
+    }
+
+    pub fn watch_terminals(
+        &self,
+        user_id: Uuid,
+        name: &str,
+    ) -> Result<(broadcast::Receiver<Arc<HostNotification>>, Notifications), Error> {
+        let hosts = self.lock();
+        let memory = hosts.get(&(user_id, name.to_owned()));
+        memory
+            .and_then(|memory| memory.connection.as_ref())
+            .map(Connection::watch_terminals)
             .ok_or(Error::HostNotConnected)
     }
 
@@ -82,12 +97,27 @@ impl ConnectedHostGuard {
             memory.last_git_status = git_status;
         }
     }
+
+    fn set_terminals(&self, terminals: Vec<String>) {
+        if let Some(memory) = self.connected_hosts.lock().get_mut(&self.host) {
+            memory.terminals = terminals;
+        }
+    }
+
+    fn publish(&self, notification: HostNotification) {
+        if let Some(memory) = self.connected_hosts.lock().get(&self.host)
+            && let Some(connection) = &memory.connection
+        {
+            connection.publish(notification);
+        }
+    }
 }
 
 impl Drop for ConnectedHostGuard {
     fn drop(&mut self) {
         if let Some(memory) = self.connected_hosts.lock().get_mut(&self.host) {
             memory.connection = None;
+            memory.terminals.clear();
         }
     }
 }
@@ -115,6 +145,7 @@ pub async fn list(
                 HostState::Offline
             },
             git_status: memory.and_then(|memory| memory.last_git_status.clone()),
+            terminals: memory.map_or_else(Vec::new, |memory| memory.terminals.clone()),
             name: host.1,
             hostname,
         }
@@ -168,9 +199,9 @@ async fn receive_registration(socket: &mut WebSocket) -> Option<Registration> {
 }
 
 async fn send_registered(socket: &mut WebSocket) -> Result<(), axum::Error> {
-    let registered = ServerNotification::Registered {
+    let registered = ServerMessage::Notification(ServerNotification::Registered {
         jsonrpc: JsonRpcVersion::V2,
-    };
+    });
     let text = serde_json::to_string(&registered).expect("a notification is always valid JSON");
     socket.send(Message::text(text)).await
 }
@@ -249,6 +280,11 @@ fn receive(message: &Message, host: &ConnectedHostGuard, waiting: &mut WaitingCa
     if let Message::Text(text) = message {
         match serde_json::from_str(text) {
             Ok(HostNotification::GitStatus { params, .. }) => host.set_git_status(params.status),
+            Ok(HostNotification::Terminals { params, .. }) => host.set_terminals(params.ids),
+            Ok(
+                notification @ (HostNotification::TerminalOutput { .. }
+                | HostNotification::TerminalEnded { .. }),
+            ) => host.publish(notification),
             Ok(HostNotification::Register { .. }) => {}
             Err(_) => waiting.receive_text(text),
         }

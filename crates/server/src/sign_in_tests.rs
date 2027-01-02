@@ -3,10 +3,12 @@ use std::time::Instant;
 use reqwest::header::SET_COOKIE;
 use reqwest::{RequestBuilder, Response, StatusCode};
 use serde_json::{Value, json};
+use tokio_tungstenite::connect_async;
+use tokio_tungstenite::tungstenite::{self, client::ClientRequestBuilder};
 
 use super::*;
 use crate::test_server::{
-    LONG_SILENCE, PASSWORD, TestServer, USERNAME, response, start_request, status_and_text,
+    LONG_SILENCE, PASSWORD, TestServer, USERNAME, receive, response, start_request, status_and_text,
 };
 
 const DAY: u64 = 86_400;
@@ -271,4 +273,52 @@ async fn refuses_only_changes_from_other_sites() {
     let response = answer(read).await;
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["Cache-Control"], "no-store");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn opens_a_terminal_only_for_a_signed_in_user_on_a_page_of_the_app() {
+    let server = TestServer::start(LONG_SILENCE).await;
+    let _host = server.registered_host().await;
+    let signed_in = ("Authorization", &*bearer(&server.token));
+    let own_page = ("Origin", &*format!("http://{}", server.address));
+    let other_port = ("Origin", &*format!("http://{}:1", server.address.ip()));
+
+    for (headers, status) in [
+        (&[signed_in, own_page][..], 101),
+        (&[own_page], 401),
+        (&[signed_in, other_port], 403),
+        (&[signed_in, ("Origin", "null")], 403),
+        (
+            &[signed_in, own_page, ("Sec-Fetch-Site", "cross-site")],
+            403,
+        ),
+    ] {
+        let url = format!("ws://{}/api/hosts/build-box/terminals/a", server.address);
+        let request = ClientRequestBuilder::new(url.parse().unwrap());
+        let request = headers.iter().fold(request, |request, (name, value)| {
+            request.with_header(*name, *value)
+        });
+
+        let answer = match connect_async(request).await {
+            Ok((_, response)) => response.status(),
+            Err(tungstenite::Error::Http(response)) => response.status(),
+            Err(error) => panic!("{error}"),
+        };
+
+        assert_eq!(answer.as_u16(), status, "{headers:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn closes_a_terminals_websocket_when_the_sign_in_expires() {
+    let mut server = TestServer::start(LONG_SILENCE).await;
+    let _host = server.registered_host().await;
+    let expires_at = get_current_timestamp() + 4;
+    server.token = token_with(&server, |claims| claims.expires_at = expires_at);
+    let mut terminal = server.open_terminal("build-box", "a").await;
+
+    let end = receive(&mut terminal).await;
+
+    assert!(matches!(end, None | Some(Err(_))), "got {end:?}");
+    assert!(get_current_timestamp() >= expires_at, "closed too early");
 }

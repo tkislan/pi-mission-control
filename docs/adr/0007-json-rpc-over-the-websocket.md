@@ -1,6 +1,6 @@
 # 0007: Use JSON-RPC 2.0 over the WebSocket, with the app as the only caller
 
-- Status: Accepted
+- Status: Accepted, telling a call from a notification by its `id` superseded by [0059](0059-tag-calls-and-notifications.md)
 - Date: 2026-12-13
 
 ## Context

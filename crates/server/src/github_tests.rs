@@ -30,6 +30,7 @@ async fn turns_a_request_into_a_call_and_the_result_into_its_response() {
         assert_eq!(
             receive_call(&mut host).await,
             json!({
+                "type": "call",
                 "jsonrpc": "2.0",
                 "id": id,
                 "method": "readPullRequest",

@@ -341,7 +341,7 @@ async fn an_offline_host_and_its_session_say_so() -> Result<(), BrowserTestError
     let mut host = server.registered_host().await;
     host.close(None).await.unwrap();
     let offline = json!([
-        {"name": "build-box", "hostname": "box-1", "state": "offline", "gitStatus": null},
+        {"name": "build-box", "hostname": "box-1", "state": "offline", "gitStatus": null, "terminals": []},
     ]);
     server.wait_for(&server.token, offline).await;
 

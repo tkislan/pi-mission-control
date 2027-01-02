@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::{Request, State};
-use axum::http::header::{AUTHORIZATION, ORIGIN};
+use axum::http::header::{AUTHORIZATION, HOST, ORIGIN, UPGRADE};
 use axum::http::{HeaderMap, Method};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
@@ -93,19 +93,37 @@ pub async fn require(
 
 pub async fn refuse_other_sites(request: Request, next: Next) -> Result<Response, Error> {
     let headers = request.headers();
-    let is_allowed = matches!(
-        *request.method(),
-        Method::GET | Method::HEAD | Method::OPTIONS
-    ) || match headers.get("Sec-Fetch-Site") {
-        Some(site) => site == "same-origin" || site == "none",
-        None => !headers.contains_key(ORIGIN),
-    };
+    let is_websocket = headers.contains_key(UPGRADE);
+    let only_reads = !is_websocket
+        && matches!(
+            *request.method(),
+            Method::GET | Method::HEAD | Method::OPTIONS
+        );
+    let is_allowed = only_reads
+        || match headers.get("Sec-Fetch-Site") {
+            Some(site) => site == "same-origin" || site == "none",
+            None if is_websocket => is_from_same_host(headers),
+            None => !headers.contains_key(ORIGIN),
+        };
 
     if is_allowed {
         Ok(next.run(request).await)
     } else {
         Err(Error::OtherSite)
     }
+}
+
+/// For Chromium, which sends no `Sec-Fetch-Site` when it opens a WebSocket.
+fn is_from_same_host(headers: &HeaderMap) -> bool {
+    let Some(origin) = headers.get(ORIGIN) else {
+        // Every browser sends one with a WebSocket, so this client isn't a browser.
+        return true;
+    };
+    let origin = origin.to_str().ok();
+    let host = headers.get(HOST).and_then(|host| host.to_str().ok());
+    origin
+        .and_then(|origin| origin.split_once("://"))
+        .is_some_and(|(_, origin_host)| Some(origin_host) == host)
 }
 
 fn claims_in(headers: &HeaderMap, signing_key: &SigningKey) -> Result<Claims, Error> {
