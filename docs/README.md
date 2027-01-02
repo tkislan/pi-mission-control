@@ -59,13 +59,15 @@ to it.
 - [0052: Change a host's git checkouts through the app](adr/0052-change-a-hosts-checkout.md)
 - [0053: Allow only lowercase letters, digits, `-`, and `_` in a host's name](adr/0053-limit-host-names.md)
 - [0054: Fold the agent's steps between two texts into one line](adr/0054-fold-the-agents-steps.md), partly superseded by 0055
-- [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md), partly superseded by 0058 and 0060
+- [0055: Split the web UI into three panels](adr/0055-split-the-web-ui-into-three-panels.md), partly superseded by 0060 and 0062
 - [0056: Send prompts to existing sessions, and queue them while the agent works](adr/0056-send-prompts-to-existing-sessions.md)
 - [0057: Read a branch's pull request when a client asks](adr/0057-read-a-branchs-pull-request.md)
-- [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md)
+- [0058: Open terminals from the web UI](adr/0058-open-terminals-from-the-web-ui.md), partly superseded by 0062
 - [0059: Tag what the server sends as a call or a notification](adr/0059-tag-calls-and-notifications.md)
-- [0060: Show a host's files in the right panel, with CodeMirror](adr/0060-read-files-in-the-right-panel.md)
+- [0060: Show a host's files in the right panel, with CodeMirror](adr/0060-read-files-in-the-right-panel.md), partly superseded by 0062
 - [0061: Connect terminals in Rust, and leave only xterm.js to JavaScript](adr/0061-connect-terminals-in-rust.md)
+- [0062: Show terminals in the right panel](adr/0062-show-terminals-in-the-right-panel.md)
+- [0063: Lay pages as sheets on one surface](adr/0063-lay-pages-as-sheets-on-one-surface.md)
 
 ## Before the first production deployment
 

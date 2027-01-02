@@ -19,6 +19,15 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   emulated iPad turned. A whole page did so when going from one phone size to a larger one, but a switch from desktop to
   phone left it 900 px above its end (observed on 2026-12-30 in Chromium 156, with the gallery's session and a page of
   plain text).
+- **A margin on an element that scrolls makes it lose its place when the window changes its size.** With a margin from
+  768 pixels on the page of a session, one that was open at its end was at its top after the switch to the iPhone's
+  size. The same gap as padding on its parent kept it at its end on all of the tests' screens. A session that was opened
+  on an iPad in portrait is above its end after the turn to landscape either way (observed on 2027-01-01 in Chromium
+  156).
+- **Round corners of an element that scrolls can stay unpainted.** With its background and its corners on the element that
+  scrolls, the page of a session had transparent corners in the pictures of the iPhone, which are white in dark mode too.
+  They are painted with the background and the corners on an element around it that clips (observed on 2027-01-02 in
+  Chromium 156, only while it emulates a phone).
 - **CodeMirror shows a text before it has all of its colors.** It stops its first parse after 20 ms and colors the rest
   later. With Chromium's CPU slowed down 20 times, 1 of 17 colored parts was there for about a second. The screenshot
   test therefore waits for the last colored part. CodeMirror also keeps only the lines near the visible ones in the page
@@ -41,8 +50,12 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **For a WebSocket, that argument also needs the origin with `ws://`**, after a comma. Without it, Chromium left
   the cookie out. It never sent a `Sec-Fetch-Site` with a WebSocket (observed on 2026-12-31 in the same way).
 
-## The terminal page
+## Terminals
 
+- **The fit addon counts padding on the element that xterm.js is opened in as room for text**, so the last row can be
+  cut off. It takes that element's height and width, which include the padding with Tailwind's `box-sizing:
+  border-box`. The padding around a terminal is therefore on one more element outside (read in `@xterm/addon-fit`
+  0.11.0).
 - **xterm.js can change its number of columns right after it has opened.** It rounds the width of a cell depending on
   the number of columns it had before, so a second `fit()` gave other columns than the first for 18 of 600 widths, and
   further ones changed nothing. A test that compares the sizes of two openings therefore fails now and then (observed
@@ -64,7 +77,11 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
 - **Much output alone doesn't make the page fall behind in a test.** It draws plain text faster than a debug build of
   the server sends it: 4 MB in messages of 20 kB never left 1 MB waiting in 30 runs. One long message doesn't help,
   because the page is blocked until it is drawn. Messages that also erase the screen 1,000 times each worked in all of
-  48 runs (observed on 2026-12-31).
+  48 runs while the terminal filled the window (observed on 2026-12-31).
+- **Erasing the screen doesn't make the page fall behind in a narrow terminal**, because it takes time in proportion to
+  the terminal's size. In the right panel, a terminal has 22 columns in the browser's default window, and the test,
+  running alone, passed in 0 of 4 runs. In a window of 1470 pixels, it passed in 10 of 10 (observed on 2027-01-02 in
+  Chromium 156).
 
 ## Dioxus
 
@@ -79,6 +96,11 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   to other targets in `crates/ui/Cargo.toml`.
 - **`dx build` hides Tailwind's errors.** When its own Tailwind couldn't find daisyUI, it reported success and built an
   app without styles.
+- **`dx` rewrites the stylesheet for older browsers when it builds the page**, with Lightning CSS. `light-dark()` became
+  variables and a `prefers-color-scheme` rule. In Chrome 120, which doesn't know the function, a prompt then had the
+  right background in light and in dark mode. With Tailwind's output, which still has the function, it had none. An
+  asset with `with_minify(false)` or a browserslist file with only new browsers would end that (the rewriting observed
+  with the Dioxus CLI 0.7.10, what ends it read in its `opt/css.rs` on 2027-01-02).
 - **`dx fmt --check` rewrites the files it checks**, although its help says it only prints a diff. With `--file`, it also
   exits with 0 (observed on 2026-12-30 with the Dioxus CLI 0.7.10).
 - **The router's `Routable` derive ([0051](../adr/0051-give-each-page-a-url.md)) doesn't fit this workspace's Clippy

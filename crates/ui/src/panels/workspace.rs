@@ -13,11 +13,14 @@ use crate::UrlState;
 /// In a window narrower than 768 pixels, where only one side panel fits, `Workspace` removes the right
 /// one from the URL when both are open.
 ///
+/// `terminals` are the IDs of those on the open session's host, or `None` when none can be opened.
+///
 /// This crate's components for the three parts read `url_state` from a context, and panic outside a
 /// `Workspace`.
 #[component]
 pub fn Workspace(
     url_state: ReadSignal<UrlState>,
+    terminals: Option<Vec<String>>,
     left: Element,
     right: Element,
     children: Element,
@@ -31,7 +34,7 @@ pub fn Workspace(
     let last_dragged = use_signal(|| None);
 
     rsx! {
-        div { class: "relative flex h-dvh overflow-clip",
+        div { class: "relative flex h-dvh overflow-clip bg-base-200",
             LeftPanel {
                 size: left_size,
                 other_size: right_size,
@@ -41,7 +44,7 @@ pub fn Workspace(
             div {
                 "data-testid": "panel-middle",
                 // `isolate` keeps a pinned prompt from covering the right panel while that slides in.
-                class: "isolate flex min-w-0 flex-1 flex-col md:min-w-80 {SLIDE}",
+                class: "isolate flex min-w-0 flex-1 flex-col md:min-w-80 md:px-2 md:pb-2 {SLIDE}",
                 class: if is_left_open || is_right_open { "max-md:invisible" },
                 {children}
             }
@@ -49,6 +52,7 @@ pub fn Workspace(
                 size: right_size,
                 other_size: left_size,
                 last_dragged,
+                terminals,
                 {right}
             }
             if is_left_open && is_right_open {

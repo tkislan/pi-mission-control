@@ -12,7 +12,7 @@ pub fn Folder(
         li {
             button {
                 "data-testid": "files-folder",
-                class: "flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-2 text-left hover:bg-base-200",
+                class: "flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field px-2 text-left hover:bg-base-content/5 md:min-h-9",
                 "aria-expanded": is_open,
                 onclick,
                 span {

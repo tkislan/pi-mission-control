@@ -10,15 +10,15 @@ pub fn LoginPage(
     on_sign_in: EventHandler<Credentials>,
 ) -> Element {
     rsx! {
-        main { class: "flex min-h-dvh items-center justify-center p-4",
+        main { class: "flex min-h-dvh items-center justify-center bg-base-200 p-4",
             form {
                 "data-testid": "login-form",
-                class: "flex w-full max-w-sm flex-col gap-4",
+                class: "flex w-full max-w-sm flex-col gap-4 rounded-box bg-base-100 p-6 ring-1 ring-base-300",
                 onsubmit: move |event| {
                     event.prevent_default();
                     on_sign_in.call(Credentials { username: username(), password: password() });
                 },
-                h1 { class: "text-center text-2xl font-bold", "Pi Mission Control" }
+                h1 { class: "text-center text-xl font-medium", "Pi Mission Control" }
                 label { class: "flex flex-col gap-1",
                     "Username"
                     input {
@@ -47,7 +47,7 @@ pub fn LoginPage(
                 if let Some(error) = error {
                     div {
                         "data-testid": "login-error",
-                        class: "alert alert-error",
+                        class: "alert alert-soft alert-error",
                         role: "alert",
                         "{error}"
                     }

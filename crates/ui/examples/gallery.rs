@@ -76,11 +76,7 @@ pub fn problem_with(credentials: &Credentials) -> Option<&'static str> {
 fn session_list() -> Element {
     rsx! {
         SessionList { username: "someone",
-            HostCard {
-                name: "build-box",
-                sessions: Ok(sessions()),
-                terminals: vec!["k3x9".to_owned(), "p07a".to_owned()],
-            }
+            HostCard { name: "build-box", sessions: Ok(sessions()) }
             HostCard { name: "laptop", sessions: Err("Offline") }
         }
     }
@@ -97,15 +93,17 @@ fn session_page(panels: Panels) -> Element {
     };
 
     let right = match panels.tab() {
-        Tab::Details => rsx! {
+        Tab::Files => file_browser(),
+        // A terminal needs a server.
+        Tab::Details | Tab::Terminal(_) => rsx! {
             SessionDetails { git_status: Ok(Some(git_status)) }
         },
-        Tab::Files => file_browser(),
     };
 
     rsx! {
         Workspace {
             url_state: UrlState { session: Some(session), panels },
+            terminals: vec!["k3x9".to_owned(), "p07a".to_owned()],
             left: session_list(),
             right,
             SessionPage { host: "build-box", transcript: Ok(transcript()) }

@@ -133,7 +133,7 @@ fn block_view(block: &Block<'_>) -> Element {
             div {
                 "data-testid": "session-prompt",
                 class: "sticky top-0 z-1 -my-2 flex flex-col bg-base-100 py-2",
-                div { class: "max-h-[min(8rem,25vh)] max-w-[85%] self-end overflow-y-auto rounded-box bg-base-200 px-4 py-2 wrap-anywhere whitespace-pre-wrap",
+                div { class: "max-h-[min(8rem,25vh)] max-w-[85%] self-end overflow-y-auto rounded-box bg-primary/10 px-4 py-2 wrap-anywhere whitespace-pre-wrap",
                     "{text}"
                 }
             }
@@ -143,7 +143,7 @@ fn block_view(block: &Block<'_>) -> Element {
         },
         Block::Steps(steps) => steps_view(steps),
         Block::Error(text) => rsx! {
-            div { "data-testid": "session-error", class: "alert alert-error wrap-anywhere", role: "alert", "{text}" }
+            div { "data-testid": "session-error", class: "alert alert-soft alert-error wrap-anywhere", role: "alert", "{text}" }
         },
     }
 }

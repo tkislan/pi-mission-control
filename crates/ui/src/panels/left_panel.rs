@@ -23,7 +23,7 @@ pub(super) fn LeftPanel(
     rsx! {
         aside {
             "data-testid": "panel-left",
-            class: "flex flex-col border-base-300 bg-base-100 max-md:absolute max-md:inset-0 max-md:z-10 md:relative md:w-(--panel-width) md:min-w-56 md:border-r {SLIDE} {visibility}",
+            class: "flex flex-col bg-base-200 max-md:absolute max-md:inset-0 max-md:z-10 md:relative md:w-(--panel-width) md:min-w-56 {SLIDE} {visibility}",
             class: if last_dragged() == Some(Side::Left) { "shrink" } else { "shrink-9999" },
             style: "--panel-width: {width}px",
             onmounted: move |event| element.set(Some(event.data())),

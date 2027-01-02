@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 use protocol::{SessionTranscript, TranscriptEntry};
 
-use crate::panels::MiddleHeader;
-use crate::session::transcript_view;
+use crate::panels::{MiddleHeader, PAGE};
+use crate::session::{Running, transcript_view};
 
 /// One session of a host, opened at its end.
 ///
@@ -22,35 +22,38 @@ pub fn SessionPage(
         div { "data-testid": "session-page", class: "flex min-h-0 flex-1 flex-col",
             MiddleHeader {
                 div { class: "min-w-0 flex-1",
-                    h1 { class: "truncate font-bold", "{title}" }
+                    h1 { class: "truncate font-medium", "{title}" }
                     p { class: "truncate text-sm opacity-70", "{host}" }
                 }
                 if is_running {
-                    span { class: "badge badge-soft badge-info", "Running" }
+                    Running {}
                 }
             }
-            main {
-                "data-testid": "session-history",
-                // The scroll padding is the height of the highest pinned prompt.
-                class: "flex-1 scroll-pt-[calc(1rem+min(8rem,25vh))] overflow-y-auto",
-                div { class: "mx-auto flex max-w-3xl flex-col gap-4 p-4",
-                    match &transcript {
-                        None => rsx! {
-                            p { class: "opacity-70", "Loading…" }
-                        },
-                        Some(Err(message)) => rsx! {
-                            div { "data-testid": "session-load-error", class: "alert alert-error", role: "alert", "{message}" }
-                        },
-                        Some(Ok(transcript)) => rsx! {
-                            {transcript_view(&transcript.entries)}
-                            div {
-                                onmounted: async |end: MountedEvent| {
-                                    if let Err(error) = end.scroll_to(ScrollBehavior::Instant).await {
-                                        error!("can't scroll to the end of the session: {error}");
-                                    }
-                                },
-                            }
-                        },
+            // Emulating a phone, Chromium leaves the round corners unpainted if the element with the background scrolls.
+            main { class: "flex min-h-0 flex-1 flex-col overflow-clip {PAGE}",
+                div {
+                    "data-testid": "session-history",
+                    // The scroll padding is the height of the highest pinned prompt.
+                    class: "flex-1 scroll-pt-[calc(1rem+min(8rem,25vh))] overflow-y-auto",
+                    div { class: "mx-auto flex max-w-3xl flex-col gap-4 p-4",
+                        match &transcript {
+                            None => rsx! {
+                                p { class: "opacity-70", "Loading…" }
+                            },
+                            Some(Err(message)) => rsx! {
+                                div { "data-testid": "session-load-error", class: "alert alert-soft alert-error", role: "alert", "{message}" }
+                            },
+                            Some(Ok(transcript)) => rsx! {
+                                {transcript_view(&transcript.entries)}
+                                div {
+                                    onmounted: async |end: MountedEvent| {
+                                        if let Err(error) = end.scroll_to(ScrollBehavior::Instant).await {
+                                            error!("can't scroll to the end of the session: {error}");
+                                        }
+                                    },
+                                }
+                            },
+                        }
                     }
                 }
             }

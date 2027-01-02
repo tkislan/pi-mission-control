@@ -34,10 +34,12 @@ pub struct Panels {
 }
 
 /// A part of the right side panel, which shows one at a time.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Tab {
     Details,
     Files,
+    /// The terminal with this ID on the session's host.
+    Terminal(String),
 }
 
 /// The state that the [`Workspace`](crate::Workspace) around a component got from the app.
@@ -49,6 +51,10 @@ impl UrlState {
     /// The URL that opens a session, and closes the list where it would cover the session.
     pub(crate) fn session_url(&self, host: &str, id: &str) -> String {
         let is_same_host = self.session.as_ref().is_some_and(|open| open.host == host);
+        let right = match &self.panels.right {
+            Some(Tab::Terminal(_)) if !is_same_host => Some(Tab::Details),
+            right => right.clone(),
+        };
         let url_state = Self {
             session: Some(OpenSession {
                 host: host.to_owned(),
@@ -56,7 +62,7 @@ impl UrlState {
             }),
             panels: Panels {
                 left: None,
-                right: self.panels.right,
+                right,
                 file: self.panels.file.clone().filter(|_| is_same_host),
             },
         };
@@ -92,7 +98,7 @@ impl Panels {
     /// The tab that the right side panel shows, or would show if it were visible.
     #[must_use]
     pub fn tab(&self) -> Tab {
-        self.right.unwrap_or(Tab::Details)
+        self.right.clone().unwrap_or(Tab::Details)
     }
 }
 
@@ -129,6 +135,9 @@ impl From<&str> for Panels {
                 "left=closed" => panels.left = Some(false),
                 "right=details" => panels.right = Some(Tab::Details),
                 "right=files" => panels.right = Some(Tab::Files),
+                _ if let Some(id) = part.strip_prefix("right=terminal/") => {
+                    panels.right = Some(Tab::Terminal(id.to_owned()));
+                }
                 _ => {}
             }
             rest = next;
@@ -142,10 +151,12 @@ impl Display for Panels {
         let left = self
             .left
             .map(|is_open| if is_open { "left=open" } else { "left=closed" });
-        let right = self.right.map(|right| match right {
-            Tab::Details => "right=details",
-            Tab::Files => "right=files",
+        let right = self.right.as_ref().map(|right| match right {
+            Tab::Details => "right=details".to_owned(),
+            Tab::Files => "right=files".to_owned(),
+            Tab::Terminal(id) => format!("right=terminal/{}", encode(id)),
         });
+        let left = left.map(str::to_owned);
         let parts: Vec<_> = left.into_iter().chain(right).collect();
         f.write_str(&parts.join("&"))?;
 
@@ -155,18 +166,22 @@ impl Display for Panels {
         if !parts.is_empty() {
             f.write_char('&')?;
         }
-        write!(f, "{FILES_PREFIX}file=")?;
-        // The router and the browser would each encode only some of these bytes, and a link that differs
-        // from the browser's URL adds a history entry with every click.
-        for byte in path.bytes() {
-            if byte.is_ascii_alphanumeric() || b"/.-_".contains(&byte) {
-                f.write_char(char::from(byte))?;
-            } else {
-                write!(f, "%{byte:02X}")?;
-            }
-        }
-        Ok(())
+        write!(f, "{FILES_PREFIX}file={}", encode(path))
     }
+}
+
+// The router and the browser would each encode only some characters, and a link that differs from the
+// browser's URL adds a history entry with every click.
+fn encode(value: &str) -> String {
+    let mut encoded = String::new();
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || b"/.-_".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            write!(encoded, "%{byte:02X}").expect("writing to a string can't fail");
+        }
+    }
+    encoded
 }
 
 #[cfg(test)]

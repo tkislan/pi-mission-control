@@ -9,7 +9,7 @@ pub fn SessionList(username: String, children: Element) -> Element {
     let panel_state = use_panel_state();
 
     rsx! {
-        header { class: "navbar bg-base-200",
+        header { class: "flex h-14 shrink-0 items-center px-2",
             PanelButton {
                 test_id: "panel-left-hide",
                 label: "Hide sessions",
@@ -17,10 +17,10 @@ pub fn SessionList(username: String, children: Element) -> Element {
                 onclick: move |_| panel_state.close(Side::Left),
             }
             div { class: "min-w-0 flex-1 px-2",
-                h1 { class: "truncate font-bold", "Pi Mission Control" }
+                h1 { class: "truncate font-medium", "Pi Mission Control" }
                 p { "data-testid": "home-username", class: "truncate text-sm opacity-70", "{username}" }
             }
         }
-        nav { class: "flex flex-1 flex-col gap-6 overflow-y-auto p-4", {children} }
+        nav { class: "flex flex-1 flex-col gap-4 overflow-y-auto p-2", {children} }
     }
 }

@@ -56,13 +56,17 @@ export function open(element, name, text) {
     extensions: [
       basicSetup,
       LanguageDescription.matchFilename(languages, name)?.support ?? [],
+      // Before the theme, whose background it replaces with that of the page.
+      EditorView.theme({
+        "&": { height: "100%", backgroundColor: "transparent" },
+        ".cm-gutters": { backgroundColor: "transparent" },
+      }),
       theme.of(currentTheme()),
       EditorState.readOnly.of(true),
       EditorView.editable.of(false),
       EditorView.lineWrapping,
       // Text that isn't editable gets no focus by itself, and Ctrl+A would select the whole page.
       EditorView.contentAttributes.of({ "data-testid": "file-text-content", tabindex: "0" }),
-      EditorView.theme({ "&": { height: "100%" } }),
     ],
   });
 }

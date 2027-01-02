@@ -1,13 +1,13 @@
 use dioxus::prelude::*;
 
-use super::terminal_page::TerminalPage;
+use super::terminal_screen::TerminalScreen;
 
 #[component]
 pub fn Terminal(host: String, id: String) -> Element {
     rsx! {
-        // The browser's history can lead straight to another terminal, and Dioxus looks at a key only in a list.
+        // A tab can lead straight from one terminal to another, and Dioxus looks at a key only in a list.
         for id in [id] {
-            TerminalPage { key: "{host}/{id}", host: host.clone(), id }
+            TerminalScreen { key: "{host}/{id}", host: host.clone(), id }
         }
     }
 }

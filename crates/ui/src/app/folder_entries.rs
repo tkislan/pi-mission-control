@@ -38,7 +38,7 @@ pub fn FolderEntries(host: ReadSignal<String>, path: ReadSignal<String>) -> Elem
     rsx! {
         match entries {
             Err(message) => rsx! {
-                p { "data-testid": "files-tree-message", class: "py-2 pr-3 pl-7 opacity-70", "{message}" }
+                p { "data-testid": "files-tree-message", class: "py-2 pr-2 pl-6 opacity-70", "{message}" }
             },
             Ok(entries) => rsx! {
                 ul {
@@ -63,7 +63,7 @@ pub fn FolderEntries(host: ReadSignal<String>, path: ReadSignal<String>) -> Elem
                                 li {
                                     key: "{entry.name}",
                                     "data-testid": "files-other",
-                                    class: "flex min-h-11 items-center py-2 pr-3 pl-7 opacity-50",
+                                    class: "flex min-h-11 items-center pr-2 pl-6 opacity-50 md:min-h-9",
                                     span { class: "truncate", "{entry.name}" }
                                 }
                             },
