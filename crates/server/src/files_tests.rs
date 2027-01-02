@@ -185,6 +185,7 @@ async fn answers_400_to_an_if_match_that_isnt_one_etag_without_calling_the_host(
     let another_etag = r#""EVB6Di9eadXfpApiob17buV+a82FxnybhDGzb/8hxDc=""#;
     let weak = format!("W/{etag}");
     let list = format!("{etag}, {another_etag}");
+    let url_safe = r#""y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM-9Q=""#;
     let sha1 = r#""EfatjsUqKYSrqv18O1FlA3hcIHI=""#;
     let cases: [&[&str]; 8] = [
         &["*"],
@@ -193,7 +194,7 @@ async fn answers_400_to_an_if_match_that_isnt_one_etag_without_calling_the_host(
         &[etag, another_etag],
         &["y6BrVzb69n5UsHtWHq6UOV53TFF6fZEKVDaeEmPM+9Q="],
         &[""],
-        &[r#""not base64""#],
+        &[url_safe],
         &[sha1],
     ];
 
