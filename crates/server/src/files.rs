@@ -108,6 +108,7 @@ pub async fn write_file(
         params: WriteFileParams {
             path,
             content: BASE64_STANDARD.encode(content),
+            expected_sha256: None,
         },
     };
     no_content(&call.make(request).await?)
