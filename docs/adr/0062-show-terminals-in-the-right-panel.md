@@ -27,8 +27,9 @@ Another session of the same host keeps the terminal open. A session of another h
 The web UI reads the hosts again each time the open terminal changes, also when someone leaves one. The tabs then have
 the terminals that were opened since, and lack those that ended. If that fails, the hosts that were read before stay.
 
-When a terminal opens in a panel narrower than 640 pixels, the panel grows to that width, as it does for a file. Below
-768 pixels, the terminal covers the window.
+When a terminal opens in a panel narrower than 640 pixels, the panel grows to that width, as it does for a file. If a
+file or another terminal was already open, the panel keeps its width, because someone may have dragged it narrower.
+Below 768 pixels, the terminal covers the window.
 
 The list of sessions shows no terminals any more. `/hosts/<host>/terminals/new` and `/hosts/<host>/terminals/<id>` are
 no pages any more and lead to `/`. The WebSocket of a terminal keeps its path in the API.
