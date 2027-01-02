@@ -3,13 +3,15 @@ use std::pin::Pin;
 
 use axum::body::{Body, HttpBody};
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::header::{ETAG, IF_MATCH};
+use axum::http::{HeaderMap, HeaderName, StatusCode};
 use axum::{Extension, Json};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use protocol::{
     DirectoryListing, JsonRpcVersion, PathParams, ReadFileResult, RecursiveParams, ServerRequest,
     WriteFileParams,
 };
+use sha2::{Digest, Sha256};
 
 use crate::error::Error;
 use crate::hosts::ConnectedHosts;
@@ -76,7 +78,7 @@ pub async fn read_file(
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(params): Query<PathParams>,
-) -> Result<Vec<u8>, Error> {
+) -> Result<([(HeaderName, String); 1], Vec<u8>), Error> {
     let call = connected_hosts.next_call(user_id, &name)?;
     let request = |id| ServerRequest::ReadFile {
         jsonrpc: JsonRpcVersion::V2,
@@ -88,7 +90,9 @@ pub async fn read_file(
         return Err(Error::WrongResult);
     };
     match BASE64_STANDARD.decode(content) {
-        Ok(content) if content.len() <= MAX_CONTENT_BYTES => Ok(content),
+        Ok(content) if content.len() <= MAX_CONTENT_BYTES => {
+            Ok(([(ETAG, etag_of(&content))], content))
+        }
         _ => Err(Error::InvalidAnswer),
     }
 }
@@ -98,9 +102,13 @@ pub async fn write_file(
     State(connected_hosts): State<ConnectedHosts>,
     Path(name): Path<String>,
     Query(PathParams { path }): Query<PathParams>,
+    headers: HeaderMap,
     body: Body,
-) -> Result<StatusCode, Error> {
+) -> Result<(StatusCode, [(HeaderName, String); 1]), Error> {
     let content = read_content(body).await?;
+    // After the body, because a client that is still sending it can miss the answer.
+    let expected_sha256 = expected_sha256_in(&headers)?;
+    let etag = etag_of(&content);
     let call = connected_hosts.next_call(user_id, &name)?;
     let request = |id| ServerRequest::WriteFile {
         jsonrpc: JsonRpcVersion::V2,
@@ -108,10 +116,11 @@ pub async fn write_file(
         params: WriteFileParams {
             path,
             content: BASE64_STANDARD.encode(content),
-            expected_sha256: None,
+            expected_sha256,
         },
     };
-    no_content(&call.make(request).await?)
+    let status = no_content(&call.make(request).await?)?;
+    Ok((status, [(ETAG, etag)]))
 }
 
 pub async fn delete_file(
@@ -127,6 +136,29 @@ pub async fn delete_file(
         params,
     };
     no_content(&call.make(request).await?)
+}
+
+fn etag_of(content: &[u8]) -> String {
+    format!("\"{}\"", BASE64_STANDARD.encode(Sha256::digest(content)))
+}
+
+fn expected_sha256_in(headers: &HeaderMap) -> Result<Option<String>, Error> {
+    let mut values = headers.get_all(IF_MATCH).iter();
+    let Some(value) = values.next() else {
+        return Ok(None);
+    };
+    let sha256 = value
+        .to_str()
+        .ok()
+        .and_then(|etag| etag.strip_prefix('"')?.strip_suffix('"'))
+        .filter(|sha256| {
+            let bytes = BASE64_STANDARD.decode(sha256);
+            bytes.is_ok_and(|bytes| bytes.len() == Sha256::output_size())
+        });
+    match (sha256, values.next()) {
+        (Some(sha256), None) => Ok(Some(sha256.to_owned())),
+        _ => Err(Error::InvalidIfMatch),
+    }
 }
 
 async fn read_content(mut body: Body) -> Result<Vec<u8>, Error> {
