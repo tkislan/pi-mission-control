@@ -1,16 +1,18 @@
 use std::future::poll_fn;
 use std::pin::Pin;
+use std::sync::LazyLock;
 
 use axum::body::{Body, HttpBody};
 use axum::extract::{Path, Query, State};
 use axum::http::header::{ETAG, IF_MATCH};
-use axum::http::{HeaderMap, HeaderName, StatusCode};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::{Extension, Json};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use protocol::{
     DirectoryListing, JsonRpcVersion, PathParams, ReadFileResult, RecursiveParams, ServerRequest,
     WriteFileParams,
 };
+use regex::Regex;
 use sha2::{Digest, Sha256};
 
 use crate::error::Error;
@@ -23,6 +25,10 @@ const MAX_CONTENT_BYTES: usize = 2 * 1024 * 1024;
 
 // A client still sending when the server answers can miss the answer, so a body is read up to here.
 const DRAIN_LIMIT: usize = 64 * 1024 * 1024;
+
+static ETAG_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"^"([A-Za-z0-9+/]{43}=)"$"#).expect("the pattern is a valid regex")
+});
 
 pub async fn list_directory(
     Extension(Claims { user_id, .. }): Extension<Claims>,
@@ -143,22 +149,19 @@ fn etag_of(content: &[u8]) -> String {
 }
 
 fn expected_sha256_in(headers: &HeaderMap) -> Result<Option<String>, Error> {
-    let mut values = headers.get_all(IF_MATCH).iter();
-    let Some(value) = values.next() else {
+    let mut etags = headers.get_all(IF_MATCH).iter();
+    let Some(etag) = etags.next() else {
         return Ok(None);
     };
-    let sha256 = value
-        .to_str()
-        .ok()
-        .and_then(|etag| etag.strip_prefix('"')?.strip_suffix('"'))
-        .filter(|sha256| {
-            let bytes = BASE64_STANDARD.decode(sha256);
-            bytes.is_ok_and(|bytes| bytes.len() == Sha256::output_size())
-        });
-    match (sha256, values.next()) {
+    match (sha256_in(etag), etags.next()) {
         (Some(sha256), None) => Ok(Some(sha256.to_owned())),
         _ => Err(Error::InvalidIfMatch),
     }
+}
+
+fn sha256_in(etag: &HeaderValue) -> Option<&str> {
+    let (_, [sha256]) = ETAG_REGEX.captures(etag.to_str().ok()?)?.extract();
+    Some(sha256)
 }
 
 async fn read_content(mut body: Body) -> Result<Vec<u8>, Error> {
