@@ -1,12 +1,11 @@
 import { FitAddon } from "./addon-fit.js";
 import { Terminal } from "./xterm.js";
 
-const RETRY_MS = 1000;
-// xterm.js throws output away from 50 MB on, and needs seconds to show much less.
-const MAX_WAITING = 1_000_000;
-
-/** Shows the terminal at `url` in `element`, and reconnects until the terminal ends or the element is removed. */
-export function open(element, url) {
+/**
+ * Shows a terminal in `element` until that is removed. `rust` is Dioxus's channel to `terminal_connection.rs`: it gets
+ * the size first and then what happens on the screen, and sends what to show.
+ */
+export async function show(element, rust) {
   // The page can be left while this file is still loading.
   if (!element.isConnected) return;
 
@@ -19,67 +18,13 @@ export function open(element, url) {
   fit.fit();
   terminal.focus();
 
-  let socket;
-  let start = "open";
-  let waiting = 0;
-  let behind = false;
-  let missing = false;
-  let lost = false;
-  const send = (message) => {
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-  };
   const size = () => ({ columns: terminal.cols, rows: terminal.rows });
-
-  const connect = () => {
-    if (!element.isConnected) return;
-    socket = new WebSocket(url);
-    socket.onopen = () => {
-      element.style.opacity = "";
-      lost = false;
-      send({ [start]: size() });
-    };
-    socket.onmessage = ({ data }) => {
-      // A new shell would look like the one that has ended.
-      start = "attach";
-      behind ||= waiting > MAX_WAITING;
-      // Every redraw starts with this, and has what was skipped before.
-      if (data.startsWith("\x1bc")) missing = false;
-      missing ||= behind;
-      if (behind) return;
-      waiting += data.length;
-      terminal.write(data, () => {
-        waiting -= data.length;
-        if (behind && waiting === 0) {
-          behind = false;
-          send({ attach: size() });
-        }
-      });
-    };
-    socket.onclose = ({ code }) => {
-      element.style.opacity = "0.5";
-      if (code === 1000) {
-        const skipped = missing ? ". Some of its last output was skipped." : "";
-        terminal.write(`\r\n[This terminal has ended${skipped}]`);
-      } else {
-        // The redraw after the next connection removes it.
-        if (!lost) terminal.write("\r\n[Not connected, trying again]");
-        lost = true;
-        setTimeout(reconnect, RETRY_MS);
-      }
-    };
-  };
-  const reconnect = async () => {
-    if ((await isSignedOut()) && element.isConnected) {
-      location.reload();
-    } else {
-      connect();
-    }
-  };
-  connect();
-  terminal.onData((data) => send({ write: data }));
+  const sendSize = () => rust.send({ resized: size() });
+  rust.send(size());
+  terminal.onData((data) => rust.send({ typed: data }));
   let correcting = false;
   terminal.onResize(() => {
-    if (!correcting) send({ resize: size() });
+    if (!correcting) sendSize();
   });
   // xterm.js misses that the window has got smaller before a full-screen program starts, and throws later.
   terminal.buffer.onBufferChange(({ type }) => {
@@ -90,30 +35,30 @@ export function open(element, url) {
     correcting = false;
   });
   // All browsers share the terminal's size, and one that reconnects can change it while another keeps the focus.
-  terminal.textarea.addEventListener("focus", () => send({ resize: size() }));
-  terminal.onKey(() => send({ resize: size() }));
+  terminal.textarea.addEventListener("focus", sendSize);
+  terminal.onKey(sendSize);
 
-  // Also called when the page is left, which removes the element.
-  const observer = new ResizeObserver(() => {
-    if (element.isConnected) {
-      fit.fit();
-    } else {
-      observer.disconnect();
-      socket.close();
-      terminal.dispose();
+  const write = async () => {
+    for (;;) {
+      const text = await rust.recv();
+      terminal.write(text, () => rust.send({ drawn: text.length }));
     }
-  });
-  observer.observe(element);
-}
+  };
+  write();
 
-// A browser doesn't tell why the server refused a WebSocket.
-async function isSignedOut() {
-  try {
-    const { status } = await fetch("/api/me");
-    return status === 401;
-  } catch {
-    return false;
-  }
+  // Dioxus closes the channel when this function returns.
+  await new Promise((resolve) => {
+    const observer = new ResizeObserver(() => {
+      if (element.isConnected) {
+        fit.fit();
+      } else {
+        observer.disconnect();
+        terminal.dispose();
+        resolve();
+      }
+    });
+    observer.observe(element);
+  });
 }
 
 // With two open browsers, a program that asks for the cursor's position or the like would get two answers.

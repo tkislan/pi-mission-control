@@ -1,6 +1,7 @@
 mod api;
 mod app;
 mod route;
+mod terminal_connection;
 mod visitor;
 
 use dioxus::prelude::*;

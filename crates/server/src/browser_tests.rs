@@ -397,11 +397,15 @@ async fn a_terminal_goes_on_after_a_reload_and_after_a_lost_connection()
 
         disconnect(host).await;
         assert_screen_shows(&driver, "Not connected").await?;
+        driver.active_element().await?.send_keys("lost").await?;
         let mut host = server.registered_host().await;
         let attached = receive_params(&mut host, "attachTerminal").await;
         assert_eq!(attached["id"], id);
         send_output(&mut host, id, "reconnected").await;
         assert_screen_shows(&driver, "reconnected").await?;
+        driver.active_element().await?.send_keys("y").await?;
+        let typed = receive_params(&mut host, "writeTerminal").await;
+        assert_eq!(typed, json!({"id": id, "data": "y"}));
 
         driver.delete_all_cookies().await?;
         disconnect(host).await;
@@ -517,8 +521,7 @@ async fn a_terminal_goes_on_when_the_window_grows_after_a_program_has_started_in
 async fn a_user_goes_back_to_a_listed_terminal_and_sees_it_end() -> Result<(), BrowserTestError> {
     let (server, origin) = &serve_web_ui(|router| router).await;
     let mut host = server.registered_host().await;
-    // The page puts the ID into a script, where a quote could end the string around it.
-    let id = "a\"1";
+    let id = "a1";
     notify(&mut host, "terminals", json!({"ids": [id]})).await;
 
     run_browser_test(open_browser(origin), |driver| async move {
@@ -538,6 +541,28 @@ async fn a_user_goes_back_to_a_listed_terminal_and_sees_it_end() -> Result<(), B
         assert_eq!(reopened["id"], id);
         notify(&mut host, "terminalEnded", json!({"id": id})).await;
         assert_screen_shows(&driver, "[This terminal has ended]").await
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_can_leave_a_terminal_whose_id_no_websocket_accepts() -> Result<(), BrowserTestError>
+{
+    let (_server, origin) = &serve_web_ui(|router| router).await;
+
+    run_browser_test(open_browser(origin), |driver| async move {
+        driver.goto(origin).await?;
+        sign_in(&driver, PASSWORD).await?;
+        find(&driver, "home-page").await?;
+        driver
+            .goto(format!("{origin}/hosts/build-box/terminals/a%23b"))
+            .await?;
+        driver.query(By::Css(".xterm-rows")).first().await?;
+
+        find(&driver, "terminal-back").await?.click().await?;
+
+        find(&driver, "home-page").await?;
+        Ok(())
     })
     .await
 }

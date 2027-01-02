@@ -1614,9 +1614,13 @@ version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca0d014b3eb3645bf8e44000afb0ed0faf33b42bec5f463fa9d233b7da45feac"
 dependencies = [
+ "futures-channel",
+ "futures-core",
+ "futures-sink",
  "gloo-utils 0.3.1",
  "http",
  "js-sys",
+ "pin-project",
  "serde",
  "serde_json",
  "thiserror 2.0.27",
@@ -4068,8 +4072,11 @@ dependencies = [
  "axum",
  "comrak",
  "dioxus",
+ "futures-util",
  "gloo-net 0.8.0",
+ "gloo-timers",
  "protocol",
+ "serde",
  "serde_json",
  "thirtyfour",
  "tokio",

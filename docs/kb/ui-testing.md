@@ -44,7 +44,7 @@ Tried on 2026-12-23 with Dioxus 0.7.10, Tailwind 4.1.5 and 4.3.5, daisyUI 5.8.3,
   further ones changed nothing. A test that compares the sizes of two openings therefore fails now and then (observed
   on 2026-12-31 with `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0).
 - **A page can't tell why the server refused its WebSocket.** Chromium reports the close code 1006 for a 401 as for a
-  lost connection, so `terminal.js` asks `GET /api/me` whether the user is still signed in (observed on 2026-12-31).
+  lost connection, so the web UI asks `GET /api/me` whether the user is still signed in (observed on 2026-12-31).
 - **An error in xterm.js freezes the page until a reload.** xterm.js throws it from a timer and draws nothing after it.
   `terminal.js` prevents the two known cases (observed on 2026-12-31 with `@xterm/xterm` 6.0.0, the causes read in its
   source):

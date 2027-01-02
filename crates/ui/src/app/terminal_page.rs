@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
-use serde_json::json;
 use ui::terminal_path;
+
+use crate::terminal_connection::keep_connected;
+use crate::visitor::Visitor;
 
 // The whole folder: the asset of `terminal.js` alone would keep its name after an update of xterm.js.
 static SCRIPTS: Asset = asset!("/assets/terminal");
@@ -8,14 +10,21 @@ static SCRIPTS: Asset = asset!("/assets/terminal");
 /// A terminal of a host, over the whole window.
 #[component]
 pub fn TerminalPage(host: String, id: String) -> Element {
-    // As JSON, because the ID comes from the page's URL and can contain quotes.
-    let url = json!(format!("/api{}", terminal_path(&host, &id)));
+    let visitor = use_context::<Signal<Option<Visitor>>>();
+    let offline = use_signal(|| false);
+    let url = format!("/api{}", terminal_path(&host, &id));
     let show = move |_| {
-        document::eval(&format!(
+        let screen = document::eval(&format!(
             "const element = document.getElementById('terminal');
-             const {{ open }} = await import('{SCRIPTS}/terminal.js');
-             open(element, {url});"
+             const {{ show }} = await import('{SCRIPTS}/terminal.js');
+             await show(element, dioxus);"
         ));
+        let url = url.clone();
+        spawn(async move {
+            if let Err(error) = keep_connected(&url, screen, offline, visitor).await {
+                error!("the terminal failed: {error}");
+            }
+        });
     };
 
     rsx! {
@@ -35,6 +44,7 @@ pub fn TerminalPage(host: String, id: String) -> Element {
             main {
                 id: "terminal",
                 class: "min-h-0 flex-1 overflow-clip bg-black",
+                class: if offline() { "opacity-50" },
                 onmounted: show,
             }
         }
